@@ -40,10 +40,21 @@
   var hamburger = document.querySelector('.site-nav__hamburger');
   var overlay = document.querySelector('.site-nav__overlay');
   if (hamburger && overlay) {
+    var closeMenu = function () {
+      overlay.classList.remove('site-nav__overlay--open');
+      hamburger.classList.remove('site-nav__hamburger--open');
+      document.body.style.overflow = '';
+    };
     hamburger.addEventListener('click', function () {
       var isOpen = overlay.classList.toggle('site-nav__overlay--open');
       hamburger.classList.toggle('site-nav__hamburger--open');
       document.body.style.overflow = isOpen ? 'hidden' : '';
+    });
+    // オーバーレイ背景クリックで閉じる
+    overlay.addEventListener('click', function (e) {
+      if (e.target === overlay) {
+        closeMenu();
+      }
     });
   }
 
@@ -88,8 +99,19 @@
         };
       }
     };
-    // canvas取得後、少し待ってからパッチ（Babylon初期化後）
-    setTimeout(patchGL, 1000);
+    // Babylon初期化完了をポーリングで待つ（最大10秒）
+    var attempts = 0;
+    var maxAttempts = 100;
+    var tryPatch = function () {
+      attempts++;
+      var gl = canvas.getContext('webgl2') || canvas.getContext('webgl');
+      if (gl) {
+        patchGL();
+      } else if (attempts < maxAttempts) {
+        setTimeout(tryPatch, 100);
+      }
+    };
+    setTimeout(tryPatch, 200);
   }
 
 })();

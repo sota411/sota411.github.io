@@ -64624,7 +64624,7 @@ const xt = {
     const r = new pI({
       animateHistoryBrowsing: !0,
       containers: [so.SWUP_CONTAINER, so.OR_CONTAINER],
-      ignoreVisit: i => Dx(i),
+      ignoreVisit: (i, {el: s} = {}) => Dx(i) || !!(s && s.closest("[data-no-swup]")),
       plugins: _V()
     });
     let e = [],
