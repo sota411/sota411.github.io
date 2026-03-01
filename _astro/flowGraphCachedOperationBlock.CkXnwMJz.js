@@ -1,0 +1,33 @@
+import {
+  a3 as u,
+  a7 as h
+}
+from "./Layout.astro_astro_type_script_index_0_lang.DuVT18vk.js";
+const l = "cachedOperationValue",
+  t = "cachedExecutionId";
+class c extends u {
+  constructor(e, i) {
+    super(i), this.value = this.registerDataOutput("value", e), this.isValid = this.registerDataOutput("isValid", h)
+  }
+  _updateOutputs(e) {
+    const i = e._getExecutionVariable(this, t, -1),
+      s = e._getExecutionVariable(this, l, null);
+    if (s != null && i === e.executionId) this.isValid.setValue(!0, e), this.value.setValue(s, e);
+    else try {
+      const a = this._doOperation(e);
+      if (a == null) {
+        this.isValid.setValue(!1, e);
+        return
+      }
+      e._setExecutionVariable(this, l, a), e._setExecutionVariable(this, t, e.executionId), this.value.setValue(a, e), this.isValid.setValue(!0, e)
+    }
+    catch {
+      this.isValid.setValue(!1, e)
+    }
+
+  }
+
+}
+export {
+  c as F
+};

@@ -1,0 +1,20 @@
+import {
+  S as r
+}
+from "./Layout.astro_astro_type_script_index_0_lang.DuVT18vk.js";
+import "./helperFunctions.CP-oCG6d.js";
+import "./_commonjsHelpers.CqkleIqs.js";
+const e = "rgbdEncodePixelShader",
+  o = `varying vec2 vUV;uniform sampler2D textureSampler;
+#include<helperFunctions>
+#define CUSTOM_FRAGMENT_DEFINITIONS
+void main(void) 
+{gl_FragColor=toRGBD(texture2D(textureSampler,vUV).rgb);}`;
+r.ShadersStore[e] || (r.ShadersStore[e] = o);
+const i = {
+  name: e,
+  shader: o
+};
+export {
+  i as rgbdEncodePixelShader
+};

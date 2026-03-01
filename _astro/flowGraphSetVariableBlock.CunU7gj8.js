@@ -1,0 +1,52 @@
+import {
+  a8 as u,
+  a4 as o,
+  a1 as p
+}
+from "./Layout.astro_astro_type_script_index_0_lang.DuVT18vk.js";
+import "./_commonjsHelpers.CqkleIqs.js";
+class v extends u {
+  constructor(a) {
+    if (super(a), !a.variable && !a.variables) throw new Error("FlowGraphSetVariableBlock: variable/variables is not defined");
+    if (a.variables && a.variable) throw new Error("FlowGraphSetVariableBlock: variable and variables are both defined");
+    if (a.variables)
+      for (const i of a.variables) this.registerDataInput(i, o);
+    else this.registerDataInput("value", o)
+  }
+  _execute(a, i) {
+    if (this.config?.variables)
+      for (const t of this.config.variables) this._saveVariable(a, t);
+    else this._saveVariable(a, this.config?.variable, "value");
+    this.out._activateSignal(a)
+  }
+  _saveVariable(a, i, t) {
+    const e = a._getGlobalContextVariable("currentlyRunningAnimationGroups", []);
+    for (const s of e) {
+      const l = a.assetsContext.animationGroups.find(r => r.uniqueId == s);
+      if (l) {
+        for (const r of l.targetedAnimations)
+          if (r.target === a && r.animation.targetProperty === i) {
+            l.stop();
+            const n = e.indexOf(s);
+            n > -1 && e.splice(n, 1), a._setGlobalContextVariable("currentlyRunningAnimationGroups", e);
+            break
+          }
+
+      }
+
+    }
+    const b = this.getDataInput(t || i)?.getValue(a);
+    a.setVariable(i, b)
+  }
+  getClassName() {
+    return "FlowGraphSetVariableBlock"
+  }
+  serialize(a) {
+    super.serialize(a), a.config.variable = this.config?.variable
+  }
+
+}
+p("FlowGraphSetVariableBlock", v);
+export {
+  v as FlowGraphSetVariableBlock
+};

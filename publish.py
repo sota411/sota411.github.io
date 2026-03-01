@@ -1,0 +1,294 @@
+#!/usr/bin/env python3
+"""
+publish.py — Markdown記事をHTMLに変換し、index.htmlの記事一覧を更新するCLIスクリプト。
+
+使い方:
+    python3 publish.py
+
+処理:
+    1. articles/*.md（README.md除外）を読み込み
+    2. フロントマター（YAML）をパース
+    3. Markdown本文をHTMLに変換
+    4. articles/_template.html をベースに記事詳細HTMLを生成
+    5. index.html 内の <!-- ARTICLES_START --> 〜 <!-- ARTICLES_END --> を更新
+"""
+
+import os
+import re
+import sys
+
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+ARTICLES_DIR = os.path.join(SCRIPT_DIR, "articles")
+TEMPLATE_PATH = os.path.join(ARTICLES_DIR, "_template.html")
+INDEX_PATH = os.path.join(SCRIPT_DIR, "index.html")
+
+ARTICLES_START = "<!-- ARTICLES_START -->"
+ARTICLES_END = "<!-- ARTICLES_END -->"
+
+
+def parse_frontmatter(text: str) -> tuple[dict[str, str], str]:
+    """フロントマター（---で囲まれたYAML部分）をパースし、メタデータと本文を返す。"""
+    match = re.match(r"\A---\s*\n(.*?)\n---\s*\n(.*)\Z", text, re.DOTALL)
+    if not match:
+        raise ValueError("フロントマターが見つかりません。---で囲まれたYAMLブロックが必要です。")
+
+    yaml_block = match.group(1)
+    body = match.group(2)
+
+    meta: dict[str, str] = {}
+    for line in yaml_block.strip().split("\n"):
+        colon_idx = line.find(":")
+        if colon_idx == -1:
+            raise ValueError(f"フロントマターの行が不正です: {line!r}")
+        key = line[:colon_idx].strip()
+        value = line[colon_idx + 1 :].strip()
+        meta[key] = value
+
+    for required in ("title", "date", "description"):
+        if required not in meta:
+            raise ValueError(f"フロントマターに '{required}' が必要です。")
+
+    return meta, body
+
+
+def md_to_html(md: str) -> str:
+    """簡易的なMarkdown→HTML変換。"""
+    lines = md.split("\n")
+    html_lines: list[str] = []
+    in_code_block = False
+    code_lines: list[str] = []
+    in_list: str | None = None  # "ul" or "ol"
+    in_blockquote = False
+    blockquote_lines: list[str] = []
+    paragraph_lines: list[str] = []
+
+    def flush_paragraph() -> None:
+        if paragraph_lines:
+            text = " ".join(paragraph_lines)
+            html_lines.append(f"<p>{inline_format(text)}</p>")
+            paragraph_lines.clear()
+
+    def flush_list() -> None:
+        nonlocal in_list
+        if in_list:
+            html_lines.append(f"</{in_list}>")
+            in_list = None
+
+    def flush_blockquote() -> None:
+        nonlocal in_blockquote
+        if in_blockquote:
+            text = " ".join(blockquote_lines)
+            html_lines.append(f"<blockquote><p>{inline_format(text)}</p></blockquote>")
+            blockquote_lines.clear()
+            in_blockquote = False
+
+    def inline_format(text: str) -> str:
+        # 画像: ![alt](url)
+        text = re.sub(r"!\[([^\]]*)\]\(([^)]+)\)", r'<img src="\2" alt="\1">', text)
+        # リンク: [text](url)
+        text = re.sub(r"\[([^\]]+)\]\(([^)]+)\)", r'<a href="\2">\1</a>', text)
+        # 太字: **text**
+        text = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", text)
+        # 斜体: *text*
+        text = re.sub(r"\*(.+?)\*", r"<em>\1</em>", text)
+        # インラインコード: `code`（中身はHTMLエスケープする）
+        def _escape_inline_code(m: re.Match[str]) -> str:
+            content = m.group(1).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+            return f"<code>{content}</code>"
+        text = re.sub(r"`([^`]+)`", _escape_inline_code, text)
+        return text
+
+    for line in lines:
+        # コードブロック
+        if line.startswith("```"):
+            if in_code_block:
+                html_lines.append("</code></pre>")
+                code_lines.clear()
+                in_code_block = False
+            else:
+                flush_paragraph()
+                flush_list()
+                flush_blockquote()
+                lang = line[3:].strip()
+                lang_attr = f' class="language-{lang}"' if lang else ""
+                html_lines.append(f"<pre><code{lang_attr}>")
+                in_code_block = True
+            continue
+
+        if in_code_block:
+            # HTMLエスケープ
+            escaped = line.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+            html_lines.append(escaped)
+            continue
+
+        stripped = line.strip()
+
+        # 空行
+        if not stripped:
+            flush_paragraph()
+            flush_blockquote()
+            continue
+
+        # 水平線
+        if re.match(r"^(-{3,}|\*{3,}|_{3,})$", stripped):
+            flush_paragraph()
+            flush_list()
+            flush_blockquote()
+            html_lines.append("<hr>")
+            continue
+
+        # 見出し
+        heading_match = re.match(r"^(#{2,6})\s+(.+)$", stripped)
+        if heading_match:
+            flush_paragraph()
+            flush_list()
+            flush_blockquote()
+            level = len(heading_match.group(1))
+            text = inline_format(heading_match.group(2))
+            html_lines.append(f"<h{level}>{text}</h{level}>")
+            continue
+
+        # 引用
+        if stripped.startswith("> "):
+            flush_paragraph()
+            flush_list()
+            if not in_blockquote:
+                in_blockquote = True
+            blockquote_lines.append(stripped[2:])
+            continue
+
+        # 順序なしリスト
+        ul_match = re.match(r"^[-*+]\s+(.+)$", stripped)
+        if ul_match:
+            flush_paragraph()
+            flush_blockquote()
+            if in_list != "ul":
+                flush_list()
+                in_list = "ul"
+                html_lines.append("<ul>")
+            html_lines.append(f"<li>{inline_format(ul_match.group(1))}</li>")
+            continue
+
+        # 順序ありリスト
+        ol_match = re.match(r"^\d+\.\s+(.+)$", stripped)
+        if ol_match:
+            flush_paragraph()
+            flush_blockquote()
+            if in_list != "ol":
+                flush_list()
+                in_list = "ol"
+                html_lines.append("<ol>")
+            html_lines.append(f"<li>{inline_format(ol_match.group(1))}</li>")
+            continue
+
+        # リスト以外に遭遇したらリストを閉じる
+        flush_list()
+        flush_blockquote()
+
+        # 段落
+        paragraph_lines.append(stripped)
+
+    # 残り物をフラッシュ
+    flush_paragraph()
+    flush_list()
+    flush_blockquote()
+
+    if in_code_block:
+        html_lines.append("</code></pre>")
+
+    return "\n".join(html_lines)
+
+
+def slug_from_filename(filename: str) -> str:
+    """ファイル名からスラッグを生成。"""
+    return os.path.splitext(filename)[0]
+
+
+def build_article_card(meta: dict[str, str], slug: str) -> str:
+    """index.html用の記事カードHTMLを生成。"""
+    return (
+        f'                    <a href="articles/{slug}.html" class="article-card article-text-reveal" data-no-swup>\n'
+        f'                      <span class="article-card__date">{meta["date"]}</span>\n'
+        f'                      <div class="article-card__body">\n'
+        f'                        <h3 class="article-card__title">{meta["title"]}</h3>\n'
+        f'                        <p class="article-card__desc">{meta["description"]}</p>\n'
+        f"                      </div>\n"
+        f'                      <span class="article-card__arrow">→</span>\n'
+        f"                    </a>"
+    )
+
+
+def main() -> None:
+    # テンプレート読み込み
+    with open(TEMPLATE_PATH, encoding="utf-8") as f:
+        template = f.read()
+
+    # 記事ファイル一覧
+    md_files = [
+        fname
+        for fname in os.listdir(ARTICLES_DIR)
+        if fname.endswith(".md") and fname != "README.md"
+    ]
+
+    if not md_files:
+        print("記事ファイルが見つかりません。articles/ にMarkdownファイルを配置してください。")
+        sys.exit(1)
+
+    articles: list[tuple[dict[str, str], str, str]] = []  # (meta, html_body, slug)
+
+    for fname in md_files:
+        filepath = os.path.join(ARTICLES_DIR, fname)
+        with open(filepath, encoding="utf-8") as f:
+            content = f.read()
+
+        meta, body = parse_frontmatter(content)
+        html_body = md_to_html(body)
+        slug = slug_from_filename(fname)
+
+        # 記事詳細HTML生成
+        article_html = template.replace("{{TITLE}}", meta["title"])
+        article_html = article_html.replace("{{DATE}}", meta["date"])
+        article_html = article_html.replace("{{DESCRIPTION}}", meta["description"])
+        article_html = article_html.replace("{{CONTENT}}", html_body)
+
+        output_path = os.path.join(ARTICLES_DIR, f"{slug}.html")
+        with open(output_path, "w", encoding="utf-8") as f:
+            f.write(article_html)
+
+        print(f"  ✓ {fname} → articles/{slug}.html")
+        articles.append((meta, html_body, slug))
+
+    # 日付降順でソート
+    articles.sort(key=lambda x: x[0]["date"], reverse=True)
+
+    # index.html の記事一覧を更新
+    with open(INDEX_PATH, encoding="utf-8") as f:
+        index_content = f.read()
+
+    start_idx = index_content.find(ARTICLES_START)
+    end_idx = index_content.find(ARTICLES_END)
+
+    if start_idx == -1 or end_idx == -1:
+        raise ValueError(
+            f"index.html に {ARTICLES_START} と {ARTICLES_END} マーカーが見つかりません。"
+        )
+
+    cards = "\n".join(build_article_card(meta, slug) for meta, _, slug in articles)
+
+    new_content = (
+        index_content[: start_idx + len(ARTICLES_START)]
+        + "\n"
+        + cards
+        + "\n                    "
+        + index_content[end_idx:]
+    )
+
+    with open(INDEX_PATH, "w", encoding="utf-8") as f:
+        f.write(new_content)
+
+    print(f"\n  ✓ index.html の記事一覧を更新しました（{len(articles)}件）")
+    print("\n完了！")
+
+
+if __name__ == "__main__":
+    main()

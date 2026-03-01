@@ -1,0 +1,34 @@
+import {
+  ag as h,
+  a6 as a,
+  a4 as r,
+  al as i,
+  a1 as o
+}
+from "./Layout.astro_astro_type_script_index_0_lang.DuVT18vk.js";
+import "./_commonjsHelpers.CqkleIqs.js";
+class u extends h {
+  constructor(e) {
+    super(e), this.type = "PointerOver", this.pointerId = this.registerDataOutput("pointerId", a), this.targetMesh = this.registerDataInput("targetMesh", r, e?.targetMesh), this.meshUnderPointer = this.registerDataOutput("meshUnderPointer", r)
+  }
+  _executeEvent(e, t) {
+    const s = this.targetMesh.getValue(e);
+    this.meshUnderPointer.setValue(t.mesh, e);
+    const n = t.out && i(t.out, s);
+    return this.pointerId.setValue(t.pointerId, e), !n && (t.mesh === s || i(t.mesh, s)) ? (this._execute(e), !this.config?.stopPropagation) : !0
+  }
+  _preparePendingTasks(e) {
+
+  }
+  _cancelPendingTasks(e) {
+
+  }
+  getClassName() {
+    return "FlowGraphPointerOverEventBlock"
+  }
+
+}
+o("FlowGraphPointerOverEventBlock", u);
+export {
+  u as FlowGraphPointerOverEventBlock
+};

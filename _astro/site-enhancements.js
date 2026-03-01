@@ -1,0 +1,95 @@
+/**
+ * Site Enhancements — Navigation, Scroll, Contact/Footer
+ */
+(function () {
+  /* --- Sticky nav background on scroll --- */
+  var nav = document.querySelector('.site-nav');
+  if (nav) {
+    window.addEventListener('scroll', function () {
+      if (window.scrollY > 40) {
+        nav.classList.add('site-nav--scrolled');
+      } else {
+        nav.classList.remove('site-nav--scrolled');
+      }
+    }, { passive: true });
+  }
+
+  /* --- Smooth scroll with 60px offset --- */
+  document.querySelectorAll('a[href^="#"]').forEach(function (link) {
+    link.addEventListener('click', function (e) {
+      var targetId = this.getAttribute('href');
+      if (targetId === '#') return;
+      var target = document.querySelector(targetId);
+      if (!target) return;
+      e.preventDefault();
+      var top = target.getBoundingClientRect().top + window.scrollY - 60;
+      window.scrollTo({ top: top, behavior: 'smooth' });
+
+      // Close mobile menu if open
+      var overlay = document.querySelector('.site-nav__overlay');
+      var hamburger = document.querySelector('.site-nav__hamburger');
+      if (overlay && overlay.classList.contains('site-nav__overlay--open')) {
+        overlay.classList.remove('site-nav__overlay--open');
+        hamburger.classList.remove('site-nav__hamburger--open');
+        document.body.style.overflow = '';
+      }
+    });
+  });
+
+  /* --- Hamburger menu --- */
+  var hamburger = document.querySelector('.site-nav__hamburger');
+  var overlay = document.querySelector('.site-nav__overlay');
+  if (hamburger && overlay) {
+    hamburger.addEventListener('click', function () {
+      var isOpen = overlay.classList.toggle('site-nav__overlay--open');
+      hamburger.classList.toggle('site-nav__hamburger--open');
+      document.body.style.overflow = isOpen ? 'hidden' : '';
+    });
+  }
+
+  /* --- Contact section IntersectionObserver --- */
+  var contactSection = document.querySelector('#contact');
+  if (contactSection) {
+    var contactObserver = new IntersectionObserver(
+      function (entries) {
+        entries.forEach(function (entry) {
+          if (entry.isIntersecting) {
+            contactSection.classList.add('contact--visible');
+            var ttl = contactSection.querySelector('.Ttl');
+            if (ttl) ttl.classList.add('is-on');
+            contactObserver.unobserve(contactSection);
+          }
+        });
+      },
+      { threshold: 0.15 }
+    );
+    contactObserver.observe(contactSection);
+  }
+
+  /* --- Back to top --- */
+  var backToTop = document.querySelector('.site-footer__top a');
+  if (backToTop) {
+    backToTop.addEventListener('click', function (e) {
+      e.preventDefault();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  }
+
+  /* --- FV 3D scene clearColor override via WebGL hook --- */
+  var canvas = document.querySelector('#renderCanvas');
+  if (canvas) {
+    var patchGL = function () {
+      var gl = canvas.getContext('webgl2') || canvas.getContext('webgl');
+      if (gl) {
+        var origClear = gl.clearColor.bind(gl);
+        gl.clearColor = function (r, g, b, a) {
+          // 元の黒→白遷移を維持しつつ、白の到達先を暖色(#f0ece6)にマッピング
+          origClear(r * 0.941, g * 0.925, b * 0.902, a);
+        };
+      }
+    };
+    // canvas取得後、少し待ってからパッチ（Babylon初期化後）
+    setTimeout(patchGL, 1000);
+  }
+
+})();

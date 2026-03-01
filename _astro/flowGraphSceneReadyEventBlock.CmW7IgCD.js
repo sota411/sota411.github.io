@@ -1,0 +1,28 @@
+import {
+  ag as t,
+  a1 as a
+}
+from "./Layout.astro_astro_type_script_index_0_lang.DuVT18vk.js";
+import "./_commonjsHelpers.CqkleIqs.js";
+class n extends t {
+  constructor() {
+    super(...arguments), this.initPriority = -1, this.type = "SceneReady"
+  }
+  _executeEvent(e, s) {
+    return this._execute(e), !0
+  }
+  _preparePendingTasks(e) {
+
+  }
+  _cancelPendingTasks(e) {
+
+  }
+  getClassName() {
+    return "FlowGraphSceneReadyEventBlock"
+  }
+
+}
+a("FlowGraphSceneReadyEventBlock", n);
+export {
+  n as FlowGraphSceneReadyEventBlock
+};
