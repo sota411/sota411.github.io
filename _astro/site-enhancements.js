@@ -94,8 +94,11 @@
       var ticking = false;
       var checkCanvasVisibility = function () {
         var aboutTop = aboutEl.getBoundingClientRect().top;
-        layers1.style.opacity = aboutTop <= 0 ? '0' : '1';
-        layers1.style.pointerEvents = aboutTop <= 0 ? 'none' : '';
+        var vh = window.innerHeight;
+        // Aboutセクションがビューポート内に見え始めたら非表示
+        var hidden = aboutTop < vh * 0.7;
+        layers1.style.opacity = hidden ? '0' : '1';
+        layers1.style.pointerEvents = hidden ? 'none' : '';
       };
       window.addEventListener('scroll', function () {
         if (!ticking) {
