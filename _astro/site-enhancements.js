@@ -86,6 +86,30 @@
     });
   }
 
+  /* --- Mobile: hide 3D canvas at About section top --- */
+  if (window.innerWidth < 1025) {
+    var aboutEl = document.querySelector('.about');
+    var layers1 = document.querySelector('.Layers_1');
+    if (aboutEl && layers1) {
+      var ticking = false;
+      var checkCanvasVisibility = function () {
+        var aboutTop = aboutEl.getBoundingClientRect().top;
+        layers1.style.opacity = aboutTop <= 0 ? '0' : '1';
+        layers1.style.pointerEvents = aboutTop <= 0 ? 'none' : '';
+      };
+      window.addEventListener('scroll', function () {
+        if (!ticking) {
+          requestAnimationFrame(function () {
+            checkCanvasVisibility();
+            ticking = false;
+          });
+          ticking = true;
+        }
+      }, { passive: true });
+      checkCanvasVisibility();
+    }
+  }
+
   /* --- FV 3D scene clearColor override via WebGL hook --- */
   var canvas = document.querySelector('#renderCanvas');
   if (canvas) {
