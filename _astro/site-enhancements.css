@@ -160,7 +160,7 @@
   position: absolute;
   bottom: 5vh;
   left: 50%;
-  transform: translateX(-50%);
+  translate: -50% 0;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -386,8 +386,33 @@ body::after {
 }
 
 /* ===================================
-   Responsive (768px and below)
+   Responsive (1024px and below)
    =================================== */
+@media screen and (max-width: 1024px) {
+  /* FV name/role: 中央配置・Scroll indicatorと重ならないよう上に配置 */
+  .home main .Layers_1 .fv__h,
+  .home main .Layers_5 .fv__h {
+    left: 50% !important;
+    bottom: 14vh !important;
+    translate: -50% 0;
+    text-align: center;
+    width: max-content;
+    max-width: 90vw;
+  }
+
+  /* セクション内部幅の統一: 91.6666vw */
+  .home main .Layers_1 .about__inner,
+  .home main .Layers_5 .about__inner,
+  .home main .Layers_1 .works__inner,
+  .home main .Layers_5 .works__inner,
+  .home main .Layers_1 .skills__inner,
+  .home main .Layers_5 .skills__inner {
+    width: 91.6666666667vw !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
+  }
+}
+
 @media screen and (max-width: 768px) {
   .fv__name {
     font-size: clamp(2rem, 8vw, 3rem);
