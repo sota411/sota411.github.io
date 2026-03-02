@@ -59562,10 +59562,10 @@ const jk = (r, e) => {
       b: l.targetSvgMatAlbedoColor.b,
       ease: "power1.inOut"
     }, "<"), r.target && c.to(r.target, {
-      x: 0.15,
+      x: 0.1,
       y: 0,
       z: .5,
-      ease: "power1.inOut"
+      ease: "none"
     }), c.to(r, {
       alpha: -Math.PI / 2.2,
       beta: Math.PI / 4.8,
@@ -69365,12 +69365,23 @@ const Tm = r => {
       scrollProgress: c
     };
     const _ = (u - f) / (d - f),
-      g = 0,
-      T = 0;
+      g = Math.min(Math.max(_, 0), 1) * 400 * c,
+      T = -(g / 0.2);
 
-    r.style.paddingBottom = "0px";
-    r.style.transform = "translate(0, 0)";
-    r.style.opacity = `${1 - c}`;
+    try {
+      console.log('[Tm-debug]', {
+        canvasW: t,
+        canvasH: i,
+        aspect: u,
+        threshold: f,
+        ratioDiff: _,
+        paddingBottom: g,
+        translateX: T,
+        scrollProgress: c
+      });
+    } catch (err) {}
+    r.style.paddingBottom = `${g}px`;
+    r.style.transform = `translate(${T}px, 0)`;
     return {
       paddingBottom: g,
       translateX: T,
