@@ -86,16 +86,17 @@
     });
   }
 
-  /* --- Mobile: hide 3D canvas at About section top --- */
+  /* --- Mobile: fade out 3D canvas before About section --- */
   if (window.innerWidth < 1025) {
     var aboutEl = document.querySelector('.about');
     var layers1 = document.querySelector('.Layers_1');
     if (aboutEl && layers1) {
+      layers1.style.transition = 'opacity 0.6s ease';
       var ticking = false;
       var checkCanvasVisibility = function () {
         var aboutTop = aboutEl.getBoundingClientRect().top;
         var vh = window.innerHeight;
-        // Aboutセクションがビューポート内に見え始めたら非表示
+        // Aboutセクションがビューポート内に見え始めたらフェードアウト
         var hidden = aboutTop < vh * 0.7;
         layers1.style.opacity = hidden ? '0' : '1';
         layers1.style.pointerEvents = hidden ? 'none' : '';
@@ -111,6 +112,28 @@
       }, { passive: true });
       checkCanvasVisibility();
     }
+  }
+
+  /* --- Mobile: lock scroll until 3D scene is ready --- */
+  if (window.innerWidth < 1025 && document.querySelector('#renderCanvas')) {
+    var sceneReady = false;
+    var preventScroll = function (e) { e.preventDefault(); };
+    // スクロールを無効化
+    document.addEventListener('touchmove', preventScroll, { passive: false });
+    document.addEventListener('wheel', preventScroll, { passive: false });
+    window.scrollTo(0, 0);
+
+    var unlock = function () {
+      if (sceneReady) return;
+      sceneReady = true;
+      document.removeEventListener('touchmove', preventScroll);
+      document.removeEventListener('wheel', preventScroll);
+    };
+
+    // Babylon初期化完了イベントで解除
+    document.body.addEventListener('baby-splash-is-ready', unlock);
+    // フォールバック: 最大5秒で強制解除
+    setTimeout(unlock, 5000);
   }
 
   /* --- FV 3D scene clearColor override via WebGL hook --- */
