@@ -16,3 +16,6 @@ __pycache__/
 *$py.class
 *.so
 .Python
+
+# output
+output/
