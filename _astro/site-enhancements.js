@@ -115,7 +115,9 @@
   }
 
   /* --- Mobile: lock scroll until 3D scene is ready --- */
-  if (window.innerWidth < 1025 && document.querySelector('#renderCanvas')) {
+  var lockCanvas = document.querySelector('#renderCanvas');
+  var webglReadyForLock = !!(lockCanvas && window.WebGLRenderingContext);
+  if (window.innerWidth < 1025 && lockCanvas && webglReadyForLock && document.body.dataset.babySceneReady !== 'true') {
     var sceneReady = false;
     var preventScroll = function (e) { e.preventDefault(); };
     // スクロールを無効化
@@ -128,12 +130,14 @@
       sceneReady = true;
       document.removeEventListener('touchmove', preventScroll);
       document.removeEventListener('wheel', preventScroll);
+      document.body.removeEventListener('baby-scene-is-ready', unlock);
+      document.body.removeEventListener('baby-splash-is-ready', unlock);
+      window.removeEventListener('load', unlock);
     };
 
-    // Babylon初期化完了イベントで解除
-    document.body.addEventListener('baby-splash-is-ready', unlock);
-    // フォールバック: 最大5秒で強制解除
-    setTimeout(unlock, 5000);
+    document.body.addEventListener('baby-scene-is-ready', unlock, { once: true });
+    document.body.addEventListener('baby-splash-is-ready', unlock, { once: true });
+    window.addEventListener('load', unlock, { once: true });
   }
 
   /* --- FV 3D scene clearColor override via WebGL hook --- */

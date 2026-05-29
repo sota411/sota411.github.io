@@ -60080,7 +60080,7 @@ const jk = (r, e) => {
     const r = document.querySelector("#renderCanvas");
     if (!r) return () => {};
     if (!r.getContext("webgl") && !r.getContext("experimental-webgl")) return () => {};
-    document.body.classList.add("is-loading");
+    document.body.classList.add("is-loading"), delete document.body.dataset.babySceneReady;
     const e = Qt.splash.isOn && document.body.classList.contains("home");
     r.__babylonCleanup && typeof r.__babylonCleanup == "function" && (r.__babylonCleanup(), r.__babylonCleanup = null), r.__babylonEngine && (r.__babylonEngine.dispose(), r.__babylonEngine = null), window.meshController = null, window.mouseControlStrength = 0;
     let t = null,
@@ -60253,7 +60253,11 @@ const jk = (r, e) => {
           })
         }, P(), n = Date.now() / 1e3, window.mouseControlMultiplier = ga() === "mobile" ? 1 : 0, window.mouseControlStrength = (ga() === "mobile", .5), b = !0, h.runRenderLoop(() => {
           b && (I(), c.render())
-        }), e) document.body.dispatchEvent(new CustomEvent("baby-splash-is-ready", {})), await sU(c, u, d, p), M();
+        }), document.body.dataset.babySceneReady = "true", document.body.dispatchEvent(new CustomEvent("baby-scene-is-ready", {})), e) document.body.dispatchEvent(new CustomEvent("baby-splash-is-ready", {})), sU(c, u, d, p).then(() => {
+          b && M()
+        }).catch(L => {
+          console.error(L)
+        });
       else {
         const L = cl();
         if (c.clearColor = new we(L.backgroundColor.r, L.backgroundColor.g, L.backgroundColor.b, L.backgroundColor.a), p) {
@@ -64582,7 +64586,23 @@ const xt = {
         unmount: i.unmount
       }), CI(), nV();
       for (const s of dV) try {
-        const n = s.async ? await s.init() : s.init();
+        if (s.async) {
+          let n = null,
+            a = !1;
+          const o = () => {
+            a = !0, n && n()
+          };
+          e.push({
+            name: s.name,
+            unmount: o
+          }), Promise.resolve(s.init()).then(l => {
+            a ? l && l() : n = l
+          }).catch(l => {
+            console.warn(`[swup] init error in "${s.name}":`, l)
+          });
+          continue
+        }
+        const n = s.init();
         n && e.push({
           name: s.name,
           unmount: n
@@ -69368,18 +69388,16 @@ const Tm = r => {
       g = Math.min(Math.max(_, 0), 1) * 400 * c,
       T = -(g / 0.2);
 
-    try {
-      console.log('[Tm-debug]', {
-        canvasW: t,
-        canvasH: i,
-        aspect: u,
-        threshold: f,
-        ratioDiff: _,
-        paddingBottom: g,
-        translateX: T,
-        scrollProgress: c
-      });
-    } catch (err) {}
+    window.__babylonDebug === !0 && console.log('[Tm-debug]', {
+      canvasW: t,
+      canvasH: i,
+      aspect: u,
+      threshold: f,
+      ratioDiff: _,
+      paddingBottom: g,
+      translateX: T,
+      scrollProgress: c
+    });
     r.style.paddingBottom = `${g}px`;
     r.style.transform = `translate(${T}px, 0)`;
     return {
