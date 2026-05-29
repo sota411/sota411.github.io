@@ -109,6 +109,7 @@
 .articles--visible .article-text-reveal:nth-child(3) { transition-delay: 0.16s; }
 .articles--visible .article-text-reveal:nth-child(4) { transition-delay: 0.24s; }
 .articles--visible .article-text-reveal:nth-child(5) { transition-delay: 0.32s; }
+.articles--visible .article-text-reveal:nth-child(6) { transition-delay: 0.40s; }
 
 /* ===================================
    Article Detail Page
