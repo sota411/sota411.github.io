@@ -97,6 +97,14 @@
 }
 </code></pre>
 <p>ここで <code>decision: "block"</code> を返すと, Codex はそのまま終われない. メモが未完了なら, <code>memo.md</code> を直してからもう一度終わる流れになる.</p>
+<h2>どの memo.md を見るか</h2>
+<p>最初の実装では, hook payload の <code>cwd</code> から Git repository root を探し, そこにある <code>memo.md</code> を見るようにしていた.</p>
+<p>これは普通の単一 repo 作業では自然に見える. ただ, 実際に使うと邪魔になる場面があった. <code>memo.md</code> を置いていないフォルダで Codex を開いたときまで hook が動き, メモ作成を求めてしまう.</p>
+<p>そこで, 対象を <code>cwd</code> 直下の <code>memo.md</code> に絞った.</p>
+<pre><code class="language-text">
+&lt;opened-folder&gt;/memo.md
+</code></pre>
+<p>このファイルがない場合, <code>UserPromptSubmit</code> も <code>Stop</code> も何もしない. <code>memo.md</code> を置いたプロジェクトだけ記録を強制し, 置いていない場所では通常どおり Codex を使えるようにした.</p>
 <h2>pending を消すだけでは通さない</h2>
 <p>単純に <code>pending</code> という文字だけを見ると, 雑に消せば通ってしまう.</p>
 <p>そこで, <code>UserPromptSubmit</code> の時点で session と turn を cache に保存するようにした.</p>
@@ -114,6 +122,21 @@
 </code></pre>
 <p>項目は空欄にしない. 該当しないものは <code>なし</code> と書く. 本当に何もないのか, 書いていないだけなのかを分けるため.</p>
 <p>内容の質までは判定しない. そこまで hook に持たせると, ただの壊れやすい採点になる. 今回は「今回分の記録が存在すること」までを見る.</p>
+<h2>複数エージェントで誤検出した</h2>
+<p>あとから問題が出た.</p>
+<p>複数の Codex エージェントを動かしていると, あるエージェントが作った <code>pending</code> を別のエージェントの <code>Stop</code> hook が見て止まることがあった. これは運用としてかなり悪い. 自分の作業は書き終わっているのに, 別 turn の未完了枠で止まる.</p>
+<p>そこで <code>Stop</code> hook は, 同じ <code>session</code> と <code>turn</code> のブロックだけを見るようにした.</p>
+<pre><code class="language-markdown">
+&lt;!-- codex-memo:pending session=... turn=... --&gt;
+</code></pre>
+<p>他の <code>session</code> / <code>turn</code> の <code>pending</code> は無視する. 一方で, <code>pre-commit</code> は最後の安全網なので全 <code>pending</code> を見る. commit する時点では, どのエージェント由来であっても未完了メモを残したくないからである.</p>
+<p>この修正の途中で, もう一つ詰まった. 旧実装では <code>UserPromptSubmit</code> が state だけ保存し, 実際には今回 turn のメモ枠を作らない場合があった. その state を新しい <code>Stop</code> hook が読むと, 「今回の turn のメモ枠がない」と言って止まる.</p>
+<p>これを避けるため, state に <code>memo_required</code> を持たせた.</p>
+<ul>
+<li>今回 turn の <code>pending</code> を作った, または既に見つけた場合は <code>memo_required = true</code></li>
+<li>今回 turn の <code>done</code> が既にある場合や, 旧 state で判断できない場合は強制しない</li>
+</ul>
+<p>これで, hook を更新した直後に古い state へ引っかかる問題も避けられる.</p>
 <h2>pre-commit でも止める</h2>
 <p>Codex の終了時に止めても, 手動で commit する場面はある.</p>
 <p>そこで, <code>.git/hooks/pre-commit</code> にも同じ検査を入れた.</p>
