@@ -59,12 +59,12 @@
 <h2>aliasとは？</h2>
 <p>aliasは, シェルで長いコマンドに短い別名を付ける仕組みである. zshでは, <code>alias ll='ls -la'</code>のような形で登録できる.</p>
 <p>例えば, 次のように書くと, <code>ll</code>だけで<code>ls -la</code>を実行できる.</p>
-<pre><code class="language-zsh">alias ll='ls -la'
+<pre class="code-block" data-code-label="zsh"><code class="language-zsh">alias ll='ls -la'
 </code></pre>
 <p>今回やったことも同じで, 長い起動コマンドに<code>cdxyolo</code>, <code>agyyolo</code>, <code>cldyolo</code>という短い名前を付けた. aliasは新しいツールを作る仕組みではなく, 既存コマンドの呼び出し方を固定するための薄いショートカットである.</p>
 <h2>追加したalias</h2>
 <p><code>~/.zshrc</code>に追加したaliasは次の3つである.</p>
-<pre><code class="language-zsh">alias cdxyolo='codex --search --sandbox=danger-full-access --ask-for-approval=never -c sandbox_workspace_write.network_access=true'
+<pre class="code-block" data-code-label="zsh"><code class="language-zsh">alias cdxyolo='codex --search --sandbox=danger-full-access --ask-for-approval=never -c sandbox_workspace_write.network_access=true'
 alias agyyolo='agy --dangerously-skip-permissions'
 alias cldyolo='claude --dangerously-skip-permissions'
 </code></pre>

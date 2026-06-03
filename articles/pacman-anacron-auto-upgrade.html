@@ -56,13 +56,13 @@
       <div class="article-page__body">
 <h2>やりたかったこと</h2>
 <p>Arch Linux のパッケージ更新を自動で回すために, root の crontab に次の設定を入れていた.</p>
-<pre><code class="language-cron">0 3 * * * /usr/bin/pacman -Syu --noconfirm
+<pre class="code-block" data-code-label="cron"><code class="language-cron">0 3 * * * /usr/bin/pacman -Syu --noconfirm
 </code></pre>
 <p>毎日 03:00 に <code>pacman -Syu --noconfirm</code> を実行する設定である. 実際に動作していることは <code>cronie</code> のログと <code>/var/log/pacman.log</code> で確認した.</p>
-<pre><code class="language-text">Jun 01 03:00:00 lenovo-pc CROND[1094562]: (root) CMD (/usr/bin/pacman -Syu --noconfirm)
+<pre class="code-block" data-code-label="text"><code class="language-text">Jun 01 03:00:00 lenovo-pc CROND[1094562]: (root) CMD (/usr/bin/pacman -Syu --noconfirm)
 Jun 01 03:01:08 lenovo-pc CROND[1094559]: (root) CMDEND (/usr/bin/pacman -Syu --noconfirm)
 </code></pre>
-<pre><code class="language-text">[2026-06-01T03:00:00+0900] [PACMAN] Running '/usr/bin/pacman -Syu --noconfirm'
+<pre class="code-block" data-code-label="text"><code class="language-text">[2026-06-01T03:00:00+0900] [PACMAN] Running '/usr/bin/pacman -Syu --noconfirm'
 [2026-06-01T03:00:24+0900] [ALPM] transaction completed
 </code></pre>
 <p>問題は, cron は指定時刻にマシンが起動していないとその回の実行が飛ぶことだった. 自分の PC は常時稼働サーバーではないので, 03:00 固定よりも「1日1回, 実行可能な時間帯に起動していれば実行する」ほうが目的に合っている.</p>
@@ -70,7 +70,7 @@ Jun 01 03:01:08 lenovo-pc CROND[1094559]: (root) CMDEND (/usr/bin/pacman -Syu --
 <p><code>anacron</code> は日単位の周期でコマンドを実行するための仕組みで, cron と違ってマシンが常時起動している前提を置かない. Arch manual pages でも <code>does not assume that the machine is running continuously</code> と説明されている.</p>
 <p>今回の目的は「03:00 ちょうどに実行すること」ではなく, 「03:00 から 22:00 の間に起動していれば日次更新が走ること」だった. そのため, root crontab に時刻固定で書くより, 既存の <code>/etc/anacrontab</code> が呼び出す <code>/etc/cron.daily</code> に置く方針にした.</p>
 <p>この環境の <code>/etc/anacrontab</code> は次の内容だった.</p>
-<pre><code class="language-text">SHELL=/bin/sh
+<pre class="code-block" data-code-label="text"><code class="language-text">SHELL=/bin/sh
 PATH=/sbin:/bin:/usr/sbin:/usr/bin
 MAILTO=root
 RANDOM_DELAY=45
@@ -83,7 +83,7 @@ START_HOURS_RANGE=3-22
 <p><code>cron.daily</code> は 1 日周期で, 基本の 5 分遅延に加えて <code>RANDOM_DELAY=45</code> の範囲で追加遅延が乗る. 実行可能な時間帯は <code>START_HOURS_RANGE=3-22</code> なので, この設定では 03:00 から 22:00 の間に日次ジョブが走る. この時間帯を丸ごと逃した日は, <code>anacrontab(5)</code> の説明どおりその日のジョブは実行されない.</p>
 <h2>移行内容</h2>
 <p>まず <code>/etc/cron.daily/pacman-system-upgrade</code> を作った.</p>
-<pre><code class="language-sh">#!/bin/sh
+<pre class="code-block" data-code-label="sh"><code class="language-sh">#!/bin/sh
 set -eu
 
 exec /usr/bin/pacman -Syu --noconfirm
@@ -91,14 +91,14 @@ exec /usr/bin/pacman -Syu --noconfirm
 <p><code>set -eu</code> を入れて, 未定義変数や途中失敗を隠さないようにした. 最後は <code>exec</code> で <code>pacman</code> に置き換えているので, <code>pacman</code> の終了ステータスがそのままジョブの終了ステータスになる.</p>
 <p>次に, root crontab から同じ更新処理を消した. 同じ <code>pacman -Syu</code> が cron と anacron の両方から走ると二重実行になるためである.</p>
 <p>移行後の root crontab は空になった.</p>
-<pre><code class="language-text">no crontab for root
+<pre class="code-block" data-code-label="text"><code class="language-text">no crontab for root
 </code></pre>
 <h2>確認したこと</h2>
 <p><code>run-parts --test /etc/cron.daily</code> で, 追加したスクリプトが日次ジョブとして拾われることを確認した.</p>
-<pre><code class="language-text">/etc/cron.daily/pacman-system-upgrade
+<pre class="code-block" data-code-label="text"><code class="language-text">/etc/cron.daily/pacman-system-upgrade
 </code></pre>
 <p>スクリプト自体の権限も確認した.</p>
-<pre><code class="language-text">-rwxr-xr-x 1 root root 57 Jun  1 03:48 /etc/cron.daily/pacman-system-upgrade
+<pre class="code-block" data-code-label="text"><code class="language-text">-rwxr-xr-x 1 root root 57 Jun  1 03:48 /etc/cron.daily/pacman-system-upgrade
 </code></pre>
 <p>さらに <code>anacron -T</code> で <code>/etc/anacrontab</code> の構文検査を通した. <code>anacron -T</code> は設定ファイルが有効なら終了コード 0 を返すため, 今回の設定は構文上問題なかった.</p>
 <p>最後に <code>sh -n /etc/cron.daily/pacman-system-upgrade</code> でシェルスクリプトの構文も確認した.</p>

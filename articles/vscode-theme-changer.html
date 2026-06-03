@@ -65,7 +65,7 @@
 <p>そのため, 現在の実装ではエディタ背景の変更を既定で無効にしました. 代わりに, タイトルバー, アクティビティバー, ステータスバー, タブの上線, サイドバーやパネルの境界線といった周辺UIだけを変えています.</p>
 <h2>実装した機能</h2>
 <p>ワークスペースごとに固定のアクセント色を割り当て, ダークテーマやライトテーマごとに用意したベース色へアクセント色を少量混ぜた色を <code>workbench.colorCustomizations</code> に書き込みます.</p>
-<pre><code class="language-text">● A project-name
+<pre class="code-block" data-code-label="text"><code class="language-text">● A project-name
 </code></pre>
 <p>この例では, <code>A</code> が色候補を区別するためのラベルで, <code>project-name</code> が開いているワークスペース名です.</p>
 <p>このバッジをクリックすると <code>Cycle Workspace Color</code> が実行され, 現在のワークスペースだけ次の色候補へ切り替わります.</p>
@@ -86,7 +86,7 @@
 <p>色が被って見える場合は, ステータスバーの識別バッジをクリックします. コマンドパレットから <code>Cycle Workspace Color</code> を実行しても同じです.</p>
 <p>エディタ背景も変えたい場合は, 次の設定を有効にします.</p>
 <p>拡張機能の表示名は <code>Workspace Window Color Identifier</code> ですが, 設定キーでは内部IDとして <code>vscodeThemeChanger</code> を使っています.</p>
-<pre><code class="language-json">{
+<pre class="code-block" data-code-label="json"><code class="language-json">{
   "vscodeThemeChanger.applyEditorBackground": true
 }
 </code></pre>

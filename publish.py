@@ -16,6 +16,7 @@ publish.py — Markdown記事をHTMLに変換し、index.htmlの記事一覧を�
 import os
 import re
 import sys
+from html import escape
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 ARTICLES_DIR = os.path.join(SCRIPT_DIR, "articles")
@@ -24,6 +25,11 @@ INDEX_PATH = os.path.join(SCRIPT_DIR, "index.html")
 
 ARTICLES_START = "<!-- ARTICLES_START -->"
 ARTICLES_END = "<!-- ARTICLES_END -->"
+
+
+def escape_html(text: str, *, quote: bool = True) -> str:
+    """HTML用にエスケープする。"""
+    return escape(text, quote=quote)
 
 
 def parse_frontmatter(text: str) -> tuple[dict[str, str], str]:
@@ -99,7 +105,7 @@ def md_to_html(md: str) -> str:
         text = re.sub(r"\*(.+?)\*", r"<em>\1</em>", text)
         # インラインコード: `code`（中身はHTMLエスケープする）
         def _escape_inline_code(m: re.Match[str]) -> str:
-            content = m.group(1).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+            content = escape_html(m.group(1), quote=False)
             return f"<code>{content}</code>"
         text = re.sub(r"`([^`]+)`", _escape_inline_code, text)
         return text
@@ -113,15 +119,17 @@ def md_to_html(md: str) -> str:
                 flush_paragraph()
                 flush_list()
                 flush_blockquote()
-                lang = line[3:].strip()
-                lang_attr = f' class="language-{lang}"' if lang else ""
-                html_lines.append(f"<pre><code{lang_attr}>")
+                info = line[3:].strip()
+                lang = info.split(maxsplit=1)[0] if info else ""
+                lang_attr = f' class="language-{escape_html(lang)}"' if lang else ""
+                label_attr = f' class="code-block" data-code-label="{escape_html(info)}"' if info else ""
+                html_lines.append(f"<pre{label_attr}><code{lang_attr}>")
                 in_code_block = True
             continue
 
         if in_code_block:
             # HTMLエスケープ
-            escaped = line.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+            escaped = escape_html(line, quote=False)
             code_lines.append(f"{escaped}\n")
             continue
 

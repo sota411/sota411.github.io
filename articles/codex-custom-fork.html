@@ -63,13 +63,13 @@
 <p>まず既定を <code>4択 + Custom answer</code> にした.</p>
 <p>自由記述欄は, モデルが <code>isOther</code> のような特別な選択肢を出す方式にはしなかった. クライアント側で最後に足す. その方が, モデル出力の揺れに引っ張られない.</p>
 <p>選択肢数は config で変えられる.</p>
-<pre><code class="language-toml">[tools.experimental_request_user_input]
+<pre class="code-block" data-code-label="toml"><code class="language-toml">[tools.experimental_request_user_input]
 default_options_count = 4
 max_questions = 3
 </code></pre>
 <p><code>default_options_count</code> は通常の選択肢数. <code>max_questions</code> は1回の確認UIに出せる質問数の上限.</p>
 <p>候補を多めに並べたいなら, 次のようにもできる.</p>
-<pre><code class="language-toml">[tools.experimental_request_user_input]
+<pre class="code-block" data-code-label="toml"><code class="language-toml">[tools.experimental_request_user_input]
 default_options_count = 20
 max_questions = 3
 </code></pre>
@@ -79,17 +79,17 @@ max_questions = 3
 <p>やめた理由は切り分けのしやすさ. fork 版は実験用なので, 公式版と設定, 履歴, 認証情報を混ぜたくなかった. 普段使いの <code>~/.codex/config.toml</code> を壊すと, Codex 全体の作業に影響する.</p>
 <p>fork 版は <code>codex-custom</code> という別名にした.</p>
 <p>ここでは fork した repository の場所を <code>$CODEX_FORK_DIR</code> と書く.</p>
-<pre><code class="language-bash">ln -sf "$CODEX_FORK_DIR/codex-rs/target/debug/codex" "$HOME/.local/bin/codex-custom"
+<pre class="code-block" data-code-label="bash"><code class="language-bash">ln -sf "$CODEX_FORK_DIR/codex-rs/target/debug/codex" "$HOME/.local/bin/codex-custom"
 </code></pre>
 <p><code>CODEX_HOME</code> も分ける.</p>
-<pre><code class="language-bash">CODEX_HOME="$HOME/.codex-custom" codex-custom
+<pre class="code-block" data-code-label="bash"><code class="language-bash">CODEX_HOME="$HOME/.codex-custom" codex-custom
 </code></pre>
 <p>通常版は <code>~/.codex</code>, fork 版は <code>~/.codex-custom</code> を見る. これなら, fork 版がおかしくなっても通常版へ戻れる.</p>
 <h2>alias ではなく function にした</h2>
 <p>普段は <code>cdxyolo</code> という zsh のショートカットで Codex を起動していた.</p>
 <p>もともとの <code>cdxyolo</code> は alias だった. alias だと, <code>-f</code> が付いたときだけ fork 版に切り替えるような分岐を書きにくい.</p>
 <p>そのため, <code>cdxyolo</code> を shell function に変えた.</p>
-<pre><code class="language-zsh">cdxyolo() {
+<pre class="code-block" data-code-label="zsh"><code class="language-zsh">cdxyolo() {
   if [ "$1" = "-f" ]; then
     shift
     CODEX_HOME="$HOME/.codex-custom" codex-custom "$@"
@@ -102,12 +102,12 @@ max_questions = 3
 <p>完全に別コマンドへ分ける案もあった. ただ, 使い分けの粒度は「この作業だけ fork 版で試す」くらいなので, 入口は <code>cdxyolo</code> のままにした.</p>
 <h2>symlink が古い作業ディレクトリを見ていた</h2>
 <p>途中で, <code>codex-custom</code> の symlink が古い checkout を見ていることに気づいた.</p>
-<pre><code class="language-text">~/.local/bin/codex-custom
+<pre class="code-block" data-code-label="text"><code class="language-text">~/.local/bin/codex-custom
 -&gt; &lt;old-checkout&gt;/codex-rs/target/debug/codex
 </code></pre>
 <p>この状態では, GitHub 側の fork を更新しても手元の <code>codex-custom</code> は変わらない. コードは新しいのに, 起動しているバイナリは古いままになる.</p>
 <p>今後は fork した repository を正にして, symlink もその build 成果物を見るようにした.</p>
-<pre><code class="language-bash">ln -sf "$CODEX_FORK_DIR/codex-rs/target/debug/codex" "$HOME/.local/bin/codex-custom"
+<pre class="code-block" data-code-label="bash"><code class="language-bash">ln -sf "$CODEX_FORK_DIR/codex-rs/target/debug/codex" "$HOME/.local/bin/codex-custom"
 </code></pre>
 <h2>公式版の更新に追従する</h2>
 <p>fork すると, 公式 Codex の更新をどう取り込むかが残る.</p>
@@ -123,7 +123,7 @@ max_questions = 3
 </ul>
 <p>GitHub-hosted Actions は自分のPCではないので, 手元の <code>codex-custom</code> バイナリまでは更新できない.</p>
 <p>PR を merge したら, 手元では build と symlink 更新だけをやる.</p>
-<pre><code class="language-bash">git pull
+<pre class="code-block" data-code-label="bash"><code class="language-bash">git pull
 cd codex-rs
 cargo build --bin codex
 ln -sf "$CODEX_FORK_DIR/codex-rs/target/debug/codex" "$HOME/.local/bin/codex-custom"
