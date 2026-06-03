@@ -73,8 +73,7 @@
 <h2>UserPromptSubmit でメモ枠を作る</h2>
 <p><code>UserPromptSubmit</code> hook は, ユーザーの入力が Codex に送られるタイミングで動く.</p>
 <p>ここで <code>memo.md</code> に今回分の枠を作る.</p>
-<pre><code class="language-markdown">
-&lt;!-- codex-memo:pending session=... turn=... --&gt;
+<pre><code class="language-markdown">&lt;!-- codex-memo:pending session=... turn=... --&gt;
 - 要件: TODO
 - 調査: TODO
 - 設計判断: TODO
@@ -90,8 +89,7 @@
 <p><code>Stop</code> hook は, Codex が最終回答へ進む直前に動く.</p>
 <p>ここで <code>memo.md</code> を見て, <code>pending</code> が残っていたり, 必須項目が <code>TODO</code> のままだったりしたら止める.</p>
 <p>返す JSON はこの形にした.</p>
-<pre><code class="language-json">
-{
+<pre><code class="language-json">{
   "decision": "block",
   "reason": "memo.md の今回分が未完了です。要件, 調査, 設計判断, 試行錯誤, 実装, 確認, 残課題を追記してください。"
 }
@@ -101,16 +99,14 @@
 <p>最初の実装では, hook payload の <code>cwd</code> から Git repository root を探し, そこにある <code>memo.md</code> を見るようにしていた.</p>
 <p>これは普通の単一 repo 作業では自然に見える. ただ, 実際に使うと邪魔になる場面があった. <code>memo.md</code> を置いていないフォルダで Codex を開いたときまで hook が動き, メモ作成を求めてしまう.</p>
 <p>そこで, 対象を <code>cwd</code> 直下の <code>memo.md</code> に絞った.</p>
-<pre><code class="language-text">
-&lt;opened-folder&gt;/memo.md
+<pre><code class="language-text">&lt;opened-folder&gt;/memo.md
 </code></pre>
 <p>このファイルがない場合, <code>UserPromptSubmit</code> も <code>Stop</code> も何もしない. <code>memo.md</code> を置いたプロジェクトだけ記録を強制し, 置いていない場所では通常どおり Codex を使えるようにした.</p>
 <h2>pending を消すだけでは通さない</h2>
 <p>単純に <code>pending</code> という文字だけを見ると, 雑に消せば通ってしまう.</p>
 <p>そこで, <code>UserPromptSubmit</code> の時点で session と turn を cache に保存するようにした.</p>
 <p><code>Stop</code> では, 同じ session/turn の <code>done</code> マーカーを要求する.</p>
-<pre><code class="language-markdown">
-&lt;!-- codex-memo:done session=... turn=... --&gt;
+<pre><code class="language-markdown">&lt;!-- codex-memo:done session=... turn=... --&gt;
 - 要件: ...
 - 調査: ...
 - 設計判断: ...
@@ -126,8 +122,7 @@
 <p>あとから問題が出た.</p>
 <p>複数の Codex エージェントを動かしていると, あるエージェントが作った <code>pending</code> を別のエージェントの <code>Stop</code> hook が見て止まることがあった. これは運用としてかなり悪い. 自分の作業は書き終わっているのに, 別 turn の未完了枠で止まる.</p>
 <p>そこで <code>Stop</code> hook は, 同じ <code>session</code> と <code>turn</code> のブロックだけを見るようにした.</p>
-<pre><code class="language-markdown">
-&lt;!-- codex-memo:pending session=... turn=... --&gt;
+<pre><code class="language-markdown">&lt;!-- codex-memo:pending session=... turn=... --&gt;
 </code></pre>
 <p>他の <code>session</code> / <code>turn</code> の <code>pending</code> は無視する. 一方で, <code>pre-commit</code> は最後の安全網なので全 <code>pending</code> を見る. commit する時点では, どのエージェント由来であっても未完了メモを残したくないからである.</p>
 <p>この修正の途中で, もう一つ詰まった. 旧実装では <code>UserPromptSubmit</code> が state だけ保存し, 実際には今回 turn のメモ枠を作らない場合があった. その state を新しい <code>Stop</code> hook が読むと, 「今回の turn のメモ枠がない」と言って止まる.</p>
@@ -140,8 +135,7 @@
 <h2>pre-commit でも止める</h2>
 <p>Codex の終了時に止めても, 手動で commit する場面はある.</p>
 <p>そこで, <code>.git/hooks/pre-commit</code> にも同じ検査を入れた.</p>
-<pre><code class="language-bash">
-python3 scripts/codex_memo_guard.py pre-commit
+<pre><code class="language-bash">python3 scripts/codex_memo_guard.py pre-commit
 </code></pre>
 <p>未完了の <code>pending</code> が残っていれば commit を止める. これは最後の網.</p>
 <p><code>Stop</code> hook は作業終了前に気づくため. <code>pre-commit</code> はそれでも漏れたときに commit を止めるため. 同じ検査でも役割が違う.</p>
@@ -149,8 +143,7 @@ python3 scripts/codex_memo_guard.py pre-commit
 <p>最初は <code>codex-custom</code> にだけ hook を入れるつもりだった.</p>
 <p>ただ, 実際には通常版の Codex でも作業する. 片方だけに入れると, 通常版で作業したときにまた漏れる.</p>
 <p>なので, 通常版とカスタム版の両方の config に同じ hook を入れた.</p>
-<pre><code class="language-toml">
-[features]
+<pre><code class="language-toml">[features]
 hooks = true
 
 [[hooks.UserPromptSubmit]]

@@ -62,6 +62,12 @@ def md_to_html(md: str) -> str:
     blockquote_lines: list[str] = []
     paragraph_lines: list[str] = []
 
+    def flush_code_block() -> None:
+        nonlocal in_code_block
+        html_lines[-1] = f"{html_lines[-1]}{''.join(code_lines)}</code></pre>"
+        code_lines.clear()
+        in_code_block = False
+
     def flush_paragraph() -> None:
         if paragraph_lines:
             text = " ".join(paragraph_lines)
@@ -102,9 +108,7 @@ def md_to_html(md: str) -> str:
         # コードブロック
         if line.startswith("```"):
             if in_code_block:
-                html_lines.append("</code></pre>")
-                code_lines.clear()
-                in_code_block = False
+                flush_code_block()
             else:
                 flush_paragraph()
                 flush_list()
@@ -118,7 +122,7 @@ def md_to_html(md: str) -> str:
         if in_code_block:
             # HTMLエスケープ
             escaped = line.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
-            html_lines.append(escaped)
+            code_lines.append(f"{escaped}\n")
             continue
 
         stripped = line.strip()
@@ -194,7 +198,7 @@ def md_to_html(md: str) -> str:
     flush_blockquote()
 
     if in_code_block:
-        html_lines.append("</code></pre>")
+        flush_code_block()
 
     return "\n".join(html_lines)
 

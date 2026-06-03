@@ -218,6 +218,7 @@
 .article-page__body code {
   font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
   font-size: 0.875em;
+  color: #b42318;
   background: rgba(0, 0, 0, 0.04);
   padding: 0.15em 0.4em;
   border-radius: 3px;
