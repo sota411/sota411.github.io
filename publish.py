@@ -122,8 +122,13 @@ def md_to_html(md: str) -> str:
                 info = line[3:].strip()
                 lang = info.split(maxsplit=1)[0] if info else ""
                 lang_attr = f' class="language-{escape_html(lang)}"' if lang else ""
-                label_attr = f' class="code-block" data-code-label="{escape_html(info)}"' if info else ""
-                html_lines.append(f"<pre{label_attr}><code{lang_attr}>")
+                if info:
+                    label = escape_html(info)
+                    html_lines.append(
+                        f'<pre class="code-block"><span class="code-block__label">{label}</span><code{lang_attr}>'
+                    )
+                else:
+                    html_lines.append(f"<pre><code{lang_attr}>")
                 in_code_block = True
             continue
 

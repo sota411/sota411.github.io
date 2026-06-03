@@ -60,7 +60,7 @@
 <p>体感だけで判断すると ISP 側の混雑や Wi-Fi の電波強度を疑いたくなるのですが, 今回はそこが本質ではありませんでした. 結論から言うと, 帯域不足ではなく DNS と resolver 周りが主因でした.</p>
 <h2>最初に見たこと</h2>
 <p>最初に使っていたのは Arch Linux のノート PC です. まずは本当に Wi-Fi が悪いのかを見ました.</p>
-<pre class="code-block" data-code-label="text"><code class="language-text">$ iw dev wlan0 link
+<pre class="code-block"><span class="code-block__label">text</span><code class="language-text">$ iw dev wlan0 link
 SSID: &lt;redacted&gt;
 freq: 2462.0
 signal: -25 dBm
@@ -69,13 +69,13 @@ tx bitrate: 144.4 MBit/s MCS 15 short GI
 </code></pre>
 <p>電波強度はかなり良く, ビットレートも極端に低いわけではありません. ただし <code>2.4GHz</code> 接続だったので, ここは最初に疑いました.</p>
 <p>次にルーターまでの遅延を確認しました.</p>
-<pre class="code-block" data-code-label="text"><code class="language-text">$ ping -c 20 192.168.0.1
+<pre class="code-block"><span class="code-block__label">text</span><code class="language-text">$ ping -c 20 192.168.0.1
 rtt min/avg/max/mdev = 7.074/9.368/14.874/1.658 ms
 </code></pre>
 <p>無線としては少し重いですが, これだけで「何もかもが遅い」説明には足りません.</p>
 <h2>計測して見えた差分</h2>
 <p>Web 側で何が遅いのかを <code>curl</code> のタイミングで見たところ, 面白い差が出ました.</p>
-<pre class="code-block" data-code-label="text"><code class="language-text">$ curl -4 --http1.1 -o /dev/null -s -w 'host=github.com\ntime_namelookup=%{time_namelookup}\ntime_connect=%{time_connect}\ntime_starttransfer=%{time_starttransfer}\n' https://github.com
+<pre class="code-block"><span class="code-block__label">text</span><code class="language-text">$ curl -4 --http1.1 -o /dev/null -s -w 'host=github.com\ntime_namelookup=%{time_namelookup}\ntime_connect=%{time_connect}\ntime_starttransfer=%{time_starttransfer}\n' https://github.com
 host=github.com
 time_namelookup=8.043343
 time_connect=8.072723
@@ -88,7 +88,7 @@ time_connect=8.069912
 time_starttransfer=8.184691
 </code></pre>
 <p>一方で Cloudflare のダウンロードは普通に速く, 帯域そのものが死んでいる感じではありませんでした.</p>
-<pre class="code-block" data-code-label="text"><code class="language-text">$ curl -4 -L -o /dev/null -s -w 'time_namelookup=%{time_namelookup}\ntime_connect=%{time_connect}\ntime_starttransfer=%{time_starttransfer}\nspeed_download=%{speed_download}\n' 'https://speed.cloudflare.com/__down?bytes=25000000'
+<pre class="code-block"><span class="code-block__label">text</span><code class="language-text">$ curl -4 -L -o /dev/null -s -w 'time_namelookup=%{time_namelookup}\ntime_connect=%{time_connect}\ntime_starttransfer=%{time_starttransfer}\nspeed_download=%{speed_download}\n' 'https://speed.cloudflare.com/__down?bytes=25000000'
 time_namelookup=0.037463
 time_connect=0.062800
 time_starttransfer=0.149302
@@ -98,7 +98,7 @@ speed_download=11906888
 <p>ここで重要だったのは, 遅いのが <code>time_connect</code> ではなく, その手前の <code>time_namelookup</code> に丸ごと乗っていることでした. つまり「Web が遅い」のではなく, 「名前解決に待たされている」状態です.</p>
 <h2>DNS を疑って確かめた</h2>
 <p>次に DNS をバイパスしてみました.</p>
-<pre class="code-block" data-code-label="text"><code class="language-text">$ curl -4 --http1.1 --resolve www.google.com:443:142.251.152.119 -o /dev/null -s -w 'remote_ip=%{remote_ip}\ntime_namelookup=%{time_namelookup}\ntime_connect=%{time_connect}\ntime_appconnect=%{time_appconnect}\ntime_starttransfer=%{time_starttransfer}\n' https://www.google.com
+<pre class="code-block"><span class="code-block__label">text</span><code class="language-text">$ curl -4 --http1.1 --resolve www.google.com:443:142.251.152.119 -o /dev/null -s -w 'remote_ip=%{remote_ip}\ntime_namelookup=%{time_namelookup}\ntime_connect=%{time_connect}\ntime_appconnect=%{time_appconnect}\ntime_starttransfer=%{time_starttransfer}\n' https://www.google.com
 remote_ip=142.251.152.119
 time_namelookup=0.000009
 time_connect=0.037608
@@ -107,7 +107,7 @@ time_starttransfer=0.168881
 </code></pre>
 <p>DNS を飛ばした瞬間に即時化したので, 原因はかなり絞れました.</p>
 <p>さらに Node の <code>dns.Resolver</code> で DNS サーバーを直接叩くと, ISP 提供 DNS の一部で明確にタイムアウトが出ました.</p>
-<pre class="code-block" data-code-label="text"><code class="language-text">ISP DNS #1 -&gt; www.google.com: TIMEOUT (3000ms)
+<pre class="code-block"><span class="code-block__label">text</span><code class="language-text">ISP DNS #1 -&gt; www.google.com: TIMEOUT (3000ms)
 ISP DNS #2 -&gt; www.google.com: TIMEOUT (3000ms)
 1.1.1.1 -&gt; www.google.com: 27.1ms
 8.8.8.8 -&gt; www.google.com: 30.2ms
@@ -115,7 +115,7 @@ ISP DNS #2 -&gt; www.google.com: TIMEOUT (3000ms)
 <p>この時点で, 回線全体が遅いのではなく, ISP 配布 DNS の一部問い合わせが不安定だと判断しました.</p>
 <h2>もう一段深かった原因</h2>
 <p>DNS を公開 DNS に変えただけでは, Linux 側でまだ <code>5秒</code> 前後待つパターンが残りました. ここで効いたのが <code>single-request</code> と <code>single-request-reopen</code> です.</p>
-<pre class="code-block" data-code-label="text"><code class="language-text">$ curl -4 --http1.1 -o /dev/null -s -w 'host=github.com\ntime_namelookup=%{time_namelookup}\ntime_connect=%{time_connect}\ntime_starttransfer=%{time_starttransfer}\n' https://github.com
+<pre class="code-block"><span class="code-block__label">text</span><code class="language-text">$ curl -4 --http1.1 -o /dev/null -s -w 'host=github.com\ntime_namelookup=%{time_namelookup}\ntime_connect=%{time_connect}\ntime_starttransfer=%{time_starttransfer}\n' https://github.com
 host=github.com
 time_namelookup=5.037126
 time_connect=5.062832
@@ -135,7 +135,7 @@ time_starttransfer=0.138969
 <p>「家の回線が遅い」という見え方でしたが, 実際には DNS と resolver の組み合わせで Web だけ遅く見えていました.</p>
 <h2>実際に効いた対処</h2>
 <p>Linux 側では公開 DNS を設定し, <code>resolv.conf</code> に <code>single-request single-request-reopen</code> を入れたところ, 計測値がここまで戻りました.</p>
-<pre class="code-block" data-code-label="text"><code class="language-text">$ curl -4 --http1.1 -o /dev/null -s -w 'host=github.com\ntime_namelookup=%{time_namelookup}\ntime_connect=%{time_connect}\ntime_starttransfer=%{time_starttransfer}\n' https://github.com
+<pre class="code-block"><span class="code-block__label">text</span><code class="language-text">$ curl -4 --http1.1 -o /dev/null -s -w 'host=github.com\ntime_namelookup=%{time_namelookup}\ntime_connect=%{time_connect}\ntime_starttransfer=%{time_starttransfer}\n' https://github.com
 host=github.com
 time_namelookup=0.034294
 time_connect=0.066941
@@ -148,7 +148,7 @@ time_connect=0.066065
 time_starttransfer=0.194561
 </code></pre>
 <p>家庭内の別の Windows PC でも同じ方向で確認しました. こちらは有線接続で, DNS を <code>1.1.1.1</code> と <code>8.8.8.8</code> に変えた時点で改善しました.</p>
-<pre class="code-block" data-code-label="text"><code class="language-text">PS&gt; Get-DnsClientServerAddress -InterfaceAlias "イーサネット 3"
+<pre class="code-block"><span class="code-block__label">text</span><code class="language-text">PS&gt; Get-DnsClientServerAddress -InterfaceAlias "イーサネット 3"
 InterfaceAlias  Interface Address ServerAddresses
 --------------  --------- ------- ---------------
 イーサネット 3          7 IPv4    {1.1.1.1, 8.8.8.8}
@@ -157,7 +157,7 @@ PS&gt; curl.exe -4 -o NUL -s -w "lookup=%{time_namelookup} connect=%{time_connec
 lookup=0.029849 connect=0.050341 start=0.122651
 </code></pre>
 <p>ルーターまでの ping も正常でした.</p>
-<pre class="code-block" data-code-label="text"><code class="language-text">PS&gt; ping 192.168.0.1 -n 20
+<pre class="code-block"><span class="code-block__label">text</span><code class="language-text">PS&gt; ping 192.168.0.1 -n 20
 最小 = 0ms、最大 = 1ms、平均 = 0ms
 </code></pre>
 <h2>今回の学び</h2>
@@ -170,7 +170,7 @@ lookup=0.029849 connect=0.050341 start=0.122651
 </ol>
 <p>Wi-Fi の軽い遅延と DNS 問題が同時にあると, つい「無線が悪い」「ISP が重い」で止まりがちです. 今回はログを細かく見たことで, どこで待たされているかを切り分けられました.</p>
 <p>また同じことが起きたら, 自分はまず次の 3 つから見ます.</p>
-<pre class="code-block" data-code-label="text"><code class="language-text">ping 192.168.0.1
+<pre class="code-block"><span class="code-block__label">text</span><code class="language-text">ping 192.168.0.1
 curl -4 -o /dev/null -s -w 'lookup=%{time_namelookup} connect=%{time_connect} start=%{time_starttransfer}\n' https://github.com
 curl -4 --resolve www.google.com:443:&lt;IP&gt; -o /dev/null -s -w 'lookup=%{time_namelookup} connect=%{time_connect} start=%{time_starttransfer}\n' https://www.google.com
 </code></pre>

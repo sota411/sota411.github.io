@@ -236,22 +236,16 @@
   line-height: 1.6;
 }
 
-.article-page__body pre[data-code-label] {
+.article-page__body pre.code-block {
   padding-top: 3.2em;
 }
 
-.article-page__body pre[data-code-label]::before {
-  content: attr(data-code-label);
+.article-page__body .code-block__label {
   position: absolute;
-  top: 0;
-  left: 0;
+  top: 0.8em;
+  left: 1.4em;
   max-width: calc(100% - 1.5em);
-  padding: 0.35em 0.8em;
-  border-right: 1px solid rgba(205, 214, 244, 0.16);
-  border-bottom: 1px solid rgba(205, 214, 244, 0.16);
-  border-bottom-right-radius: 6px;
-  background: rgba(49, 50, 68, 0.92);
-  color: #f5e0dc;
+  color: rgba(245, 224, 220, 0.74);
   font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
   font-size: 0.78em;
   line-height: 1.4;
