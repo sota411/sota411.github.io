@@ -159,9 +159,9 @@
 
 /* --- Article body typography --- */
 .article-page__body {
-  font-size: 16px;
+  font-size: 17px;
   line-height: 1.9;
-  color: #3f3f46;
+  color: #27272a;
 }
 
 .article-page__body h2 {
@@ -311,7 +311,7 @@
   }
 
   .article-page__body {
-    font-size: 15px;
+    font-size: 16px;
   }
 
   .article-page__body pre {
