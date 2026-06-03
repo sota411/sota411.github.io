@@ -116,7 +116,8 @@
    =================================== */
 
 .article-page {
-  max-width: 1120px;
+  position: relative;
+  max-width: none;
   margin: 0 auto;
   padding: 120px 24px 80px;
 }
@@ -125,12 +126,13 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  width: min(100%, 760px);
   font-size: 13px;
   font-weight: 500;
   color: #71717a;
   text-decoration: none;
   letter-spacing: 0.04em;
-  margin-bottom: 48px;
+  margin: 0 auto 48px;
   transition: color 0.3s;
   font-family: 'Inter', sans-serif;
 }
@@ -140,12 +142,13 @@
 }
 
 .article-page__date {
+  width: min(100%, 760px);
   font-size: 13px;
   color: #a1a1aa;
   letter-spacing: 0.04em;
   font-variant-numeric: tabular-nums;
   font-family: 'Inter', sans-serif;
-  margin: 0 0 12px;
+  margin: 0 auto 12px;
 }
 
 .article-page__title {
@@ -153,35 +156,41 @@
   font-weight: 700;
   color: #18181b;
   line-height: 1.4;
-  margin: 0 0 48px;
+  margin: 0 auto 48px;
   letter-spacing: -0.01em;
-  max-width: 760px;
+  width: min(100%, 760px);
 }
 
 .article-page__layout {
-  display: grid;
-  grid-template-columns: minmax(0, 760px) minmax(176px, 240px);
-  gap: 64px;
-  align-items: start;
+  display: block;
 }
 
 .article-page__layout--single {
-  display: block;
-  max-width: 760px;
+  max-width: none;
 }
 
 .article-page__content {
+  width: min(100%, 760px);
+  margin: 0 auto;
   min-width: 0;
 }
 
 .article-page__toc {
-  position: sticky;
+  position: fixed;
   top: 92px;
+  left: calc(50% + 420px);
+  width: min(220px, calc(50vw - 444px));
   max-height: calc(100vh - 124px);
   padding: 18px 0 18px 22px;
   border-left: 1px solid rgba(0, 0, 0, 0.08);
+  overflow-x: hidden;
   overflow-y: auto;
   font-family: 'Inter', sans-serif;
+  scrollbar-width: none;
+}
+
+.article-page__toc::-webkit-scrollbar {
+  display: none;
 }
 
 .article-page__toc-title {
@@ -204,21 +213,20 @@
 
 .article-page__toc-list a {
   display: block;
-  padding: 8px 10px;
+  padding: 9px 10px;
   border-radius: 6px;
   color: #71717a;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
   line-height: 1.5;
   text-decoration: none;
-  transition: background 0.2s, color 0.2s, transform 0.2s;
+  transition: background 0.2s, color 0.2s;
 }
 
 .article-page__toc-list a:hover,
 .article-page__toc-list a:focus-visible {
   background: rgba(0, 0, 0, 0.04);
   color: #18181b;
-  transform: translateX(2px);
   outline: none;
 }
 
@@ -373,7 +381,7 @@
   color: #18181b;
 }
 
-@media screen and (max-width: 1080px) {
+@media screen and (max-width: 1240px) {
   .article-page__title {
     max-width: none;
   }
