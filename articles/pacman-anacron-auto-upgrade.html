@@ -53,8 +53,10 @@
       <a href="../index.html#articles" class="article-page__back">← Back to Articles</a>
       <p class="article-page__date">2026-06-01</p>
       <h1 class="article-page__title">pacmanの自動更新をcronからanacronへ移した</h1>
-      <div class="article-page__body">
-<h2>やりたかったこと</h2>
+      <div class="article-page__layout ">
+        <article class="article-page__content">
+          <div class="article-page__body">
+<h2 id="section-1">やりたかったこと</h2>
 <p>Arch Linux のパッケージ更新を自動で回すために, root の crontab に次の設定を入れていた.</p>
 <pre class="code-block"><span class="code-block__label">cron</span><code class="language-cron">0 3 * * * /usr/bin/pacman -Syu --noconfirm
 </code></pre>
@@ -66,7 +68,7 @@ Jun 01 03:01:08 lenovo-pc CROND[1094559]: (root) CMDEND (/usr/bin/pacman -Syu --
 [2026-06-01T03:00:24+0900] [ALPM] transaction completed
 </code></pre>
 <p>問題は, cron は指定時刻にマシンが起動していないとその回の実行が飛ぶことだった. 自分の PC は常時稼働サーバーではないので, 03:00 固定よりも「1日1回, 実行可能な時間帯に起動していれば実行する」ほうが目的に合っている.</p>
-<h2>anacronを使う理由</h2>
+<h2 id="section-2">anacronを使う理由</h2>
 <p><code>anacron</code> は日単位の周期でコマンドを実行するための仕組みで, cron と違ってマシンが常時起動している前提を置かない. Arch manual pages でも <code>does not assume that the machine is running continuously</code> と説明されている.</p>
 <p>今回の目的は「03:00 ちょうどに実行すること」ではなく, 「03:00 から 22:00 の間に起動していれば日次更新が走ること」だった. そのため, root crontab に時刻固定で書くより, 既存の <code>/etc/anacrontab</code> が呼び出す <code>/etc/cron.daily</code> に置く方針にした.</p>
 <p>この環境の <code>/etc/anacrontab</code> は次の内容だった.</p>
@@ -81,7 +83,7 @@ START_HOURS_RANGE=3-22
 @monthly 45	cron.monthly		nice run-parts /etc/cron.monthly
 </code></pre>
 <p><code>cron.daily</code> は 1 日周期で, 基本の 5 分遅延に加えて <code>RANDOM_DELAY=45</code> の範囲で追加遅延が乗る. 実行可能な時間帯は <code>START_HOURS_RANGE=3-22</code> なので, この設定では 03:00 から 22:00 の間に日次ジョブが走る. この時間帯を丸ごと逃した日は, <code>anacrontab(5)</code> の説明どおりその日のジョブは実行されない.</p>
-<h2>移行内容</h2>
+<h2 id="section-3">移行内容</h2>
 <p>まず <code>/etc/cron.daily/pacman-system-upgrade</code> を作った.</p>
 <pre class="code-block"><span class="code-block__label">sh</span><code class="language-sh">#!/bin/sh
 set -eu
@@ -93,7 +95,7 @@ exec /usr/bin/pacman -Syu --noconfirm
 <p>移行後の root crontab は空になった.</p>
 <pre class="code-block"><span class="code-block__label">text</span><code class="language-text">no crontab for root
 </code></pre>
-<h2>確認したこと</h2>
+<h2 id="section-4">確認したこと</h2>
 <p><code>run-parts --test /etc/cron.daily</code> で, 追加したスクリプトが日次ジョブとして拾われることを確認した.</p>
 <pre class="code-block"><span class="code-block__label">text</span><code class="language-text">/etc/cron.daily/pacman-system-upgrade
 </code></pre>
@@ -102,19 +104,32 @@ exec /usr/bin/pacman -Syu --noconfirm
 </code></pre>
 <p>さらに <code>anacron -T</code> で <code>/etc/anacrontab</code> の構文検査を通した. <code>anacron -T</code> は設定ファイルが有効なら終了コード 0 を返すため, 今回の設定は構文上問題なかった.</p>
 <p>最後に <code>sh -n /etc/cron.daily/pacman-system-upgrade</code> でシェルスクリプトの構文も確認した.</p>
-<h2>注意点</h2>
+<h2 id="section-5">注意点</h2>
 <p><code>pacman --noconfirm</code> は確認を飛ばすため, 手元でログを見る前提の設定である. pacman の manual でも <code>--noconfirm</code> は確認メッセージを迂回するオプションで, スクリプトから実行したい場合以外は良い考えではないと説明されている.</p>
 <p>そのため, この設定は「自分の Arch Linux PC で, pacman ログを後から確認する」用途に限定している. 管理対象が複数台ある場合や, 失敗通知まで含めたい場合は, <code>systemd timer</code> と dedicated service に分けた方が追跡しやすい.</p>
-<h2>参考</h2>
+<h2 id="section-6">参考</h2>
 <ul>
 <li><a href="https://man.archlinux.org/man/anacron.8.en">anacron(8) - Arch manual pages</a></li>
 <li><a href="https://man.archlinux.org/man/anacrontab.5.en">anacrontab(5) - Arch manual pages</a></li>
 <li><a href="https://man.archlinux.org/man/run-parts.8.en">run-parts(8) - Arch manual pages</a></li>
 <li><a href="https://man.archlinux.org/man/pacman.8.en">pacman(8) - Arch manual pages</a></li>
 </ul>
-      </div>
-      <div class="article-page__footer">
-        <a href="../index.html">← トップページに戻る</a>
+          </div>
+          <div class="article-page__footer">
+            <a href="../index.html">← トップページに戻る</a>
+          </div>
+        </article>
+      <nav class="article-page__toc" aria-label="記事内セクション">
+        <p class="article-page__toc-title">Sections</p>
+        <ol class="article-page__toc-list">
+          <li><a href="#section-1">やりたかったこと</a></li>
+          <li><a href="#section-2">anacronを使う理由</a></li>
+          <li><a href="#section-3">移行内容</a></li>
+          <li><a href="#section-4">確認したこと</a></li>
+          <li><a href="#section-5">注意点</a></li>
+          <li><a href="#section-6">参考</a></li>
+        </ol>
+      </nav>
       </div>
     </main>
   </body>

@@ -53,13 +53,15 @@
       <a href="../index.html#articles" class="article-page__back">← Back to Articles</a>
       <p class="article-page__date">2026-06-01</p>
       <h1 class="article-page__title">Codexの選択UIを自分用にforkしてcodex-customにした</h1>
-      <div class="article-page__body">
-<h2>きっかけ</h2>
+      <div class="article-page__layout ">
+        <article class="article-page__content">
+          <div class="article-page__body">
+<h2 id="section-1">きっかけ</h2>
 <p>Codex の Plan Mode では, 確認用の選択肢が「3つ + 自由記述」で出る.</p>
 <p>これが地味に足りなかった. 実装方針を選ぶときに, 「推奨案」「保守的な案」「速い案」だけで終わらせると, もう一つの現実的な案が自由記述に流れがちだった. 逆に, 毎回20個も候補がほしいわけではない.</p>
 <p>最初はプロンプトに「4択で出して」と書けば済むと思っていた. ただ, 選択肢数は tool schema と実行時バリデーションにも出てくる. ここをモデルへのお願いだけで合わせると, 失敗したときにどこが悪いのか分かりにくい.</p>
 <p>それで Codex CLI を fork して, <code>request_user_input</code> 周りを自分用に変えた.</p>
-<h2>変えたこと</h2>
+<h2 id="section-2">変えたこと</h2>
 <p>まず既定を <code>4択 + Custom answer</code> にした.</p>
 <p>自由記述欄は, モデルが <code>isOther</code> のような特別な選択肢を出す方式にはしなかった. クライアント側で最後に足す. その方が, モデル出力の揺れに引っ張られない.</p>
 <p>選択肢数は config で変えられる.</p>
@@ -74,7 +76,7 @@ default_options_count = 20
 max_questions = 3
 </code></pre>
 <p><code>0</code> はエラーにした. 選択肢数や質問数上限が0だと UI として成立しないので, schema と実行時バリデーションの両方で落とす.</p>
-<h2>通常版を置き換えなかった理由</h2>
+<h2 id="section-3">通常版を置き換えなかった理由</h2>
 <p>最初は, build したバイナリをそのまま <code>codex</code> として置き換える案も考えた.</p>
 <p>やめた理由は切り分けのしやすさ. fork 版は実験用なので, 公式版と設定, 履歴, 認証情報を混ぜたくなかった. 普段使いの <code>~/.codex/config.toml</code> を壊すと, Codex 全体の作業に影響する.</p>
 <p>fork 版は <code>codex-custom</code> という別名にした.</p>
@@ -85,7 +87,7 @@ max_questions = 3
 <pre class="code-block"><span class="code-block__label">bash</span><code class="language-bash">CODEX_HOME="$HOME/.codex-custom" codex-custom
 </code></pre>
 <p>通常版は <code>~/.codex</code>, fork 版は <code>~/.codex-custom</code> を見る. これなら, fork 版がおかしくなっても通常版へ戻れる.</p>
-<h2>alias ではなく function にした</h2>
+<h2 id="section-4">alias ではなく function にした</h2>
 <p>普段は <code>cdxyolo</code> という zsh のショートカットで Codex を起動していた.</p>
 <p>もともとの <code>cdxyolo</code> は alias だった. alias だと, <code>-f</code> が付いたときだけ fork 版に切り替えるような分岐を書きにくい.</p>
 <p>そのため, <code>cdxyolo</code> を shell function に変えた.</p>
@@ -100,7 +102,7 @@ max_questions = 3
 </code></pre>
 <p>これで, いつもの作業は <code>cdxyolo</code>, fork 版を使うときだけ <code>cdxyolo -f</code> にできる.</p>
 <p>完全に別コマンドへ分ける案もあった. ただ, 使い分けの粒度は「この作業だけ fork 版で試す」くらいなので, 入口は <code>cdxyolo</code> のままにした.</p>
-<h2>symlink が古い作業ディレクトリを見ていた</h2>
+<h2 id="section-5">symlink が古い作業ディレクトリを見ていた</h2>
 <p>途中で, <code>codex-custom</code> の symlink が古い checkout を見ていることに気づいた.</p>
 <pre class="code-block"><span class="code-block__label">text</span><code class="language-text">~/.local/bin/codex-custom
 -&gt; &lt;old-checkout&gt;/codex-rs/target/debug/codex
@@ -109,7 +111,7 @@ max_questions = 3
 <p>今後は fork した repository を正にして, symlink もその build 成果物を見るようにした.</p>
 <pre class="code-block"><span class="code-block__label">bash</span><code class="language-bash">ln -sf "$CODEX_FORK_DIR/codex-rs/target/debug/codex" "$HOME/.local/bin/codex-custom"
 </code></pre>
-<h2>公式版の更新に追従する</h2>
+<h2 id="section-6">公式版の更新に追従する</h2>
 <p>fork すると, 公式 Codex の更新をどう取り込むかが残る.</p>
 <p>手でやるなら, <code>openai/codex</code> を fetch して merge し, conflict を直して build すればよい. ただ, これは忘れる.</p>
 <p>なので GitHub Actions で upstream 追従用の PR を作るようにした.</p>
@@ -130,13 +132,27 @@ ln -sf "$CODEX_FORK_DIR/codex-rs/target/debug/codex" "$HOME/.local/bin/codex-cus
 codex-custom --version
 </code></pre>
 <p>PR 作成とテストまでは自動化する. 自分のPCへ反映する最後のところだけ手でやる.</p>
-<h2>作ってみて</h2>
+<h2 id="section-7">作ってみて</h2>
 <p>やったこと自体は小さい. 3択を4択にし, 必要なら config で変えられるようにしただけとも言える.</p>
 <p>ただ, 通常版と分けて <code>cdxyolo -f</code> で起動できるようにしたので, 普段の Codex を壊さずに試せる. ここを分けたのが一番効いている.</p>
 <p>fork はすぐ便利になる一方で, 公式更新に追いつく手間も増える. 今回はその手間を GitHub Actions の PR 作成まで寄せて, 最後の build だけを手元に残した.</p>
-      </div>
-      <div class="article-page__footer">
-        <a href="../index.html">← トップページに戻る</a>
+          </div>
+          <div class="article-page__footer">
+            <a href="../index.html">← トップページに戻る</a>
+          </div>
+        </article>
+      <nav class="article-page__toc" aria-label="記事内セクション">
+        <p class="article-page__toc-title">Sections</p>
+        <ol class="article-page__toc-list">
+          <li><a href="#section-1">きっかけ</a></li>
+          <li><a href="#section-2">変えたこと</a></li>
+          <li><a href="#section-3">通常版を置き換えなかった理由</a></li>
+          <li><a href="#section-4">alias ではなく function にした</a></li>
+          <li><a href="#section-5">symlink が古い作業ディレクトリを見ていた</a></li>
+          <li><a href="#section-6">公式版の更新に追従する</a></li>
+          <li><a href="#section-7">作ってみて</a></li>
+        </ol>
+      </nav>
       </div>
     </main>
   </body>

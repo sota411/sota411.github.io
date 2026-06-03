@@ -53,23 +53,25 @@
       <a href="../index.html#articles" class="article-page__back">← Back to Articles</a>
       <p class="article-page__date">2026-05-22</p>
       <h1 class="article-page__title">zshのaliasで起動コマンドをショートカット化した</h1>
-      <div class="article-page__body">
-<h2>はじめに</h2>
+      <div class="article-page__layout ">
+        <article class="article-page__content">
+          <div class="article-page__body">
+<h2 id="section-1">はじめに</h2>
 <p>Codex,agy,Claudeを日常的に使う際, yoloモードで起動することがなので, zshのaliasにしてショートカット化した.</p>
-<h2>aliasとは？</h2>
+<h2 id="section-2">aliasとは？</h2>
 <p>aliasは, シェルで長いコマンドに短い別名を付ける仕組みである. zshでは, <code>alias ll='ls -la'</code>のような形で登録できる.</p>
 <p>例えば, 次のように書くと, <code>ll</code>だけで<code>ls -la</code>を実行できる.</p>
 <pre class="code-block"><span class="code-block__label">zsh</span><code class="language-zsh">alias ll='ls -la'
 </code></pre>
 <p>今回やったことも同じで, 長い起動コマンドに<code>cdxyolo</code>, <code>agyyolo</code>, <code>cldyolo</code>という短い名前を付けた. aliasは新しいツールを作る仕組みではなく, 既存コマンドの呼び出し方を固定するための薄いショートカットである.</p>
-<h2>追加したalias</h2>
+<h2 id="section-3">追加したalias</h2>
 <p><code>~/.zshrc</code>に追加したaliasは次の3つである.</p>
 <pre class="code-block"><span class="code-block__label">zsh</span><code class="language-zsh">alias cdxyolo='codex --search --sandbox=danger-full-access --ask-for-approval=never -c sandbox_workspace_write.network_access=true'
 alias agyyolo='agy --dangerously-skip-permissions'
 alias cldyolo='claude --dangerously-skip-permissions'
 </code></pre>
 <p><code>cdxyolo</code>はCodexをWeb検索あり, フルアクセスのサンドボックス, 承認なしで起動する. <code>agyyolo</code>と<code>cldyolo</code>は, それぞれAntigravity CLIとClaude Codeを権限確認なしで起動するためのショートカットである.</p>
-<h2>背景</h2>
+<h2 id="section-4">背景</h2>
 <p>この設定を作ろうと思ったきっかけは, CLIエージェントを使う作業が増えたことだった. 自分の管理下にあるリポジトリで短時間に修正と確認を行いたい場面では, 毎回承認を挟むよりも一気に進めたいことが多々ある.</p>
 <p>一方で, 権限を強くするほどセキュリティリスクや, 意図しない操作の影響範囲も大きくなる. そのため, 何を有効化しているのかを先に確認した.</p>
 <p>Codexについては<code>codex --help</code>を見て, 起動オプションを役割ごとに整理した.</p>
@@ -80,12 +82,12 @@ alias cldyolo='claude --dangerously-skip-permissions'
 <li><code>-c sandbox_workspace_write.network_access=true</code>: <code>~/.codex/config.toml</code>に書く設定を, 今回の起動時だけ上書きする指定である. この値自体は名前どおり<code>workspace-write</code>向けのネットワーク許可に関係するため, <code>danger-full-access</code>と組み合わせる場合の主役ではない.</li>
 </ul>
 <p>つまりこのaliasは, CodexにWeb検索を渡し, サンドボックス制限と承認待ちをできるだけ減らして起動するためのショートカットである. その分, 使う場所は自分が管理している作業ディレクトリに限定する必要がある.</p>
-<h2>試行錯誤したこと</h2>
+<h2 id="section-5">試行錯誤したこと</h2>
 <p>自身のPCの既定シェルはzshに設定していたので, <code>~/.zshrc</code>に追加した. bashなど他のシェルへ広げることもできるが, 今回の目的は自分が普段使うターミナルでショートカットとして登録することなので, zshに限定した.</p>
 <p>次に, alias名が既存コマンドと衝突していないことを確認した. <code>command -v cdxyolo</code>, <code>command -v agyyolo</code>, <code>command -v cldyolo</code>が見つからない状態であることを見てから登録した.</p>
 <p>さらに, 元になる<code>agy</code>と<code>claude</code>が実際にPATH上にあることも確認した. aliasだけを作っても, 元コマンドが存在しなければ起動時に失敗する. 今回はどちらも<code>/home/sota411/.local/bin</code>配下にあった.</p>
 <p>登録後は, <code>zsh -n ~/.zshrc</code>で構文エラーがないことを確認し, <code>zsh -ic 'alias cdxyolo'</code>のように新しいzshセッション相当で読み込めることを確認した.</p>
-<h2>気をつけること</h2>
+<h2 id="section-6">気をつけること</h2>
 <p>このaliasは便利だが, 通常利用の既定値にはしない. <code>danger-full-access</code>や<code>dangerously-skip-permissions</code>は, 読み書きやコマンド実行の制限を大きく緩める指定である. 信頼できないリポジトリや, 内容を把握していないディレクトリで使うべきではない.</p>
 <p>自分の中では, 次の条件を満たすときだけ使うことにした.</p>
 <ul>
@@ -93,9 +95,22 @@ alias cldyolo='claude --dangerously-skip-permissions'
 <li>変更内容を<code>git diff</code>で確認できる</li>
 <li>外部から取得した不明なスクリプトを実行しない</li>
 </ul>
-      </div>
-      <div class="article-page__footer">
-        <a href="../index.html">← トップページに戻る</a>
+          </div>
+          <div class="article-page__footer">
+            <a href="../index.html">← トップページに戻る</a>
+          </div>
+        </article>
+      <nav class="article-page__toc" aria-label="記事内セクション">
+        <p class="article-page__toc-title">Sections</p>
+        <ol class="article-page__toc-list">
+          <li><a href="#section-1">はじめに</a></li>
+          <li><a href="#section-2">aliasとは？</a></li>
+          <li><a href="#section-3">追加したalias</a></li>
+          <li><a href="#section-4">背景</a></li>
+          <li><a href="#section-5">試行錯誤したこと</a></li>
+          <li><a href="#section-6">気をつけること</a></li>
+        </ol>
+      </nav>
       </div>
     </main>
   </body>

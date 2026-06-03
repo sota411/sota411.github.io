@@ -53,12 +53,14 @@
       <a href="../index.html#articles" class="article-page__back">← Back to Articles</a>
       <p class="article-page__date">2026-04-11</p>
       <h1 class="article-page__title">家の回線が急に重くなったので切り分けた</h1>
-      <div class="article-page__body">
-<h2>症状</h2>
+      <div class="article-page__layout ">
+        <article class="article-page__content">
+          <div class="article-page__body">
+<h2 id="section-1">症状</h2>
 <p>家の回線が急に重くなりました.</p>
 <p>最初は Wi-Fi の調子が悪いだけだと思っていたのですが, 有線でも無線でも Web サイトの読み込みが重い. しかも完全に通信できないわけではなく, なんとなく待たされる感じです.</p>
 <p>体感だけで判断すると ISP 側の混雑や Wi-Fi の電波強度を疑いたくなるのですが, 今回はそこが本質ではありませんでした. 結論から言うと, 帯域不足ではなく DNS と resolver 周りが主因でした.</p>
-<h2>最初に見たこと</h2>
+<h2 id="section-2">最初に見たこと</h2>
 <p>最初に使っていたのは Arch Linux のノート PC です. まずは本当に Wi-Fi が悪いのかを見ました.</p>
 <pre class="code-block"><span class="code-block__label">text</span><code class="language-text">$ iw dev wlan0 link
 SSID: &lt;redacted&gt;
@@ -73,7 +75,7 @@ tx bitrate: 144.4 MBit/s MCS 15 short GI
 rtt min/avg/max/mdev = 7.074/9.368/14.874/1.658 ms
 </code></pre>
 <p>無線としては少し重いですが, これだけで「何もかもが遅い」説明には足りません.</p>
-<h2>計測して見えた差分</h2>
+<h2 id="section-3">計測して見えた差分</h2>
 <p>Web 側で何が遅いのかを <code>curl</code> のタイミングで見たところ, 面白い差が出ました.</p>
 <pre class="code-block"><span class="code-block__label">text</span><code class="language-text">$ curl -4 --http1.1 -o /dev/null -s -w 'host=github.com\ntime_namelookup=%{time_namelookup}\ntime_connect=%{time_connect}\ntime_starttransfer=%{time_starttransfer}\n' https://github.com
 host=github.com
@@ -96,7 +98,7 @@ speed_download=11906888
 </code></pre>
 <p><code>speed_download=11906888</code> byte/s なので, ざっくり <code>95Mbps</code> は出ています.</p>
 <p>ここで重要だったのは, 遅いのが <code>time_connect</code> ではなく, その手前の <code>time_namelookup</code> に丸ごと乗っていることでした. つまり「Web が遅い」のではなく, 「名前解決に待たされている」状態です.</p>
-<h2>DNS を疑って確かめた</h2>
+<h2 id="section-4">DNS を疑って確かめた</h2>
 <p>次に DNS をバイパスしてみました.</p>
 <pre class="code-block"><span class="code-block__label">text</span><code class="language-text">$ curl -4 --http1.1 --resolve www.google.com:443:142.251.152.119 -o /dev/null -s -w 'remote_ip=%{remote_ip}\ntime_namelookup=%{time_namelookup}\ntime_connect=%{time_connect}\ntime_appconnect=%{time_appconnect}\ntime_starttransfer=%{time_starttransfer}\n' https://www.google.com
 remote_ip=142.251.152.119
@@ -113,7 +115,7 @@ ISP DNS #2 -&gt; www.google.com: TIMEOUT (3000ms)
 8.8.8.8 -&gt; www.google.com: 30.2ms
 </code></pre>
 <p>この時点で, 回線全体が遅いのではなく, ISP 配布 DNS の一部問い合わせが不安定だと判断しました.</p>
-<h2>もう一段深かった原因</h2>
+<h2 id="section-5">もう一段深かった原因</h2>
 <p>DNS を公開 DNS に変えただけでは, Linux 側でまだ <code>5秒</code> 前後待つパターンが残りました. ここで効いたのが <code>single-request</code> と <code>single-request-reopen</code> です.</p>
 <pre class="code-block"><span class="code-block__label">text</span><code class="language-text">$ curl -4 --http1.1 -o /dev/null -s -w 'host=github.com\ntime_namelookup=%{time_namelookup}\ntime_connect=%{time_connect}\ntime_starttransfer=%{time_starttransfer}\n' https://github.com
 host=github.com
@@ -133,7 +135,7 @@ time_starttransfer=0.138969
 <li>resolver の <code>A/AAAA</code> 同時問い合わせまわりと相性が悪く, 追加の待ちが乗る</li>
 </ol>
 <p>「家の回線が遅い」という見え方でしたが, 実際には DNS と resolver の組み合わせで Web だけ遅く見えていました.</p>
-<h2>実際に効いた対処</h2>
+<h2 id="section-6">実際に効いた対処</h2>
 <p>Linux 側では公開 DNS を設定し, <code>resolv.conf</code> に <code>single-request single-request-reopen</code> を入れたところ, 計測値がここまで戻りました.</p>
 <pre class="code-block"><span class="code-block__label">text</span><code class="language-text">$ curl -4 --http1.1 -o /dev/null -s -w 'host=github.com\ntime_namelookup=%{time_namelookup}\ntime_connect=%{time_connect}\ntime_starttransfer=%{time_starttransfer}\n' https://github.com
 host=github.com
@@ -160,7 +162,7 @@ lookup=0.029849 connect=0.050341 start=0.122651
 <pre class="code-block"><span class="code-block__label">text</span><code class="language-text">PS&gt; ping 192.168.0.1 -n 20
 最小 = 0ms、最大 = 1ms、平均 = 0ms
 </code></pre>
-<h2>今回の学び</h2>
+<h2 id="section-7">今回の学び</h2>
 <p>今回の件で一番大きかったのは, 体感の「重い」を帯域不足と決めつけなかったことです.</p>
 <p>特に効いたのは次の 3 つでした.</p>
 <ol>
@@ -174,9 +176,23 @@ lookup=0.029849 connect=0.050341 start=0.122651
 curl -4 -o /dev/null -s -w 'lookup=%{time_namelookup} connect=%{time_connect} start=%{time_starttransfer}\n' https://github.com
 curl -4 --resolve www.google.com:443:&lt;IP&gt; -o /dev/null -s -w 'lookup=%{time_namelookup} connect=%{time_connect} start=%{time_starttransfer}\n' https://www.google.com
 </code></pre>
-      </div>
-      <div class="article-page__footer">
-        <a href="../index.html">← トップページに戻る</a>
+          </div>
+          <div class="article-page__footer">
+            <a href="../index.html">← トップページに戻る</a>
+          </div>
+        </article>
+      <nav class="article-page__toc" aria-label="記事内セクション">
+        <p class="article-page__toc-title">Sections</p>
+        <ol class="article-page__toc-list">
+          <li><a href="#section-1">症状</a></li>
+          <li><a href="#section-2">最初に見たこと</a></li>
+          <li><a href="#section-3">計測して見えた差分</a></li>
+          <li><a href="#section-4">DNS を疑って確かめた</a></li>
+          <li><a href="#section-5">もう一段深かった原因</a></li>
+          <li><a href="#section-6">実際に効いた対処</a></li>
+          <li><a href="#section-7">今回の学び</a></li>
+        </ol>
+      </nav>
       </div>
     </main>
   </body>

@@ -53,11 +53,16 @@
       <a href="../index.html#articles" class="article-page__back">← Back to Articles</a>
       <p class="article-page__date">{{DATE}}</p>
       <h1 class="article-page__title">{{TITLE}}</h1>
-      <div class="article-page__body">
+      <div class="article-page__layout {{TOC_CLASS}}">
+        <article class="article-page__content">
+          <div class="article-page__body">
 {{CONTENT}}
-      </div>
-      <div class="article-page__footer">
-        <a href="../index.html">← トップページに戻る</a>
+          </div>
+          <div class="article-page__footer">
+            <a href="../index.html">← トップページに戻る</a>
+          </div>
+        </article>
+{{TOC}}
       </div>
     </main>
   </body>

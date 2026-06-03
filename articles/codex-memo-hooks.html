@@ -53,24 +53,26 @@
       <a href="../index.html#articles" class="article-page__back">← Back to Articles</a>
       <p class="article-page__date">2026-06-01</p>
       <h1 class="article-page__title">Codexの作業メモ漏れをhooksで止めるようにした</h1>
-      <div class="article-page__body">
-<h2>背景</h2>
+      <div class="article-page__layout ">
+        <article class="article-page__content">
+          <div class="article-page__body">
+<h2 id="section-1">背景</h2>
 <p>Codex に実装を任せるとき, <code>memo.md</code> を残す運用にしていた.</p>
 <p>残したいのは完成後の要約だけではない. 途中で迷ったこと, 試して捨てた案, どの確認を通したのか, そういう部分を後から読み返したかった.</p>
 <p>実際には漏れた. 実装やテストに集中すると, 最後の <code>memo.md</code> 更新が抜ける.</p>
 <p><code>AGENTS.md</code> には「作業内容は memo.md の末尾に追記すること」と書いていた. それでも抜けたので, 指示文だけで運用するのはやめた.</p>
-<h2>AGENTS.md だけでは強制にならない</h2>
+<h2 id="section-2">AGENTS.md だけでは強制にならない</h2>
 <p><code>AGENTS.md</code> は方針を書く場所としては便利だ.</p>
 <p>どんな粒度で記録するか, どの言語で返すか, commit 前に何を見るか. そういう作業方針を書くには向いている.</p>
 <p>ただし, <code>AGENTS.md</code> は検査機構ではない. Codex が忘れても自動では止まらない.</p>
 <p>必要だったのは, 「書いてほしい」というお願いではなく, 「書いていなければ終了できない」という仕組みだった.</p>
-<h2>最初に考えた案</h2>
+<h2 id="section-3">最初に考えた案</h2>
 <p>最初に考えたのは, 全 tool 実行を <code>PostToolUse</code> hook で記録する方法だった.</p>
 <p>これはすぐにやめた. 全コマンドの入出力を <code>memo.md</code> に流すと, メモではなくログになる. 後から読みたいのはコマンド列ではなく, 何を試して, どこで判断したかだった.</p>
 <p>次は, commit 時だけ <code>pre-commit</code> で止める案.</p>
 <p>これも足りない. commit しない相談や調査でもメモは残したい. それに, 最終回答の後で止めても少し遅い. その時点では, 途中で考えていたことがもう薄れている.</p>
 <p>最終的に, Codex の turn 開始と終了に hook を入れた.</p>
-<h2>UserPromptSubmit でメモ枠を作る</h2>
+<h2 id="section-4">UserPromptSubmit でメモ枠を作る</h2>
 <p><code>UserPromptSubmit</code> hook は, ユーザーの入力が Codex に送られるタイミングで動く.</p>
 <p>ここで <code>memo.md</code> に今回分の枠を作る.</p>
 <pre class="code-block"><span class="code-block__label">markdown</span><code class="language-markdown">&lt;!-- codex-memo:pending session=... turn=... --&gt;
@@ -85,7 +87,7 @@
 </code></pre>
 <p>この時点では中身は <code>TODO</code> でよい. 作業開始時点で「今回の枠」があることを優先した.</p>
 <p>最初に枠を作っておけば, 終了時に「今回分が残っているか」を機械的に見られる.</p>
-<h2>Stop hook で終了を止める</h2>
+<h2 id="section-5">Stop hook で終了を止める</h2>
 <p><code>Stop</code> hook は, Codex が最終回答へ進む直前に動く.</p>
 <p>ここで <code>memo.md</code> を見て, <code>pending</code> が残っていたり, 必須項目が <code>TODO</code> のままだったりしたら止める.</p>
 <p>返す JSON はこの形にした.</p>
@@ -95,14 +97,14 @@
 }
 </code></pre>
 <p>ここで <code>decision: "block"</code> を返すと, Codex はそのまま終われない. メモが未完了なら, <code>memo.md</code> を直してからもう一度終わる流れになる.</p>
-<h2>どの memo.md を見るか</h2>
+<h2 id="section-6">どの memo.md を見るか</h2>
 <p>最初の実装では, hook payload の <code>cwd</code> から Git repository root を探し, そこにある <code>memo.md</code> を見るようにしていた.</p>
 <p>これは普通の単一 repo 作業では自然に見える. ただ, 実際に使うと邪魔になる場面があった. <code>memo.md</code> を置いていないフォルダで Codex を開いたときまで hook が動き, メモ作成を求めてしまう.</p>
 <p>そこで, 対象を <code>cwd</code> 直下の <code>memo.md</code> に絞った.</p>
 <pre class="code-block"><span class="code-block__label">text</span><code class="language-text">&lt;opened-folder&gt;/memo.md
 </code></pre>
 <p>このファイルがない場合, <code>UserPromptSubmit</code> も <code>Stop</code> も何もしない. <code>memo.md</code> を置いたプロジェクトだけ記録を強制し, 置いていない場所では通常どおり Codex を使えるようにした.</p>
-<h2>pending を消すだけでは通さない</h2>
+<h2 id="section-7">pending を消すだけでは通さない</h2>
 <p>単純に <code>pending</code> という文字だけを見ると, 雑に消せば通ってしまう.</p>
 <p>そこで, <code>UserPromptSubmit</code> の時点で session と turn を cache に保存するようにした.</p>
 <p><code>Stop</code> では, 同じ session/turn の <code>done</code> マーカーを要求する.</p>
@@ -118,7 +120,7 @@
 </code></pre>
 <p>項目は空欄にしない. 該当しないものは <code>なし</code> と書く. 本当に何もないのか, 書いていないだけなのかを分けるため.</p>
 <p>内容の質までは判定しない. そこまで hook に持たせると, ただの壊れやすい採点になる. 今回は「今回分の記録が存在すること」までを見る.</p>
-<h2>複数エージェントで誤検出した</h2>
+<h2 id="section-8">複数エージェントで誤検出した</h2>
 <p>あとから問題が出た.</p>
 <p>複数の Codex エージェントを動かしていると, あるエージェントが作った <code>pending</code> を別のエージェントの <code>Stop</code> hook が見て止まることがあった. これは運用としてかなり悪い. 自分の作業は書き終わっているのに, 別 turn の未完了枠で止まる.</p>
 <p>そこで <code>Stop</code> hook は, 同じ <code>session</code> と <code>turn</code> のブロックだけを見るようにした.</p>
@@ -132,14 +134,14 @@
 <li>今回 turn の <code>done</code> が既にある場合や, 旧 state で判断できない場合は強制しない</li>
 </ul>
 <p>これで, hook を更新した直後に古い state へ引っかかる問題も避けられる.</p>
-<h2>pre-commit でも止める</h2>
+<h2 id="section-9">pre-commit でも止める</h2>
 <p>Codex の終了時に止めても, 手動で commit する場面はある.</p>
 <p>そこで, <code>.git/hooks/pre-commit</code> にも同じ検査を入れた.</p>
 <pre class="code-block"><span class="code-block__label">bash</span><code class="language-bash">python3 scripts/codex_memo_guard.py pre-commit
 </code></pre>
 <p>未完了の <code>pending</code> が残っていれば commit を止める. これは最後の網.</p>
 <p><code>Stop</code> hook は作業終了前に気づくため. <code>pre-commit</code> はそれでも漏れたときに commit を止めるため. 同じ検査でも役割が違う.</p>
-<h2>通常版とカスタム版の両方に入れた</h2>
+<h2 id="section-10">通常版とカスタム版の両方に入れた</h2>
 <p>最初は <code>codex-custom</code> にだけ hook を入れるつもりだった.</p>
 <p>ただ, 実際には通常版の Codex でも作業する. 片方だけに入れると, 通常版で作業したときにまた漏れる.</p>
 <p>なので, 通常版とカスタム版の両方の config に同じ hook を入れた.</p>
@@ -158,14 +160,32 @@ command = 'python3 /path/to/scripts/codex_memo_guard.py stop'
 </code></pre>
 <p>hook は設定しただけでは動かない. 新しい hook や変更された hook は, Codex の <code>/hooks</code> で信頼する必要がある.</p>
 <p>ここは面倒だが, lifecycle に任意のスクリプトを差し込む仕組みなので, 勝手に動かない方がいい.</p>
-<h2>やってみて分かったこと</h2>
+<h2 id="section-11">やってみて分かったこと</h2>
 <p>メモを残すだけなら, 自動ログを吐く方が簡単だった.</p>
 <p>でも欲しかったのはログではなく, 後から読める作業記録だった. だから全 tool 実行は保存せず, 要件, 調査, 設計判断, 試行錯誤, 実装, 確認, 残課題を書かせる形にした.</p>
 <p><code>AGENTS.md</code> は「どう書くか」を伝える場所として残す. hook は「書かずに終われない」ようにする場所として使う.</p>
 <p>この分担にしてから, 「書くつもりだった」で終わる余地が減った.</p>
-      </div>
-      <div class="article-page__footer">
-        <a href="../index.html">← トップページに戻る</a>
+          </div>
+          <div class="article-page__footer">
+            <a href="../index.html">← トップページに戻る</a>
+          </div>
+        </article>
+      <nav class="article-page__toc" aria-label="記事内セクション">
+        <p class="article-page__toc-title">Sections</p>
+        <ol class="article-page__toc-list">
+          <li><a href="#section-1">背景</a></li>
+          <li><a href="#section-2">AGENTS.md だけでは強制にならない</a></li>
+          <li><a href="#section-3">最初に考えた案</a></li>
+          <li><a href="#section-4">UserPromptSubmit でメモ枠を作る</a></li>
+          <li><a href="#section-5">Stop hook で終了を止める</a></li>
+          <li><a href="#section-6">どの memo.md を見るか</a></li>
+          <li><a href="#section-7">pending を消すだけでは通さない</a></li>
+          <li><a href="#section-8">複数エージェントで誤検出した</a></li>
+          <li><a href="#section-9">pre-commit でも止める</a></li>
+          <li><a href="#section-10">通常版とカスタム版の両方に入れた</a></li>
+          <li><a href="#section-11">やってみて分かったこと</a></li>
+        </ol>
+      </nav>
       </div>
     </main>
   </body>

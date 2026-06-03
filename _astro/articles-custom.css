@@ -116,7 +116,7 @@
    =================================== */
 
 .article-page {
-  max-width: 1150px;
+  max-width: 1120px;
   margin: 0 auto;
   padding: 120px 24px 80px;
 }
@@ -155,6 +155,71 @@
   line-height: 1.4;
   margin: 0 0 48px;
   letter-spacing: -0.01em;
+  max-width: 760px;
+}
+
+.article-page__layout {
+  display: grid;
+  grid-template-columns: minmax(0, 760px) minmax(176px, 240px);
+  gap: 64px;
+  align-items: start;
+}
+
+.article-page__layout--single {
+  display: block;
+  max-width: 760px;
+}
+
+.article-page__content {
+  min-width: 0;
+}
+
+.article-page__toc {
+  position: sticky;
+  top: 92px;
+  max-height: calc(100vh - 124px);
+  padding: 18px 0 18px 22px;
+  border-left: 1px solid rgba(0, 0, 0, 0.08);
+  overflow-y: auto;
+  font-family: 'Inter', sans-serif;
+}
+
+.article-page__toc-title {
+  margin: 0 0 12px;
+  color: #a1a1aa;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.article-page__toc-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.article-page__toc-list a {
+  display: block;
+  padding: 8px 10px;
+  border-radius: 6px;
+  color: #71717a;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.5;
+  text-decoration: none;
+  transition: background 0.2s, color 0.2s, transform 0.2s;
+}
+
+.article-page__toc-list a:hover,
+.article-page__toc-list a:focus-visible {
+  background: rgba(0, 0, 0, 0.04);
+  color: #18181b;
+  transform: translateX(2px);
+  outline: none;
 }
 
 /* --- Article body typography --- */
@@ -171,6 +236,7 @@
   margin: 2.5em 0 0.8em;
   padding-bottom: 0.3em;
   border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+  scroll-margin-top: 92px;
 }
 
 .article-page__body h3 {
@@ -305,6 +371,20 @@
 
 .article-page__footer a:hover {
   color: #18181b;
+}
+
+@media screen and (max-width: 1080px) {
+  .article-page__title {
+    max-width: none;
+  }
+
+  .article-page__layout {
+    display: block;
+  }
+
+  .article-page__toc {
+    display: none;
+  }
 }
 
 /* ===================================

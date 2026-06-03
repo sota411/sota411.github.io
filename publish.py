@@ -57,16 +57,18 @@ def parse_frontmatter(text: str) -> tuple[dict[str, str], str]:
     return meta, body
 
 
-def md_to_html(md: str) -> str:
+def md_to_html(md: str) -> tuple[str, str, str]:
     """簡易的なMarkdown→HTML変換。"""
     lines = md.split("\n")
     html_lines: list[str] = []
+    toc_items: list[tuple[str, str]] = []
     in_code_block = False
     code_lines: list[str] = []
     in_list: str | None = None  # "ul" or "ol"
     in_blockquote = False
     blockquote_lines: list[str] = []
     paragraph_lines: list[str] = []
+    section_index = 0
 
     def flush_code_block() -> None:
         nonlocal in_code_block
@@ -109,6 +111,14 @@ def md_to_html(md: str) -> str:
             return f"<code>{content}</code>"
         text = re.sub(r"`([^`]+)`", _escape_inline_code, text)
         return text
+
+    def toc_label(text: str) -> str:
+        text = re.sub(r"!\[([^\]]*)\]\([^)]+\)", r"\1", text)
+        text = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", text)
+        text = re.sub(r"`([^`]+)`", r"\1", text)
+        text = re.sub(r"\*\*(.+?)\*\*", r"\1", text)
+        text = re.sub(r"\*(.+?)\*", r"\1", text)
+        return escape_html(text, quote=False)
 
     for line in lines:
         # コードブロック
@@ -162,7 +172,13 @@ def md_to_html(md: str) -> str:
             flush_blockquote()
             level = len(heading_match.group(1))
             text = inline_format(heading_match.group(2))
-            html_lines.append(f"<h{level}>{text}</h{level}>")
+            if level == 2:
+                section_index += 1
+                section_id = f"section-{section_index}"
+                toc_items.append((section_id, toc_label(heading_match.group(2))))
+                html_lines.append(f'<h{level} id="{section_id}">{text}</h{level}>')
+            else:
+                html_lines.append(f"<h{level}>{text}</h{level}>")
             continue
 
         # 引用
@@ -213,7 +229,24 @@ def md_to_html(md: str) -> str:
     if in_code_block:
         flush_code_block()
 
-    return "\n".join(html_lines)
+    toc_html = ""
+    toc_class = "article-page__layout--single"
+    if toc_items:
+        toc_class = ""
+        toc_links = "\n".join(
+            f'          <li><a href="#{section_id}">{label}</a></li>'
+            for section_id, label in toc_items
+        )
+        toc_html = (
+            '      <nav class="article-page__toc" aria-label="記事内セクション">\n'
+            '        <p class="article-page__toc-title">Sections</p>\n'
+            '        <ol class="article-page__toc-list">\n'
+            f"{toc_links}\n"
+            "        </ol>\n"
+            "      </nav>"
+        )
+
+    return "\n".join(html_lines), toc_html, toc_class
 
 
 def slug_from_filename(filename: str) -> str:
@@ -259,7 +292,7 @@ def main() -> None:
             content = f.read()
 
         meta, body = parse_frontmatter(content)
-        html_body = md_to_html(body)
+        html_body, toc_html, toc_class = md_to_html(body)
         slug = slug_from_filename(fname)
 
         # 記事詳細HTML生成
@@ -267,6 +300,8 @@ def main() -> None:
         article_html = article_html.replace("{{DATE}}", meta["date"])
         article_html = article_html.replace("{{DESCRIPTION}}", meta["description"])
         article_html = article_html.replace("{{CONTENT}}", html_body)
+        article_html = article_html.replace("{{TOC}}", toc_html)
+        article_html = article_html.replace("{{TOC_CLASS}}", toc_class)
 
         output_path = os.path.join(ARTICLES_DIR, f"{slug}.html")
         with open(output_path, "w", encoding="utf-8") as f:

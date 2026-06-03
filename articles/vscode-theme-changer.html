@@ -53,35 +53,37 @@
       <a href="../index.html#articles" class="article-page__back">← Back to Articles</a>
       <p class="article-page__date">2026-05-29</p>
       <h1 class="article-page__title">VS Codeのウィンドウを見分ける拡張機能を作った</h1>
-      <div class="article-page__body">
+      <div class="article-page__layout ">
+        <article class="article-page__content">
+          <div class="article-page__body">
 <p><img src="../img/vscode-theme-changer.png" alt="Workspace Window Color Identifierのイメージ"></p>
-<h2>複数ウィンドウの見分けづらさ</h2>
+<h2 id="section-1">複数ウィンドウの見分けづらさ</h2>
 <p>VS Codeで複数のフォルダを同時に開いていると, どのウィンドウがどのプロジェクトなのか分かりにくいと感じていました.</p>
 <p>特にLinuxのウィンドウ切り替え画面やWindowsのタスクバーでは, 同じVS Codeアイコンが並びます. タイトルだけでも判別できますが, 作業中は視覚的な手がかりが少なく, 目的のウィンドウに移るまでに迷ってしまいます.</p>
 <p>そこで, ワークスペースごとに控えめなアクセント色を割り当てるVS Code拡張機能を作りました.</p>
-<h2>最初の方針と違和感</h2>
+<h2 id="section-2">最初の方針と違和感</h2>
 <p>最初は, エディタ背景も含めてウィンドウ全体の色を変える方針でした. 色が大きく変わるので, ウィンドウの識別性は高くなります.</p>
 <p>ただし, コードを書く領域の背景色まで変わると, テーマ本来の読みやすさが崩れます. シンタックスハイライトとの相性もあり, 長時間使うには視認性の負担が大きいと感じました.</p>
 <p>そのため, 現在の実装ではエディタ背景の変更を既定で無効にしました. 代わりに, タイトルバー, アクティビティバー, ステータスバー, タブの上線, サイドバーやパネルの境界線といった周辺UIだけを変えています.</p>
-<h2>実装した機能</h2>
+<h2 id="section-3">実装した機能</h2>
 <p>ワークスペースごとに固定のアクセント色を割り当て, ダークテーマやライトテーマごとに用意したベース色へアクセント色を少量混ぜた色を <code>workbench.colorCustomizations</code> に書き込みます.</p>
 <pre class="code-block"><span class="code-block__label">text</span><code class="language-text">● A project-name
 </code></pre>
 <p>この例では, <code>A</code> が色候補を区別するためのラベルで, <code>project-name</code> が開いているワークスペース名です.</p>
 <p>このバッジをクリックすると <code>Cycle Workspace Color</code> が実行され, 現在のワークスペースだけ次の色候補へ切り替わります.</p>
-<h2>色が被る問題への対応</h2>
+<h2 id="section-4">色が被る問題への対応</h2>
 <p>VS Code拡張APIでは, 現在開いているすべてのVS Codeウィンドウを安定して取得できません. そのため, 「今開いているウィンドウ同士で絶対に色が被らない」と断言する設計にはしませんでした.</p>
 <p>代わりに, 保存済みの割り当てを見ながら, まだ使われていない候補を優先するようにしています. それでも色が近く見える場合は, ステータスバーのバッジをクリックするだけで次の候補に切り替えられます.</p>
 <p>自動割り当てに任せる場合と, 手動で色を指定する場合の両方で, 同じコマンドから切り替えられるようにしました.</p>
-<h2>WindowsとLinuxの両対応</h2>
+<h2 id="section-5">WindowsとLinuxの両対応</h2>
 <p>対象OSはWindowsとArch Linuxです. そのため, VS Code本体のCSSを書き換えるような方法や, OS固有のウィンドウ装飾に依存する方法は使っていません.</p>
 <p>実装はVS Code拡張APIと <code>workbench.colorCustomizations</code> の範囲に収めています. これにより, WindowsでもLinuxでも同じ考え方で動かせます.</p>
 <p>一方で, OSやテーマによって見え方が変わる部分もあります. そこで, 色だけに頼らず, ステータスバーの文字情報も併用する形にしました.</p>
-<h2>セキュリティ面で確認したこと</h2>
+<h2 id="section-6">セキュリティ面で確認したこと</h2>
 <p>この拡張機能は, 外部通信, WebView, シェル実行, 任意コード実行を使っていません.</p>
 <p>保存する情報は, ワークスペースを識別するためのURIと割り当てた色です. フォルダパスにはプロジェクト名やユーザー名が含まれるため, ローカルに保存されるプライバシー上の懸念としてREADMEとセキュリティレポートに明記しました.</p>
 <p>また, ユーザーが入力する色はhex形式だけを受け付けます. 不正な設定や壊れた保存状態は握りつぶさず, 明示的に失敗させるようにしています.</p>
-<h2>使い方</h2>
+<h2 id="section-7">使い方</h2>
 <p>拡張機能をインストールしてフォルダを開くと, 自動でワークスペース色が適用されます.</p>
 <p>色が被って見える場合は, ステータスバーの識別バッジをクリックします. コマンドパレットから <code>Cycle Workspace Color</code> を実行しても同じです.</p>
 <p>エディタ背景も変えたい場合は, 次の設定を有効にします.</p>
@@ -91,12 +93,27 @@
 }
 </code></pre>
 <p>自動適用を止めて, 現在のワークスペースに適用済みの色も消したい場合は, <code>Disable and Reset Workspace Color</code> を実行します.</p>
-<h2>作ってみて</h2>
+<h2 id="section-8">作ってみて</h2>
 <p>ウィンドウを見分けるための機能でも, 色を強くしすぎると日常的な読み書きの邪魔になります.</p>
 <p>今回は, 識別性と読みやすさのバランスを取るために, コード領域ではなく周辺UIへ寄せました. 派手な見た目にするよりも, 毎日開きっぱなしにしても邪魔にならないことを優先した実装です.</p>
-      </div>
-      <div class="article-page__footer">
-        <a href="../index.html">← トップページに戻る</a>
+          </div>
+          <div class="article-page__footer">
+            <a href="../index.html">← トップページに戻る</a>
+          </div>
+        </article>
+      <nav class="article-page__toc" aria-label="記事内セクション">
+        <p class="article-page__toc-title">Sections</p>
+        <ol class="article-page__toc-list">
+          <li><a href="#section-1">複数ウィンドウの見分けづらさ</a></li>
+          <li><a href="#section-2">最初の方針と違和感</a></li>
+          <li><a href="#section-3">実装した機能</a></li>
+          <li><a href="#section-4">色が被る問題への対応</a></li>
+          <li><a href="#section-5">WindowsとLinuxの両対応</a></li>
+          <li><a href="#section-6">セキュリティ面で確認したこと</a></li>
+          <li><a href="#section-7">使い方</a></li>
+          <li><a href="#section-8">作ってみて</a></li>
+        </ol>
+      </nav>
       </div>
     </main>
   </body>

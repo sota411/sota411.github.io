@@ -53,28 +53,42 @@
       <a href="../index.html#articles" class="article-page__back">← Back to Articles</a>
       <p class="article-page__date">2026-03-02</p>
       <h1 class="article-page__title">ポートフォリオサイトのデザインを作り直した</h1>
-      <div class="article-page__body">
-<h2>作り直した経緯</h2>
+      <div class="article-page__layout ">
+        <article class="article-page__content">
+          <div class="article-page__body">
+<h2 id="section-1">作り直した経緯</h2>
 <p>以前のポートフォリオは黒背景にパーティクルアニメーションが飛ぶ構成でした. 作った当時はそれなりに気に入っていたのですが, しばらく運用しているうちに不満が出てきました.</p>
 <p>まず色使いです. 黒背景に青や緑のアクセントという組み合わせは, テンプレートやAI生成のポートフォリオでよく見かける配色で, 自分のサイトもその中に埋もれている感じがしていました. それから, パーティクルが飛んでいるだけでは開いた瞬間のインパクトが弱い. この2つが気になって, 一から作り直すことにしました.</p>
-<h2>旧デザイン</h2>
+<h2 id="section-2">旧デザイン</h2>
 <p><img src="../img/old_01.png" alt="旧デザイン: トップページ"></p>
 <p><img src="../img/old_02.png" alt="旧デザイン: スキルセクション"></p>
 <p>黒背景にparticles.jsでネットワーク状のアニメーションを表示していました. スキルはカード型のグリッドレイアウトで, アイコンとプログレスバーを並べる構成です. ナビゲーションも9セクションあり, 今見ると詰め込みすぎでした.</p>
-<h2>新デザイン</h2>
+<h2 id="section-3">新デザイン</h2>
 <p><img src="../img/latest_01.png" alt="新デザイン: トップページ"></p>
 <p><img src="../img/latest_02.png" alt="新デザイン: スキルセクション"></p>
 <p>背景を暖色系にして, 本文には明朝体を使っています. ヒーローはparticles.jsをやめて3Dタイポグラフィに変えました. スキルは横棒グラフです. ヒーローの3Dテキストは自分でも気に入っていて, ページを開いたときの印象がだいぶ変わりました.</p>
-<h2>何を変えたか</h2>
+<h2 id="section-4">何を変えたか</h2>
 <p>一番大きいのはトーンです. ダークテーマをやめて, 紙のような暖かみのある配色にしました. 明朝体を基調にして, 英字にはInterを合わせています. テンプレート感を消したかったのが一番の動機です.</p>
 <p>ヒーローはparticles.jsを外して, 3Dテキストのビジュアルに変えました. パーティクルは見た目の華やかさはあったものの, 情報としては何も伝えていなかったので, それなら開いた瞬間に印象が残るものを置きたいと考えました.</p>
 <p>スキルの見せ方も変えました. カード型のグリッドから横棒グラフへの変更です. 前のデザインではカードが並んでいるだけで習熟度の差が読み取りにくかったのですが, 棒の長さにしたことで比較しやすくなりました.</p>
 <p>ナビゲーションは9セクションから7セクションに減らしました. Home, Activities, Projectsを整理してWorksに統合した形です.</p>
-<h2>振り返り</h2>
+<h2 id="section-5">振り返り</h2>
 <p>全面的に作り直したので工数はかなりかかりました. 次にデザインを変えるときは, もう少し段階的に進めたいです.</p>
-      </div>
-      <div class="article-page__footer">
-        <a href="../index.html">← トップページに戻る</a>
+          </div>
+          <div class="article-page__footer">
+            <a href="../index.html">← トップページに戻る</a>
+          </div>
+        </article>
+      <nav class="article-page__toc" aria-label="記事内セクション">
+        <p class="article-page__toc-title">Sections</p>
+        <ol class="article-page__toc-list">
+          <li><a href="#section-1">作り直した経緯</a></li>
+          <li><a href="#section-2">旧デザイン</a></li>
+          <li><a href="#section-3">新デザイン</a></li>
+          <li><a href="#section-4">何を変えたか</a></li>
+          <li><a href="#section-5">振り返り</a></li>
+        </ol>
+      </nav>
       </div>
     </main>
   </body>
