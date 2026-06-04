@@ -60133,7 +60133,9 @@ const jk = (r, e) => {
         mainMaterial: _,
         light: p,
         directionalLight: m
-      } = await eU(r, "/model/fv_logo_nm.glb")), r.__babylonEngine = h, g = jk(u, E), T = new U_("fxaa", 1, u), t = Qk(r);
+      } = await eU(r, "/model/fv_logo_nm.glb")), r.__babylonEngine = h, (window.requestIdleCallback || (L => setTimeout(L, 1e3)))(() => {
+        h && !h.isDisposed && u && (g = jk(u, E), T = new U_("fxaa", 1, u))
+      }), t = Qk(r);
       const M = () => {
         tU(u, c, _, p, m, d, f, E)
       };
