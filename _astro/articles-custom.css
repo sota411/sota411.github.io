@@ -177,7 +177,7 @@
 
 .article-page__toc {
   position: fixed;
-  top: clamp(260px, 42vh, 340px);
+  top: clamp(230px, calc(42vh - 30px), 310px);
   left: calc(50% + 420px);
   width: min(220px, calc(50vw - 444px));
   max-height: calc(58vh - 48px);
