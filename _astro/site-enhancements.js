@@ -147,10 +147,24 @@
       var gl = canvas.getContext('webgl2') || canvas.getContext('webgl');
       if (gl) {
         var origClear = gl.clearColor.bind(gl);
-        gl.clearColor = function (r, g, b, a) {
-          // 元の黒→白遷移を維持しつつ、白の到達先を暖色(#f0ece6)にマッピング
-          origClear(r * 0.941, g * 0.925, b * 0.902, a);
-        };
+        var attrs = gl.getContextAttributes();
+        if (attrs && attrs.alpha) {
+          gl.clearColor = function (r, g, b, a) {
+            // 黒→白遷移の白側ほど透明化し、背後の墨流し背景を透けさせる
+            var t = (r + g + b) / 3;
+            var a2 = a * (1 - t);
+            if (attrs.premultipliedAlpha) {
+              origClear(r * 0.937 * a2, g * 0.918 * a2, b * 0.878 * a2, a2);
+            } else {
+              origClear(r * 0.937, g * 0.918, b * 0.878, a2);
+            }
+          };
+        } else {
+          gl.clearColor = function (r, g, b, a) {
+            // 透明化できない場合は白の到達先を和紙色(#efeae0)にマッピング
+            origClear(r * 0.937, g * 0.918, b * 0.878, a);
+          };
+        }
       }
     };
     // Babylon初期化完了をポーリングで待つ（最大10秒）

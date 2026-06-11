@@ -12,41 +12,28 @@
     <meta name="theme-color" content="#fafafa">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Noto+Serif+JP:wght@400;500;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Shippori+Mincho:wght@400;500;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="../_astro/news.DnTrm4Yx.css">
     <link rel="stylesheet" href="../_astro/site-enhancements.css">
     <link rel="stylesheet" href="../_astro/articles-custom.css">
     <script src="../_astro/articles-custom.js" defer></script>
+    <script src="../_astro/suminagashi-bg.js" defer></script>
     <style>
       :root {
-        --color-bg: #f0ece6;
-        --color-txt: #18181b;
+        --color-bg: #efeae0;
+        --color-txt: #1a1a1f;
       }
       body {
-        font-family: 'Noto Serif JP', 'Yu Mincho', '游明朝', serif;
-        background-color: #f0ece6;
+        font-family: 'Shippori Mincho', 'Yu Mincho', '游明朝', serif;
+        background-color: #efeae0;
         margin: 0;
-      }
-      /* Paper texture */
-      body::after {
-        content: '';
-        position: fixed;
-        inset: 0;
-        z-index: 9999;
-        pointer-events: none;
-        opacity: 0.28;
-        background-image:
-          url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' seed='5' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E");
-        background-size: 200px 200px;
-        background-repeat: repeat;
-        filter: contrast(1.15);
       }
     </style>
   </head>
 
   <body>
-    <header style="position: fixed; top: 0; left: 0; width: 100%; z-index: 1000; padding: 0 4vw; height: 60px; display: flex; align-items: center; justify-content: space-between; background: rgba(232, 226, 218, 0.9); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); box-shadow: 0 1px 0 rgba(0, 0, 0, 0.06); box-sizing: border-box;">
-      <a href="../index.html" style="font-size: 18px; font-weight: 700; color: #18181b; text-decoration: none; letter-spacing: -0.02em; font-family: 'Inter', sans-serif;">Sota411</a>
+    <header style="position: fixed; top: 0; left: 0; width: 100%; z-index: 1000; padding: 0 4vw; height: 60px; display: flex; align-items: center; justify-content: space-between; background: rgba(239, 234, 224, 0.85); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); box-shadow: 0 1px 0 rgba(0, 0, 0, 0.06); box-sizing: border-box;">
+      <a href="../index.html" style="font-size: 18px; font-weight: 700; color: #1a1a1f; text-decoration: none; letter-spacing: -0.02em; font-family: 'Inter', sans-serif;">Sota411</a>
       <a href="../index.html#articles" style="font-size: 13px; font-weight: 500; color: #71717a; text-decoration: none; letter-spacing: 0.04em; font-family: 'Inter', sans-serif; transition: color 0.3s;">← Back</a>
     </header>
 

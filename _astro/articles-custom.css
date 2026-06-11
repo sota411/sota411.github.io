@@ -59,7 +59,7 @@
 .article-card__title {
   font-size: 17px;
   font-weight: 600;
-  color: #18181b;
+  color: #1a1a1f;
   margin: 0 0 6px;
   line-height: 1.5;
 }
@@ -84,7 +84,7 @@
 }
 
 .article-card:hover .article-card__arrow {
-  color: #18181b;
+  color: #16407a;
   transform: translateX(4px);
 }
 
@@ -138,7 +138,7 @@
 }
 
 .article-page__back:hover {
-  color: #18181b;
+  color: #16407a;
 }
 
 .article-page__date {
@@ -154,7 +154,7 @@
 .article-page__title {
   font-size: clamp(1.5rem, 4vw, 2.2rem);
   font-weight: 700;
-  color: #18181b;
+  color: #1a1a1f;
   line-height: 1.4;
   margin: 0 auto 48px;
   letter-spacing: -0.01em;
@@ -224,12 +224,12 @@
 
 .article-page__toc-list a:hover,
 .article-page__toc-list a:focus-visible {
-  color: #18181b;
+  color: #16407a;
   outline: none;
 }
 
 .article-page__toc-list a.is-active {
-  color: #18181b;
+  color: #16407a;
   font-weight: 700;
 }
 
@@ -243,7 +243,7 @@
 .article-page__body h2 {
   font-size: 1.4em;
   font-weight: 600;
-  color: #18181b;
+  color: #1a1a1f;
   margin: 2.5em 0 0.8em;
   padding-bottom: 0.3em;
   border-bottom: 1px solid rgba(0, 0, 0, 0.06);
@@ -253,7 +253,7 @@
 .article-page__body h3 {
   font-size: 1.15em;
   font-weight: 600;
-  color: #18181b;
+  color: #1a1a1f;
   margin: 2em 0 0.6em;
 }
 
@@ -262,7 +262,7 @@
 .article-page__body h6 {
   font-size: 1em;
   font-weight: 600;
-  color: #18181b;
+  color: #1a1a1f;
   margin: 1.5em 0 0.5em;
 }
 
@@ -283,7 +283,7 @@
 .article-page__body blockquote {
   margin: 1.5em 0;
   padding: 1em 1.5em;
-  border-left: 3px solid #e4e4e7;
+  border-left: 3px solid rgba(26, 26, 31, 0.18);
   color: #71717a;
   background: rgba(0, 0, 0, 0.015);
 }
@@ -295,7 +295,7 @@
 .article-page__body code {
   font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
   font-size: 0.875em;
-  color: #b42318;
+  color: #c8372d;
   background: rgba(0, 0, 0, 0.04);
   padding: 0.15em 0.4em;
   border-radius: 3px;
@@ -340,7 +340,7 @@
 }
 
 .article-page__body a {
-  color: #18181b;
+  color: #1a1a1f;
   text-decoration: underline;
   text-underline-offset: 3px;
   transition: color 0.3s;
@@ -381,7 +381,7 @@
 }
 
 .article-page__footer a:hover {
-  color: #18181b;
+  color: #16407a;
 }
 
 @media screen and (max-width: 1240px) {
