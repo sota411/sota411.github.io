@@ -10,6 +10,12 @@ model/fv_logo_nm_new.glb
 # Playwright browser automation artifacts
 .playwright-mcp/
 
+# Node / Cloudflare Workers
+node_modules/
+.wrangler/
+.dev.vars*
+.env*
+
 # Python
 __pycache__/
 *.py[cod]

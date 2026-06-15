@@ -1,0 +1,18 @@
+name = "sota411-capture"
+main = "src/index.js"
+compatibility_date = "2026-06-15"
+workers_dev = false
+
+[[routes]]
+pattern = "capture.sota411.me"
+custom_domain = true
+
+[observability]
+enabled = true
+
+[vars]
+ALLOWED_ORIGIN = "https://capture.sota411.me"
+GITHUB_OWNER = "sota411"
+GITHUB_BRANCH = "main"
+GITHUB_AUTHOR_NAME = "sota411 capture"
+GITHUB_AUTHOR_EMAIL = "capture@sota411.me"

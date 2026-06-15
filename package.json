@@ -1,0 +1,16 @@
+{
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "capture:dev": "npx wrangler@4.100.0 dev --config capture-worker/wrangler.toml",
+    "capture:deploy": "npx wrangler@4.100.0 deploy --config capture-worker/wrangler.toml",
+    "capture:test": "vitest run capture-worker/test",
+    "capture:check": "npm run capture:test"
+  },
+  "dependencies": {
+    "jose": "^6.2.3"
+  },
+  "devDependencies": {
+    "vitest": "^4.1.8"
+  }
+}
