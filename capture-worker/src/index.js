@@ -32,28 +32,130 @@ const PAGE_HTML = `<!doctype html>
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>sota411 capture</title>
+    <title>Capture</title>
     <link rel="stylesheet" href="/assets/capture.css">
     <script type="module" src="/assets/capture.js"></script>
   </head>
   <body>
-    <main class="shell">
-      <section class="capture-panel" aria-labelledby="capture-title">
-        <p class="eyebrow">private capture</p>
-        <h1 id="capture-title">sota411 capture</h1>
+    <main class="workspace" data-target="journal">
+      <aside class="sidebar" aria-label="保存ビュー">
+        <button id="new-note" class="new-button" type="button" aria-label="新規メモ">+</button>
+        <nav class="nav-list" aria-label="分類">
+          <a class="nav-item is-current" href="/">
+            <span class="nav-icon">=</span>
+            <span>すべて</span>
+          </a>
+          <a class="nav-item" href="/">
+            <span class="nav-icon">#</span>
+            <span>知識メモ</span>
+          </a>
+          <a class="nav-item" href="/">
+            <span class="nav-icon">•</span>
+            <span>ジャーナル</span>
+          </a>
+          <a class="nav-item" href="/">
+            <span class="nav-icon">*</span>
+            <span>お気に入り</span>
+          </a>
+          <a class="nav-item" href="/">
+            <span class="nav-icon">□</span>
+            <span>アーカイブ</span>
+          </a>
+        </nav>
+        <div class="sidebar-footer" aria-label="設定">
+          <span class="small-icon">⌂</span>
+          <span class="small-icon">⚙</span>
+        </div>
+      </aside>
+
+      <section class="note-list" aria-label="最近のメモ">
+        <div class="search-row">
+          <label class="search-box">
+            <span aria-hidden="true">⌕</span>
+            <input id="search" type="search" placeholder="メモを検索" autocomplete="off">
+          </label>
+          <button class="sort-button" type="button" aria-label="並び替え">↕</button>
+        </div>
+        <p class="date-label">今日</p>
+        <div class="capture-feed">
+          <article class="feed-card is-active" data-feed-route="knowledge">
+            <span class="feed-icon">↗</span>
+            <div>
+              <h2>デザインのインスピレーション</h2>
+              <p>https://www.awwwards.com/</p>
+            </div>
+            <time>9:41</time>
+          </article>
+          <article class="feed-card" data-feed-route="journal">
+            <span class="feed-icon">▣</span>
+            <div>
+              <h2>本を読んで感じたこと</h2>
+              <p>人は、経験を通じてしか学べない。</p>
+            </div>
+            <time>9:32</time>
+          </article>
+          <article class="feed-card" data-feed-route="knowledge">
+            <span class="feed-icon">↗</span>
+            <div>
+              <h2>プロダクト開発の考え方</h2>
+              <p>https://www.paulgraham.com/startupideas.html</p>
+            </div>
+            <time>8:15</time>
+          </article>
+          <article class="feed-card" data-feed-route="journal">
+            <span class="feed-icon">⌒</span>
+            <div>
+              <h2>朝の散歩で思いついたこと</h2>
+              <p>アイデアは移動中に生まれやすい。</p>
+            </div>
+            <time>7:48</time>
+          </article>
+        </div>
+      </section>
+
+      <section class="composer" aria-labelledby="capture-title">
         <form id="capture-form" class="capture-form" method="post" action="/api/capture">
-          <label class="field">
-            <span>URL</span>
-            <input id="url" name="url" type="url" inputmode="url" autocomplete="url" placeholder="https://example.com/article">
+          <header class="composer-topbar">
+            <button id="close-note" class="ghost-button close-button" type="button" aria-label="閉じる">閉じる</button>
+            <h1 id="capture-title">Capture</h1>
+            <button id="submit" class="save-button" type="submit">保存</button>
+          </header>
+
+          <label class="url-field">
+            <span class="visually-hidden">URL</span>
+            <input id="url" name="url" type="url" inputmode="url" autocomplete="url" placeholder="メモを入力、またはURLを貼り付け">
+            <button id="clear-url" class="clear-button" type="button" aria-label="URLを削除">×</button>
           </label>
-          <label class="field">
-            <span>Memo</span>
-            <textarea id="text" name="text" rows="10" maxlength="${MAX_TEXT_LENGTH}" placeholder="思いついたこと, 読んだ記事のメモ, あとで整理したい断片"></textarea>
+
+          <label class="memo-field">
+            <span class="visually-hidden">Memo</span>
+            <textarea id="text" name="text" rows="10" maxlength="${MAX_TEXT_LENGTH}" placeholder="いまの考えや、あとで読みたいURLをここに入力..."></textarea>
           </label>
+
+          <div id="url-preview" class="url-preview" hidden>
+            <div>
+              <strong id="preview-title">URLメモ</strong>
+              <span id="preview-host">capture</span>
+            </div>
+            <span class="preview-mark" aria-hidden="true">W.</span>
+          </div>
+
+          <div class="composer-footer">
+            <div class="tool-strip" aria-label="入力補助">
+              <button class="tool-button" type="button" data-focus="url" aria-label="URLを追加">⌁</button>
+              <span class="tool-button" aria-hidden="true">▧</span>
+              <span class="tool-button" aria-hidden="true">◇</span>
+              <span class="tool-button" aria-hidden="true">☆</span>
+            </div>
+            <div class="capture-meta">
+              <span id="target-label">03_journal/inbox</span>
+              <span id="text-count">0 / ${MAX_TEXT_LENGTH}</span>
+            </div>
+          </div>
+
           <input type="hidden" id="source" name="source" value="web">
-          <button id="submit" type="submit">Send to vault</button>
+          <p id="status" class="status" role="status" aria-live="polite"></p>
         </form>
-        <p id="status" class="status" role="status" aria-live="polite"></p>
       </section>
     </main>
   </body>
@@ -61,134 +163,548 @@ const PAGE_HTML = `<!doctype html>
 
 const PAGE_CSS = `:root {
   color-scheme: light;
-  --ink: #18211f;
-  --muted: #66736e;
-  --paper: #f6f3ea;
-  --panel: #fffaf0;
-  --line: #cfc7b2;
-  --accent: #0f766e;
-  --accent-strong: #0b4f4a;
-  --danger: #9f1239;
+  --ink: #151515;
+  --muted: #767676;
+  --quiet: #a7a7a7;
+  --paper: #f7f7f5;
+  --surface: rgba(255, 255, 255, 0.78);
+  --surface-strong: #ffffff;
+  --sidebar: rgba(246, 246, 244, 0.84);
+  --field: #f1f1ef;
+  --line: rgba(24, 24, 24, 0.09);
+  --line-strong: rgba(24, 24, 24, 0.14);
+  --accent: #111111;
+  --danger: #b4233a;
+  --success: #3f7a54;
+  --shadow: rgba(20, 20, 20, 0.10);
+  --soft-shadow: rgba(20, 20, 20, 0.06);
 }
 
 * {
   box-sizing: border-box;
 }
 
+[hidden] {
+  display: none !important;
+}
+
 body {
   margin: 0;
   min-height: 100vh;
-  background:
-    linear-gradient(120deg, rgba(15, 118, 110, 0.12), transparent 34%),
-    linear-gradient(260deg, rgba(77, 98, 84, 0.16), transparent 42%),
-    var(--paper);
+  background: radial-gradient(circle at 50% 20%, #ffffff 0, var(--paper) 56%, #efefed 100%);
   color: var(--ink);
-  font-family: ui-serif, Georgia, "Yu Mincho", "Hiragino Mincho ProN", serif;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Hiragino Sans", "Yu Gothic", "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
 }
 
-.shell {
-  display: grid;
+.workspace {
+  width: min(100vw, 1440px);
   min-height: 100vh;
-  place-items: center;
-  padding: 28px 16px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 190px minmax(380px, 1fr) minmax(420px, 0.82fr);
+  padding: 26px;
+  gap: 0;
 }
 
-.capture-panel {
-  width: min(100%, 680px);
+.sidebar,
+.note-list,
+.composer {
+  min-height: calc(100vh - 52px);
   border: 1px solid var(--line);
-  background: color-mix(in srgb, var(--panel) 94%, white);
-  box-shadow: 0 24px 60px rgba(24, 33, 31, 0.12);
-  padding: clamp(24px, 5vw, 44px);
+  background: var(--surface);
+  backdrop-filter: blur(24px);
 }
 
-.eyebrow {
-  margin: 0 0 10px;
-  color: var(--accent);
-  font: 700 12px/1.2 ui-monospace, "SFMono-Regular", Consolas, monospace;
-  letter-spacing: 0;
-  text-transform: uppercase;
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  border-radius: 24px 0 0 24px;
+  border-right: 0;
+  background: var(--sidebar);
+  padding: 20px 12px;
 }
 
-h1 {
-  margin: 0 0 28px;
-  font-size: clamp(34px, 7vw, 58px);
-  line-height: 0.95;
-  letter-spacing: 0;
+.new-button {
+  width: 142px;
+  min-height: 46px;
+  margin: 0 auto 28px;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: var(--surface-strong);
+  box-shadow: 0 10px 28px var(--soft-shadow);
+  color: var(--ink);
+  cursor: pointer;
+  font-size: 22px;
+  line-height: 1;
+}
+
+.nav-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+  border-radius: 10px;
+  padding: 0 12px;
+  color: #646464;
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 520;
+}
+
+.nav-item.is-current {
+  background: rgba(0, 0, 0, 0.055);
+  color: var(--ink);
+}
+
+.nav-icon,
+.small-icon,
+.feed-icon {
+  width: 18px;
+  display: inline-grid;
+  place-items: center;
+  color: #555555;
+  font-family: ui-monospace, "SFMono-Regular", Menlo, monospace;
+  font-size: 14px;
+}
+
+.sidebar-footer {
+  margin-top: auto;
+  display: flex;
+  gap: 12px;
+  padding: 0 12px;
+}
+
+.note-list {
+  border-right: 0;
+  padding: 26px 22px;
+  overflow: hidden;
+}
+
+.search-row {
+  display: grid;
+  grid-template-columns: 1fr 34px;
+  gap: 10px;
+  align-items: center;
+}
+
+.search-box {
+  height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 13px;
+  background: var(--field);
+  padding: 0 14px;
+  color: var(--quiet);
+}
+
+.search-box input {
+  height: 100%;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.sort-button,
+.ghost-button,
+.tool-button,
+.clear-button {
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.sort-button {
+  height: 34px;
+  border-radius: 10px;
+  color: var(--muted);
+  font-size: 18px;
+}
+
+.date-label {
+  margin: 26px 0 12px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.capture-feed {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.feed-card {
+  min-height: 84px;
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) 44px;
+  gap: 14px;
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.58);
+  padding: 14px 16px;
+}
+
+.feed-card.is-active {
+  background: var(--surface-strong);
+  box-shadow: 0 16px 40px var(--soft-shadow);
+}
+
+.feed-card h2 {
+  margin: 0 0 5px;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 720;
+}
+
+.feed-card p {
+  margin: 0;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.feed-card time {
+  align-self: start;
+  color: var(--quiet);
+  font-size: 12px;
+  text-align: right;
+}
+
+.composer {
+  border-radius: 0 24px 24px 0;
+  background: rgba(255, 255, 255, 0.82);
+  box-shadow: 0 30px 90px var(--shadow);
 }
 
 .capture-form {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
+  min-height: calc(100vh - 52px);
+  display: grid;
+  grid-template-rows: auto auto minmax(210px, 1fr) auto auto auto;
+  padding: 26px;
 }
 
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  font: 700 13px/1.2 ui-monospace, "SFMono-Regular", Consolas, monospace;
-  letter-spacing: 0;
+.composer-topbar {
+  display: grid;
+  grid-template-columns: 80px 1fr 80px;
+  align-items: center;
+  min-height: 36px;
+}
+
+.composer-topbar h1 {
+  margin: 0;
+  color: transparent;
+  font-size: 1px;
+}
+
+.ghost-button {
+  padding: 0;
+  justify-self: start;
+  font-size: 14px;
+}
+
+.save-button {
+  min-height: 36px;
+  justify-self: end;
+  border: 0;
+  border-radius: 11px;
+  background: var(--accent);
+  color: #ffffff;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 700;
+  padding: 0 16px;
+}
+
+.url-field {
+  position: relative;
+  display: block;
+  margin: 20px 0 12px;
+}
+
+.memo-field {
+  display: block;
 }
 
 input,
 textarea {
   width: 100%;
-  border: 1px solid var(--line);
-  background: #fffdf7;
+  border: 0;
+  background: transparent;
   color: var(--ink);
-  font: 16px/1.55 ui-sans-serif, system-ui, sans-serif;
-  padding: 13px 14px;
+  font: 16px/1.6 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Hiragino Sans", "Yu Gothic", sans-serif;
 }
 
-textarea {
-  min-height: 260px;
-  resize: vertical;
+input::placeholder,
+textarea::placeholder {
+  color: #868686;
 }
 
 input:focus,
-textarea:focus,
-button:focus-visible {
-  outline: 3px solid color-mix(in srgb, var(--accent) 28%, transparent);
+textarea:focus {
+  outline: 0;
+}
+
+button:focus-visible,
+a:focus-visible {
+  outline: 3px solid rgba(0, 0, 0, 0.16);
   outline-offset: 2px;
 }
 
-button {
-  min-height: 48px;
-  border: 0;
-  background: var(--accent);
-  color: white;
-  cursor: pointer;
-  font: 800 15px/1 ui-monospace, "SFMono-Regular", Consolas, monospace;
+.url-field input {
+  min-height: 42px;
+  border-radius: 13px;
+  background: var(--field);
+  padding: 0 42px 0 14px;
+  font-size: 14px;
+}
+
+.clear-button {
+  position: absolute;
+  top: 50%;
+  right: 11px;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  transform: translateY(-50%);
+  color: var(--muted);
+  font-size: 16px;
+}
+
+textarea {
+  min-height: 100%;
+  resize: none;
+  padding: 22px 2px;
+  font-size: 20px;
+  line-height: 1.75;
+}
+
+.url-preview {
+  width: min(100%, 310px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: var(--surface-strong);
+  padding: 14px 16px;
+  box-shadow: 0 18px 42px var(--soft-shadow);
+}
+
+.url-preview strong,
+.url-preview span {
+  display: block;
+}
+
+.url-preview strong {
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+.url-preview span {
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.preview-mark {
+  color: var(--ink) !important;
+  font-size: 34px !important;
+  font-weight: 900;
   letter-spacing: 0;
 }
 
-button:hover {
-  background: var(--accent-strong);
+.composer-footer {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 20px;
+  align-items: end;
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
 }
 
-button:disabled {
-  cursor: wait;
-  opacity: 0.7;
+.tool-strip {
+  display: flex;
+  gap: 16px;
+}
+
+.tool-button {
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  color: #303030;
+  font-size: 18px;
+  display: inline-grid;
+  place-items: center;
+}
+
+.capture-meta {
+  display: flex;
+  justify-content: flex-end;
+  gap: 14px;
+  color: var(--quiet);
+  font-size: 12px;
+  line-height: 1.4;
 }
 
 .status {
-  min-height: 24px;
-  margin: 18px 0 0;
-  color: var(--muted);
-  font: 14px/1.45 ui-sans-serif, system-ui, sans-serif;
+  min-height: 20px;
+  margin: 12px 0 0;
+  color: var(--success);
+  font-size: 13px;
+  line-height: 1.45;
+  text-align: right;
 }
 
 .status[data-state="error"] {
   color: var(--danger);
 }
 
-@media (max-width: 520px) {
-  .shell {
-    align-items: stretch;
+.save-button:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@media (hover: hover) {
+  .nav-item:hover,
+  .sort-button:hover,
+  .tool-button:hover,
+  .clear-button:hover {
+    background: rgba(0, 0, 0, 0.055);
   }
 
-  .capture-panel {
-    min-height: calc(100vh - 56px);
+  .feed-card:hover {
+    background: var(--surface-strong);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media (max-width: 1080px) {
+  .workspace {
+    grid-template-columns: 160px minmax(340px, 1fr) minmax(390px, 0.95fr);
+    padding: 18px;
+  }
+
+  .new-button {
+    width: 112px;
+  }
+}
+
+@media (max-width: 820px) {
+  body {
+    background: #ffffff;
+  }
+
+  .workspace {
+    width: 100vw;
+    min-height: 100svh;
+    display: block;
+    padding: 0;
+  }
+
+  .sidebar,
+  .note-list {
+    display: none;
+  }
+
+  .composer {
+    min-height: 100svh;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    background: #ffffff;
+  }
+
+  .capture-form {
+    min-height: 100svh;
+    grid-template-rows: auto auto minmax(260px, 1fr) auto auto auto;
+    padding: max(18px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+  }
+
+  .composer-topbar {
+    grid-template-columns: 62px 1fr 62px;
+  }
+
+  .url-field {
+    margin-top: 34px;
+  }
+
+  textarea {
+    padding-top: 24px;
+    font-size: 17px;
+    line-height: 1.75;
+  }
+
+  .url-preview {
+    width: 100%;
+    margin-bottom: 18px;
+  }
+
+  .composer-footer {
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    border-top: 0;
+    padding-top: 0;
+  }
+
+  .capture-meta {
+    display: none;
+  }
+
+  .tool-strip {
+    gap: 8px;
+  }
+
+  .tool-button {
+    width: auto;
+    min-width: 42px;
+    height: 42px;
+    border-radius: 999px;
+    background: var(--field);
+  }
+
+  .status {
+    text-align: left;
+  }
+}
+
+@media (max-width: 380px) {
+  .capture-form {
+    padding-inline: 12px;
+  }
+
+  .tool-button {
+    min-width: 38px;
   }
 }`;
 
@@ -197,6 +713,19 @@ const statusEl = document.getElementById("status");
 const submit = document.getElementById("submit");
 const urlInput = document.getElementById("url");
 const textInput = document.getElementById("text");
+const workspace = document.querySelector(".workspace");
+const feedCards = Array.from(document.querySelectorAll(".feed-card"));
+const targetLabel = document.getElementById("target-label");
+const textCount = document.getElementById("text-count");
+const preview = document.getElementById("url-preview");
+const previewTitle = document.getElementById("preview-title");
+const previewHost = document.getElementById("preview-host");
+const clearUrl = document.getElementById("clear-url");
+const urlTool = document.querySelector("[data-focus='url']");
+const newNote = document.getElementById("new-note");
+const closeNote = document.getElementById("close-note");
+const sortButton = document.querySelector(".sort-button");
+const feed = document.querySelector(".capture-feed");
 
 const params = new URLSearchParams(window.location.search);
 const sharedUrl = params.get("url");
@@ -210,10 +739,74 @@ if (sharedText) {
   textInput.value = sharedText;
 }
 
+function detectTarget() {
+  return urlInput.value.trim() || /https?:\\/\\/[^\\s<>"')\\]]+/i.test(textInput.value) ? "knowledge" : "journal";
+}
+
+function detectedUrl() {
+  const explicitUrl = urlInput.value.trim();
+  if (explicitUrl) {
+    return explicitUrl;
+  }
+  const match = textInput.value.match(/https?:\\/\\/[^\\s<>"')\\]]+/i);
+  return match ? match[0] : "";
+}
+
+function formatHost(value) {
+  try {
+    return new URL(value).hostname;
+  } catch (_error) {
+    return "URL";
+  }
+}
+
+function updateInterface() {
+  const target = detectTarget();
+  const url = detectedUrl();
+  workspace.dataset.target = target;
+  for (const card of feedCards) {
+    card.classList.toggle("is-active", card.dataset.feedRoute === target);
+  }
+  targetLabel.textContent = target === "knowledge" ? "04_knowledge/inbox" : "03_journal/inbox";
+  textCount.textContent = textInput.value.length + " / ${MAX_TEXT_LENGTH}";
+  preview.hidden = !url;
+  if (url) {
+    previewTitle.textContent = target === "knowledge" ? "URLとして保存" : "メモとして保存";
+    previewHost.textContent = formatHost(url);
+  }
+}
+
+function resetComposer() {
+  form.reset();
+  statusEl.dataset.state = "";
+  statusEl.textContent = "";
+  updateInterface();
+  textInput.focus();
+}
+
+urlInput.addEventListener("input", updateInterface);
+textInput.addEventListener("input", updateInterface);
+clearUrl.addEventListener("click", () => {
+  urlInput.value = "";
+  urlInput.focus();
+  updateInterface();
+});
+urlTool.addEventListener("click", () => {
+  urlInput.focus();
+});
+newNote.addEventListener("click", resetComposer);
+closeNote.addEventListener("click", resetComposer);
+sortButton.addEventListener("click", () => {
+  for (const card of Array.from(feed.children).reverse()) {
+    feed.appendChild(card);
+  }
+});
+updateInterface();
+
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
   statusEl.dataset.state = "";
-  statusEl.textContent = "Sending...";
+  statusEl.textContent = "保存中...";
   submit.disabled = true;
 
   try {
@@ -236,11 +829,12 @@ form.addEventListener("submit", async (event) => {
       throw new Error(result.error || "Capture failed");
     }
 
-    statusEl.textContent = "Saved: " + result.path;
+    statusEl.textContent = "保存しました: " + result.path;
     form.reset();
+    updateInterface();
   } catch (error) {
     statusEl.dataset.state = "error";
-    statusEl.textContent = error instanceof Error ? error.message : "Capture failed";
+    statusEl.textContent = error instanceof Error ? error.message : "保存に失敗しました";
   } finally {
     submit.disabled = false;
   }
