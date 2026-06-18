@@ -42,7 +42,6 @@ const PAGE_HTML = `<!doctype html>
         <form id="capture-form" class="capture-form" method="post" action="/api/capture">
           <header class="composer-topbar">
             <h1 id="capture-title">Capture</h1>
-            <button id="submit" class="save-button" type="submit">保存</button>
           </header>
 
           <label class="memo-field">
@@ -66,6 +65,11 @@ const PAGE_HTML = `<!doctype html>
           </div>
 
           <p id="status" class="status" role="status" aria-live="polite"></p>
+
+          <div class="action-bar" aria-label="入力操作">
+            <button id="clear-text" class="action-button clear-text-button" type="button" aria-label="入力を消去">×</button>
+            <button id="submit" class="action-button send-button" type="submit" aria-label="保存">↑</button>
+          </div>
         </form>
       </section>
     </main>
@@ -129,14 +133,12 @@ body {
 .capture-form {
   min-height: calc(100vh - 52px);
   display: grid;
-  grid-template-rows: auto minmax(250px, 1fr) auto auto auto;
+  grid-template-rows: auto minmax(250px, 1fr) auto auto auto auto;
   padding: 26px;
 }
 
 .composer-topbar {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 16px;
+  display: flex;
   align-items: center;
   min-height: 36px;
 }
@@ -146,19 +148,6 @@ body {
   color: var(--ink);
   font-size: 15px;
   font-weight: 700;
-}
-
-.save-button {
-  min-height: 36px;
-  justify-self: end;
-  border: 0;
-  border-radius: 11px;
-  background: var(--accent);
-  color: #ffffff;
-  cursor: pointer;
-  font-size: 14px;
-  font-weight: 700;
-  padding: 0 16px;
 }
 
 .memo-field {
@@ -261,9 +250,49 @@ textarea {
   color: var(--danger);
 }
 
-.save-button:disabled {
-  cursor: wait;
+.action-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding-top: 16px;
+}
+
+.action-button {
+  width: 48px;
+  height: 48px;
+  border: 0;
+  border-radius: 999px;
+  cursor: pointer;
+  display: inline-grid;
+  place-items: center;
+  font-size: 26px;
+  line-height: 1;
+  box-shadow: 0 12px 30px var(--soft-shadow);
+}
+
+.clear-text-button {
+  background: #eeeeec;
+  color: var(--ink);
+  font-size: 30px;
+  font-weight: 300;
+}
+
+.send-button {
+  background: var(--accent);
+  color: #ffffff;
+  font-weight: 500;
+}
+
+.action-button:disabled {
+  cursor: default;
   opacity: 0.7;
+}
+
+.clear-text-button:disabled,
+.send-button:disabled {
+  background: #eeeeec;
+  color: #9a9a9a;
 }
 
 .visually-hidden {
@@ -312,12 +341,12 @@ textarea {
 
   .capture-form {
     min-height: 100svh;
-    grid-template-rows: auto minmax(300px, 1fr) auto auto auto;
+    grid-template-rows: auto minmax(300px, 1fr) auto auto auto auto;
     padding: max(18px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
   }
 
   .composer-topbar {
-    grid-template-columns: 62px 1fr 62px;
+    min-height: 40px;
   }
 
   .memo-field {
@@ -347,6 +376,10 @@ textarea {
   .status {
     text-align: left;
   }
+
+  .action-bar {
+    padding-top: 18px;
+  }
 }
 
 @media (max-width: 380px) {
@@ -358,6 +391,7 @@ textarea {
 const PAGE_JS = `const form = document.getElementById("capture-form");
 const statusEl = document.getElementById("status");
 const submit = document.getElementById("submit");
+const clearText = document.getElementById("clear-text");
 const textInput = document.getElementById("text");
 const workspace = document.querySelector(".workspace");
 const targetLabel = document.getElementById("target-label");
@@ -369,6 +403,7 @@ const previewHost = document.getElementById("preview-host");
 const params = new URLSearchParams(window.location.search);
 const sharedUrl = params.get("url");
 const sharedText = params.get("text");
+let isSubmitting = false;
 
 if (sharedText) {
   textInput.value = sharedText;
@@ -398,9 +433,12 @@ function formatHost(value) {
 function updateInterface() {
   const target = detectTarget();
   const url = detectedUrl();
+  const hasText = Boolean(textInput.value.trim());
   workspace.dataset.target = target;
   targetLabel.textContent = target === "knowledge" ? "04_knowledge/inbox" : "03_journal/inbox";
   textCount.textContent = textInput.value.length + " / ${MAX_TEXT_LENGTH}";
+  clearText.disabled = !hasText || isSubmitting;
+  submit.disabled = !hasText || isSubmitting;
   preview.hidden = !url;
   if (url) {
     previewTitle.textContent = target === "knowledge" ? "URLとして保存" : "メモとして保存";
@@ -409,13 +447,24 @@ function updateInterface() {
 }
 
 textInput.addEventListener("input", updateInterface);
+clearText.addEventListener("click", () => {
+  textInput.value = "";
+  statusEl.dataset.state = "";
+  statusEl.textContent = "";
+  textInput.focus();
+  updateInterface();
+});
 updateInterface();
 
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
+  if (!textInput.value.trim()) {
+    return;
+  }
   statusEl.dataset.state = "";
   statusEl.textContent = "保存中...";
-  submit.disabled = true;
+  isSubmitting = true;
+  updateInterface();
 
   try {
     const response = await fetch("/api/capture", {
@@ -443,7 +492,8 @@ form.addEventListener("submit", async (event) => {
     statusEl.dataset.state = "error";
     statusEl.textContent = error instanceof Error ? error.message : "保存に失敗しました";
   } finally {
-    submit.disabled = false;
+    isSubmitting = false;
+    updateInterface();
   }
 });`;
 
