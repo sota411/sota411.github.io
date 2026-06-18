@@ -3,6 +3,8 @@ import { createRemoteJWKSet, jwtVerify } from "jose";
 const MAX_BODY_BYTES = 32768;
 const MAX_TEXT_LENGTH = 20000;
 const MAX_URL_LENGTH = 2048;
+const MAX_TITLE_HTML_BYTES = 65536;
+const TITLE_FETCH_TIMEOUT_MS = 3000;
 const CAPTURE_HEADER = "x-capture-request";
 const CAPTURE_HEADER_VALUE = "1";
 const JSON_CONTENT_TYPE_RE = /^application\/json(?:\s*;|$)/i;
@@ -33,6 +35,7 @@ const PAGE_HTML = `<!doctype html>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Capture</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="/assets/capture.css">
     <script type="module" src="/assets/capture.js"></script>
   </head>
@@ -75,6 +78,12 @@ const PAGE_HTML = `<!doctype html>
     </main>
   </body>
 </html>`;
+
+const FAVICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="18" fill="#111111"/>
+  <path d="M19 33h20.5l-8.4 8.4 4.2 4.2L51 30 35.3 14.4l-4.2 4.2 8.4 8.4H19v6Z" fill="#ffffff"/>
+  <circle cx="17" cy="47" r="4" fill="#ffffff" opacity=".55"/>
+</svg>`;
 
 const PAGE_CSS = `:root {
   color-scheme: light;
@@ -180,6 +189,7 @@ a:focus-visible {
 textarea {
   min-height: 100%;
   resize: none;
+  overflow: auto;
   padding: 22px 2px;
   font-size: 20px;
   line-height: 1.75;
@@ -322,17 +332,22 @@ textarea {
 @media (max-width: 820px) {
   body {
     background: #ffffff;
+    height: 100svh;
+    overflow: hidden;
   }
 
   .workspace {
     width: 100vw;
-    min-height: 100svh;
+    height: 100svh;
+    min-height: 0;
     display: block;
     padding: 0;
+    overflow: hidden;
   }
 
   .composer {
-    min-height: 100svh;
+    height: 100svh;
+    min-height: 0;
     border: 0;
     border-radius: 0;
     box-shadow: none;
@@ -340,9 +355,11 @@ textarea {
   }
 
   .capture-form {
-    min-height: 100svh;
-    grid-template-rows: auto minmax(300px, 1fr) auto auto auto auto;
+    height: 100svh;
+    min-height: 0;
+    grid-template-rows: auto minmax(0, 1fr) auto auto auto auto;
     padding: max(18px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+    overflow: hidden;
   }
 
   .composer-topbar {
@@ -354,6 +371,8 @@ textarea {
   }
 
   textarea {
+    height: 100%;
+    min-height: 0;
     padding-top: 24px;
     font-size: 17px;
     line-height: 1.75;
@@ -487,7 +506,8 @@ form.addEventListener("submit", async (event) => {
     }
 
     const elapsedMs = Math.round(performance.now() - requestStartedAt);
-    statusEl.textContent = (result.queued ? "保存を受け付けました: " : "保存しました: ") + result.path + " (" + elapsedMs + "ms)";
+    const savedTo = result.path || (result.target === "knowledge" ? "04_knowledge/inbox" : "03_journal/inbox");
+    statusEl.textContent = (result.queued ? "保存を受け付けました: " : "保存しました: ") + savedTo + " (" + elapsedMs + "ms)";
     form.reset();
     updateInterface();
   } catch (error) {
@@ -502,6 +522,7 @@ form.addEventListener("submit", async (event) => {
 export function createHandler(options = {}) {
   const verifyAccessJwt = options.verifyAccessJwt || verifyCloudflareAccessJwt;
   const writeCapture = options.writeCapture || writeCaptureToGitHub;
+  const fetchUrlTitle = options.fetchUrlTitle || fetchUrlTitleFromUrl;
   const now = options.now || (() => new Date());
   const createId = options.createId || createRandomId;
 
@@ -519,8 +540,11 @@ export function createHandler(options = {}) {
       if (request.method === "GET" && url.pathname === "/assets/capture.js") {
         return textResponse(PAGE_JS, "text/javascript; charset=utf-8");
       }
+      if (request.method === "GET" && url.pathname === "/favicon.svg") {
+        return textResponse(FAVICON_SVG, "image/svg+xml; charset=utf-8");
+      }
       if (request.method === "POST" && url.pathname === "/api/capture") {
-        return await handleCapture(request, env, { writeCapture, now, createId }, ctx);
+        return await handleCapture(request, env, { writeCapture, fetchUrlTitle, now, createId }, ctx);
       }
       return jsonResponse({ error: "Not found" }, 404);
     } catch (error) {
@@ -545,42 +569,82 @@ async function handleCapture(request, env, options, ctx) {
   const renderStartedAt = performance.now();
   const createdAt = options.now();
   const id = options.createId();
-  const path = buildCapturePath(capture, createdAt, id);
-  const content = renderMarkdown(capture, createdAt);
-  timings.push(["render", performance.now() - renderStartedAt]);
 
   if (ctx && typeof ctx.waitUntil === "function") {
-    const writeStartedAt = performance.now();
+    const queueStartedAt = performance.now();
     ctx.waitUntil(
-      options
-        .writeCapture({ env, path, content })
-        .then((commitSha) => {
+      prepareAndWriteCapture({ env, capture, createdAt, id, options })
+        .then(({ path, commitSha, title, durationMs }) => {
           console.log("capture write completed", {
             path,
             commitSha,
-            durationMs: Math.round(performance.now() - writeStartedAt),
+            title,
+            durationMs,
           });
         })
         .catch((error) => {
           console.error("capture write failed", {
-            path,
+            target: capture.target,
+            url: capture.url,
             error: publicError(error),
-            durationMs: Math.round(performance.now() - writeStartedAt),
+            durationMs: Math.round(performance.now() - queueStartedAt),
           });
         }),
     );
-    timings.push(["queue", performance.now() - writeStartedAt]);
+    timings.push(["queue", performance.now() - queueStartedAt]);
     return jsonResponse(
-      { ok: true, queued: true, path },
+      { ok: true, queued: true, target: capture.target },
       202,
       timingHeaders(timings, startedAt),
     );
   }
 
+  const prepared = await prepareCaptureFile({ capture, createdAt, id, fetchUrlTitle: options.fetchUrlTitle });
+  timings.push(["render", performance.now() - renderStartedAt]);
   const writeStartedAt = performance.now();
-  const commitSha = await options.writeCapture({ env, path, content });
+  const commitSha = await options.writeCapture({ env, path: prepared.path, content: prepared.content });
   timings.push(["github", performance.now() - writeStartedAt]);
-  return jsonResponse({ ok: true, path, commitSha }, 201, timingHeaders(timings, startedAt));
+  return jsonResponse({ ok: true, path: prepared.path, title: prepared.capture.title, commitSha }, 201, timingHeaders(timings, startedAt));
+}
+
+async function prepareAndWriteCapture({ env, capture, createdAt, id, options }) {
+  const startedAt = performance.now();
+  const prepared = await prepareCaptureFile({ capture, createdAt, id, fetchUrlTitle: options.fetchUrlTitle });
+  const commitSha = await options.writeCapture({ env, path: prepared.path, content: prepared.content });
+  return {
+    path: prepared.path,
+    title: prepared.capture.title,
+    commitSha,
+    durationMs: Math.round(performance.now() - startedAt),
+  };
+}
+
+async function prepareCaptureFile({ capture, createdAt, id, fetchUrlTitle }) {
+  const enrichedCapture = await enrichCaptureTitle(capture, fetchUrlTitle);
+  return {
+    capture: enrichedCapture,
+    path: buildCapturePath(enrichedCapture, createdAt, id),
+    content: renderMarkdown(enrichedCapture, createdAt),
+  };
+}
+
+async function enrichCaptureTitle(capture, fetchUrlTitle) {
+  if (!capture.url) {
+    return capture;
+  }
+  let title = "";
+  try {
+    title = await fetchUrlTitle(capture.url);
+  } catch (error) {
+    console.warn("capture title fetch failed", {
+      url: capture.url,
+      error: publicError(error),
+    });
+  }
+  return {
+    ...capture,
+    title: title || fallbackUrlTitle(capture.url),
+  };
 }
 
 function enforcePostRequest(request, env) {
@@ -678,15 +742,124 @@ function normalizeHttpUrl(value, fieldName) {
 export function buildCapturePath(capture, createdAt, id) {
   const parts = formatTokyoParts(createdAt);
   const root = capture.target === "knowledge" ? "04_knowledge/inbox" : "03_journal/inbox";
-  return `${root}/${parts.year}/${parts.month}/${parts.year}${parts.month}${parts.day}-${parts.hour}${parts.minute}${parts.second}-${id}.md`;
+  const titleSegment = capture.title ? `-${slugifyPathSegment(capture.title)}` : "";
+  return `${root}/${parts.year}/${parts.month}/${parts.year}${parts.month}${parts.day}-${parts.hour}${parts.minute}${parts.second}${titleSegment}-${id}.md`;
 }
 
 function renderMarkdown(capture, createdAt) {
   const tags = capture.target === "knowledge" ? ["capture", "url"] : ["capture", "memo"];
   const body = capture.text || capture.url;
   const urlLine = capture.url ? `url: ${yamlString(capture.url)}\n` : "";
+  const titleLine = capture.title ? `title: ${yamlString(capture.title)}\n` : "";
+  const heading = capture.title ? `# ${capture.title}\n\n` : "";
   const sourceUrl = capture.url ? `\nSource: <${capture.url}>\n` : "";
-  return `---\ncreated: ${yamlString(createdAt.toISOString())}\nsource: ${yamlString(capture.source)}\n${urlLine}status: inbox\ntags:\n${tags.map((tag) => `  - ${tag}`).join("\n")}\n---\n\n${body}\n${sourceUrl}`;
+  return `---\ncreated: ${yamlString(createdAt.toISOString())}\nsource: ${yamlString(capture.source)}\n${titleLine}${urlLine}status: inbox\ntags:\n${tags.map((tag) => `  - ${tag}`).join("\n")}\n---\n\n${heading}${body}\n${sourceUrl}`;
+}
+
+export async function fetchUrlTitleFromUrl(url) {
+  if (shouldSkipTitleFetch(url)) {
+    return "";
+  }
+  const response = await fetch(url, {
+    headers: {
+      "Accept": "text/html,application/xhtml+xml",
+      "User-Agent": "sota411-capture-worker",
+    },
+    signal: AbortSignal.timeout(TITLE_FETCH_TIMEOUT_MS),
+  });
+  if (!response.ok) {
+    return "";
+  }
+  const html = await readLimitedText(response, MAX_TITLE_HTML_BYTES);
+  return extractHtmlTitle(html);
+}
+
+async function readLimitedText(response, maxBytes) {
+  if (!response.body) {
+    return "";
+  }
+  const reader = response.body.getReader();
+  const chunks = [];
+  let totalBytes = 0;
+  while (totalBytes < maxBytes) {
+    const result = await reader.read();
+    if (result.done) {
+      break;
+    }
+    const chunk = result.value;
+    chunks.push(chunk);
+    totalBytes += chunk.byteLength;
+  }
+  await reader.cancel().catch(() => {});
+  const bytes = new Uint8Array(Math.min(totalBytes, maxBytes));
+  let offset = 0;
+  for (const chunk of chunks) {
+    const slice = chunk.subarray(0, Math.min(chunk.byteLength, bytes.length - offset));
+    bytes.set(slice, offset);
+    offset += slice.byteLength;
+    if (offset >= bytes.length) {
+      break;
+    }
+  }
+  return new TextDecoder("utf-8", { fatal: false }).decode(bytes);
+}
+
+function extractHtmlTitle(html) {
+  const titleMatch = html.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i);
+  if (!titleMatch) {
+    return "";
+  }
+  return decodeHtmlEntities(titleMatch[1].replace(/\s+/g, " ").trim()).slice(0, 160);
+}
+
+function decodeHtmlEntities(value) {
+  return value
+    .replace(/&amp;/gi, "&")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;/gi, "'");
+}
+
+function fallbackUrlTitle(url) {
+  return new URL(url).hostname;
+}
+
+function slugifyPathSegment(value) {
+  const slug = value
+    .normalize("NFKC")
+    .toLowerCase()
+    .replace(/[\\/#?%*:|"<>]/g, " ")
+    .replace(/[^\p{L}\p{N}._-]+/gu, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 80)
+    .replace(/-+$/g, "");
+  return slug || "untitled";
+}
+
+function shouldSkipTitleFetch(url) {
+  const hostname = new URL(url).hostname.toLowerCase();
+  return (
+    hostname === "localhost" ||
+    hostname.endsWith(".localhost") ||
+    hostname === "127.0.0.1" ||
+    hostname === "0.0.0.0" ||
+    hostname === "::1" ||
+    isPrivateIpv4(hostname)
+  );
+}
+
+function isPrivateIpv4(hostname) {
+  const parts = hostname.split(".");
+  if (parts.length !== 4) {
+    return false;
+  }
+  const numbers = parts.map((part) => Number(part));
+  if (numbers.some((part) => !Number.isInteger(part) || part < 0 || part > 255)) {
+    return false;
+  }
+  const [a, b] = numbers;
+  return a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 169 && b === 254);
 }
 
 function yamlString(value) {

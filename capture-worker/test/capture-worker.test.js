@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   buildCapturePath,
   createHandler,
+  fetchUrlTitleFromUrl,
   normalizeCapturePayload,
   verifyCloudflareAccessJwt,
   writeCaptureToGitHub,
@@ -218,6 +219,32 @@ describe("buildCapturePath", () => {
 
     expect(path).toBe("04_knowledge/inbox/2026/06/20260615-000102-abc123.md");
   });
+
+  it("adds a URL title slug to knowledge capture filenames", () => {
+    const path = buildCapturePath(
+      { target: "knowledge", title: "Example Article: Product Ideas" },
+      new Date("2026-06-14T15:01:02.000Z"),
+      "abc123",
+    );
+
+    expect(path).toBe("04_knowledge/inbox/2026/06/20260615-000102-example-article-product-ideas-abc123.md");
+  });
+});
+
+describe("fetchUrlTitleFromUrl", () => {
+  it("extracts and decodes an HTML title", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        new Response("<!doctype html><title>Design &amp; Notes</title><main>body</main>", {
+          headers: { "Content-Type": "text/html" },
+        }),
+      ),
+    );
+
+    await expect(fetchUrlTitleFromUrl("https://example.com/article")).resolves.toBe("Design & Notes");
+    vi.unstubAllGlobals();
+  });
 });
 
 describe("createHandler", () => {
@@ -226,6 +253,7 @@ describe("createHandler", () => {
     const handler = createHandler({
       verifyAccessJwt: vi.fn().mockResolvedValue(),
       writeCapture,
+      fetchUrlTitle: vi.fn().mockResolvedValue("Example Post"),
       now: () => new Date("2026-06-15T00:00:00.000Z"),
       createId: () => "fixedid",
     });
@@ -243,14 +271,17 @@ describe("createHandler", () => {
     expect(response.status).toBe(201);
     expect(result).toEqual({
       ok: true,
-      path: "04_knowledge/inbox/2026/06/20260615-090000-fixedid.md",
+      path: "04_knowledge/inbox/2026/06/20260615-090000-example-post-fixedid.md",
+      title: "Example Post",
       commitSha: "commit-sha",
     });
     expect(writeCapture).toHaveBeenCalledWith({
       env: BASE_ENV,
-      path: "04_knowledge/inbox/2026/06/20260615-090000-fixedid.md",
+      path: "04_knowledge/inbox/2026/06/20260615-090000-example-post-fixedid.md",
       content: expect.stringContaining("url: \"https://example.com/post\""),
     });
+    expect(writeCapture.mock.calls[0][0].content).toContain("title: \"Example Post\"");
+    expect(writeCapture.mock.calls[0][0].content).toContain("# Example Post");
   });
 
   it("queues GitHub writes with waitUntil when execution context is available", async () => {
@@ -264,6 +295,7 @@ describe("createHandler", () => {
     const handler = createHandler({
       verifyAccessJwt: vi.fn().mockResolvedValue(),
       writeCapture,
+      fetchUrlTitle: vi.fn().mockResolvedValue("Queued Post"),
       now: () => new Date("2026-06-15T00:00:00.000Z"),
       createId: () => "queuedid",
     });
@@ -283,22 +315,23 @@ describe("createHandler", () => {
     expect(result).toEqual({
       ok: true,
       queued: true,
-      path: "04_knowledge/inbox/2026/06/20260615-090000-queuedid.md",
-    });
-    expect(writeCapture).toHaveBeenCalledWith({
-      env: BASE_ENV,
-      path: "04_knowledge/inbox/2026/06/20260615-090000-queuedid.md",
-      content: expect.stringContaining("url: \"https://example.com/post\""),
+      target: "knowledge",
     });
     expect(waitUntil).toHaveBeenCalledTimes(1);
 
     resolveWrite("commit-sha");
     await waitUntil.mock.calls[0][0];
+    expect(writeCapture).toHaveBeenCalledWith({
+      env: BASE_ENV,
+      path: "04_knowledge/inbox/2026/06/20260615-090000-queued-post-queuedid.md",
+      content: expect.stringContaining("url: \"https://example.com/post\""),
+    });
     expect(logSpy).toHaveBeenCalledWith(
       "capture write completed",
       expect.objectContaining({
-        path: "04_knowledge/inbox/2026/06/20260615-090000-queuedid.md",
+        path: "04_knowledge/inbox/2026/06/20260615-090000-queued-post-queuedid.md",
         commitSha: "commit-sha",
+        title: "Queued Post",
       }),
     );
     logSpy.mockRestore();
