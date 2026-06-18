@@ -38,85 +38,9 @@ const PAGE_HTML = `<!doctype html>
   </head>
   <body>
     <main class="workspace" data-target="journal">
-      <aside class="sidebar" aria-label="保存ビュー">
-        <button id="new-note" class="new-button" type="button" aria-label="新規メモ">+</button>
-        <nav class="nav-list" aria-label="分類">
-          <a class="nav-item is-current" href="/">
-            <span class="nav-icon">=</span>
-            <span>すべて</span>
-          </a>
-          <a class="nav-item" href="/">
-            <span class="nav-icon">#</span>
-            <span>知識メモ</span>
-          </a>
-          <a class="nav-item" href="/">
-            <span class="nav-icon">•</span>
-            <span>ジャーナル</span>
-          </a>
-          <a class="nav-item" href="/">
-            <span class="nav-icon">*</span>
-            <span>お気に入り</span>
-          </a>
-          <a class="nav-item" href="/">
-            <span class="nav-icon">□</span>
-            <span>アーカイブ</span>
-          </a>
-        </nav>
-        <div class="sidebar-footer" aria-label="設定">
-          <span class="small-icon">⌂</span>
-          <span class="small-icon">⚙</span>
-        </div>
-      </aside>
-
-      <section class="note-list" aria-label="最近のメモ">
-        <div class="search-row">
-          <label class="search-box">
-            <span aria-hidden="true">⌕</span>
-            <input id="search" type="search" placeholder="メモを検索" autocomplete="off">
-          </label>
-          <button class="sort-button" type="button" aria-label="並び替え">↕</button>
-        </div>
-        <p class="date-label">今日</p>
-        <div class="capture-feed">
-          <article class="feed-card is-active" data-feed-route="knowledge">
-            <span class="feed-icon">↗</span>
-            <div>
-              <h2>デザインのインスピレーション</h2>
-              <p>https://www.awwwards.com/</p>
-            </div>
-            <time>9:41</time>
-          </article>
-          <article class="feed-card" data-feed-route="journal">
-            <span class="feed-icon">▣</span>
-            <div>
-              <h2>本を読んで感じたこと</h2>
-              <p>人は、経験を通じてしか学べない。</p>
-            </div>
-            <time>9:32</time>
-          </article>
-          <article class="feed-card" data-feed-route="knowledge">
-            <span class="feed-icon">↗</span>
-            <div>
-              <h2>プロダクト開発の考え方</h2>
-              <p>https://www.paulgraham.com/startupideas.html</p>
-            </div>
-            <time>8:15</time>
-          </article>
-          <article class="feed-card" data-feed-route="journal">
-            <span class="feed-icon">⌒</span>
-            <div>
-              <h2>朝の散歩で思いついたこと</h2>
-              <p>アイデアは移動中に生まれやすい。</p>
-            </div>
-            <time>7:48</time>
-          </article>
-        </div>
-      </section>
-
       <section class="composer" aria-labelledby="capture-title">
         <form id="capture-form" class="capture-form" method="post" action="/api/capture">
           <header class="composer-topbar">
-            <button id="close-note" class="ghost-button close-button" type="button" aria-label="閉じる">閉じる</button>
             <h1 id="capture-title">Capture</h1>
             <button id="submit" class="save-button" type="submit">保存</button>
           </header>
@@ -141,12 +65,6 @@ const PAGE_HTML = `<!doctype html>
           </div>
 
           <div class="composer-footer">
-            <div class="tool-strip" aria-label="入力補助">
-              <button class="tool-button" type="button" data-focus="url" aria-label="URLを追加">⌁</button>
-              <span class="tool-button" aria-hidden="true">▧</span>
-              <span class="tool-button" aria-hidden="true">◇</span>
-              <span class="tool-button" aria-hidden="true">☆</span>
-            </div>
             <div class="capture-meta">
               <span id="target-label">03_journal/inbox</span>
               <span id="text-count">0 / ${MAX_TEXT_LENGTH}</span>
@@ -169,7 +87,6 @@ const PAGE_CSS = `:root {
   --paper: #f7f7f5;
   --surface: rgba(255, 255, 255, 0.78);
   --surface-strong: #ffffff;
-  --sidebar: rgba(246, 246, 244, 0.84);
   --field: #f1f1ef;
   --line: rgba(24, 24, 24, 0.09);
   --line-strong: rgba(24, 24, 24, 0.14);
@@ -202,192 +119,25 @@ body {
   min-height: 100vh;
   margin: 0 auto;
   display: grid;
-  grid-template-columns: 190px minmax(380px, 1fr) minmax(420px, 0.82fr);
+  grid-template-columns: minmax(320px, 760px);
+  place-content: center;
   padding: 26px;
-  gap: 0;
 }
 
-.sidebar,
-.note-list,
 .composer {
   min-height: calc(100vh - 52px);
   border: 1px solid var(--line);
-  background: var(--surface);
+  border-radius: 28px;
+  background: rgba(255, 255, 255, 0.82);
   backdrop-filter: blur(24px);
+  box-shadow: 0 30px 90px var(--shadow);
 }
 
-.sidebar {
-  display: flex;
-  flex-direction: column;
-  border-radius: 24px 0 0 24px;
-  border-right: 0;
-  background: var(--sidebar);
-  padding: 20px 12px;
-}
-
-.new-button {
-  width: 142px;
-  min-height: 46px;
-  margin: 0 auto 28px;
-  border: 1px solid var(--line-strong);
-  border-radius: 12px;
-  background: var(--surface-strong);
-  box-shadow: 0 10px 28px var(--soft-shadow);
-  color: var(--ink);
-  cursor: pointer;
-  font-size: 22px;
-  line-height: 1;
-}
-
-.nav-list {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.nav-item {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 36px;
-  border-radius: 10px;
-  padding: 0 12px;
-  color: #646464;
-  text-decoration: none;
-  font-size: 14px;
-  font-weight: 520;
-}
-
-.nav-item.is-current {
-  background: rgba(0, 0, 0, 0.055);
-  color: var(--ink);
-}
-
-.nav-icon,
-.small-icon,
-.feed-icon {
-  width: 18px;
-  display: inline-grid;
-  place-items: center;
-  color: #555555;
-  font-family: ui-monospace, "SFMono-Regular", Menlo, monospace;
-  font-size: 14px;
-}
-
-.sidebar-footer {
-  margin-top: auto;
-  display: flex;
-  gap: 12px;
-  padding: 0 12px;
-}
-
-.note-list {
-  border-right: 0;
-  padding: 26px 22px;
-  overflow: hidden;
-}
-
-.search-row {
-  display: grid;
-  grid-template-columns: 1fr 34px;
-  gap: 10px;
-  align-items: center;
-}
-
-.search-box {
-  height: 44px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  border-radius: 13px;
-  background: var(--field);
-  padding: 0 14px;
-  color: var(--quiet);
-}
-
-.search-box input {
-  height: 100%;
-  min-height: 0;
-  padding: 0;
-  border: 0;
-  background: transparent;
-}
-
-.sort-button,
-.ghost-button,
-.tool-button,
 .clear-button {
   border: 0;
   background: transparent;
   color: var(--ink);
   cursor: pointer;
-}
-
-.sort-button {
-  height: 34px;
-  border-radius: 10px;
-  color: var(--muted);
-  font-size: 18px;
-}
-
-.date-label {
-  margin: 26px 0 12px;
-  color: var(--muted);
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.capture-feed {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.feed-card {
-  min-height: 84px;
-  display: grid;
-  grid-template-columns: 28px minmax(0, 1fr) 44px;
-  gap: 14px;
-  align-items: center;
-  border: 1px solid var(--line);
-  border-radius: 13px;
-  background: rgba(255, 255, 255, 0.58);
-  padding: 14px 16px;
-}
-
-.feed-card.is-active {
-  background: var(--surface-strong);
-  box-shadow: 0 16px 40px var(--soft-shadow);
-}
-
-.feed-card h2 {
-  margin: 0 0 5px;
-  color: var(--ink);
-  font-size: 14px;
-  font-weight: 720;
-}
-
-.feed-card p {
-  margin: 0;
-  overflow: hidden;
-  color: var(--muted);
-  font-size: 14px;
-  line-height: 1.35;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.feed-card time {
-  align-self: start;
-  color: var(--quiet);
-  font-size: 12px;
-  text-align: right;
-}
-
-.composer {
-  border-radius: 0 24px 24px 0;
-  background: rgba(255, 255, 255, 0.82);
-  box-shadow: 0 30px 90px var(--shadow);
 }
 
 .capture-form {
@@ -399,21 +149,17 @@ body {
 
 .composer-topbar {
   display: grid;
-  grid-template-columns: 80px 1fr 80px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 16px;
   align-items: center;
   min-height: 36px;
 }
 
 .composer-topbar h1 {
   margin: 0;
-  color: transparent;
-  font-size: 1px;
-}
-
-.ghost-button {
-  padding: 0;
-  justify-self: start;
-  font-size: 14px;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 700;
 }
 
 .save-button {
@@ -530,31 +276,14 @@ textarea {
 
 .composer-footer {
   display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 20px;
-  align-items: end;
+  grid-template-columns: 1fr;
   border-top: 1px solid var(--line);
   padding-top: 14px;
 }
 
-.tool-strip {
-  display: flex;
-  gap: 16px;
-}
-
-.tool-button {
-  width: 28px;
-  height: 28px;
-  border-radius: 9px;
-  color: #303030;
-  font-size: 18px;
-  display: inline-grid;
-  place-items: center;
-}
-
 .capture-meta {
   display: flex;
-  justify-content: flex-end;
+  justify-content: space-between;
   gap: 14px;
   color: var(--quiet);
   font-size: 12px;
@@ -589,15 +318,8 @@ textarea {
 }
 
 @media (hover: hover) {
-  .nav-item:hover,
-  .sort-button:hover,
-  .tool-button:hover,
   .clear-button:hover {
     background: rgba(0, 0, 0, 0.055);
-  }
-
-  .feed-card:hover {
-    background: var(--surface-strong);
   }
 }
 
@@ -611,12 +333,8 @@ textarea {
 
 @media (max-width: 1080px) {
   .workspace {
-    grid-template-columns: 160px minmax(340px, 1fr) minmax(390px, 0.95fr);
+    grid-template-columns: minmax(320px, 720px);
     padding: 18px;
-  }
-
-  .new-button {
-    width: 112px;
   }
 }
 
@@ -630,11 +348,6 @@ textarea {
     min-height: 100svh;
     display: block;
     padding: 0;
-  }
-
-  .sidebar,
-  .note-list {
-    display: none;
   }
 
   .composer {
@@ -671,26 +384,12 @@ textarea {
   }
 
   .composer-footer {
-    grid-template-columns: 1fr auto;
-    align-items: center;
     border-top: 0;
     padding-top: 0;
   }
 
   .capture-meta {
-    display: none;
-  }
-
-  .tool-strip {
-    gap: 8px;
-  }
-
-  .tool-button {
-    width: auto;
-    min-width: 42px;
-    height: 42px;
-    border-radius: 999px;
-    background: var(--field);
+    display: flex;
   }
 
   .status {
@@ -702,10 +401,6 @@ textarea {
   .capture-form {
     padding-inline: 12px;
   }
-
-  .tool-button {
-    min-width: 38px;
-  }
 }`;
 
 const PAGE_JS = `const form = document.getElementById("capture-form");
@@ -714,18 +409,12 @@ const submit = document.getElementById("submit");
 const urlInput = document.getElementById("url");
 const textInput = document.getElementById("text");
 const workspace = document.querySelector(".workspace");
-const feedCards = Array.from(document.querySelectorAll(".feed-card"));
 const targetLabel = document.getElementById("target-label");
 const textCount = document.getElementById("text-count");
 const preview = document.getElementById("url-preview");
 const previewTitle = document.getElementById("preview-title");
 const previewHost = document.getElementById("preview-host");
 const clearUrl = document.getElementById("clear-url");
-const urlTool = document.querySelector("[data-focus='url']");
-const newNote = document.getElementById("new-note");
-const closeNote = document.getElementById("close-note");
-const sortButton = document.querySelector(".sort-button");
-const feed = document.querySelector(".capture-feed");
 
 const params = new URLSearchParams(window.location.search);
 const sharedUrl = params.get("url");
@@ -764,24 +453,14 @@ function updateInterface() {
   const target = detectTarget();
   const url = detectedUrl();
   workspace.dataset.target = target;
-  for (const card of feedCards) {
-    card.classList.toggle("is-active", card.dataset.feedRoute === target);
-  }
   targetLabel.textContent = target === "knowledge" ? "04_knowledge/inbox" : "03_journal/inbox";
   textCount.textContent = textInput.value.length + " / ${MAX_TEXT_LENGTH}";
   preview.hidden = !url;
+  clearUrl.hidden = !urlInput.value.trim();
   if (url) {
     previewTitle.textContent = target === "knowledge" ? "URLとして保存" : "メモとして保存";
     previewHost.textContent = formatHost(url);
   }
-}
-
-function resetComposer() {
-  form.reset();
-  statusEl.dataset.state = "";
-  statusEl.textContent = "";
-  updateInterface();
-  textInput.focus();
 }
 
 urlInput.addEventListener("input", updateInterface);
@@ -790,16 +469,6 @@ clearUrl.addEventListener("click", () => {
   urlInput.value = "";
   urlInput.focus();
   updateInterface();
-});
-urlTool.addEventListener("click", () => {
-  urlInput.focus();
-});
-newNote.addEventListener("click", resetComposer);
-closeNote.addEventListener("click", resetComposer);
-sortButton.addEventListener("click", () => {
-  for (const card of Array.from(feed.children).reverse()) {
-    feed.appendChild(card);
-  }
 });
 updateInterface();
 
