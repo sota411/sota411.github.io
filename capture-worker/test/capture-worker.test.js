@@ -253,6 +253,57 @@ describe("createHandler", () => {
     });
   });
 
+  it("queues GitHub writes with waitUntil when execution context is available", async () => {
+    let resolveWrite;
+    const writePromise = new Promise((resolve) => {
+      resolveWrite = resolve;
+    });
+    const writeCapture = vi.fn().mockReturnValue(writePromise);
+    const waitUntil = vi.fn();
+    const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
+    const handler = createHandler({
+      verifyAccessJwt: vi.fn().mockResolvedValue(),
+      writeCapture,
+      now: () => new Date("2026-06-15T00:00:00.000Z"),
+      createId: () => "queuedid",
+    });
+
+    const response = await handler(
+      request("/api/capture", {
+        text: "memo https://example.com/post",
+        source: "web",
+      }),
+      BASE_ENV,
+      { waitUntil },
+    );
+    const result = await response.json();
+
+    expect(response.status).toBe(202);
+    expect(response.headers.get("Server-Timing")).toContain("total;dur=");
+    expect(result).toEqual({
+      ok: true,
+      queued: true,
+      path: "04_knowledge/inbox/2026/06/20260615-090000-queuedid.md",
+    });
+    expect(writeCapture).toHaveBeenCalledWith({
+      env: BASE_ENV,
+      path: "04_knowledge/inbox/2026/06/20260615-090000-queuedid.md",
+      content: expect.stringContaining("url: \"https://example.com/post\""),
+    });
+    expect(waitUntil).toHaveBeenCalledTimes(1);
+
+    resolveWrite("commit-sha");
+    await waitUntil.mock.calls[0][0];
+    expect(logSpy).toHaveBeenCalledWith(
+      "capture write completed",
+      expect.objectContaining({
+        path: "04_knowledge/inbox/2026/06/20260615-090000-queuedid.md",
+        commitSha: "commit-sha",
+      }),
+    );
+    logSpy.mockRestore();
+  });
+
   it("rejects POST requests from a different origin", async () => {
     const handler = createHandler({
       verifyAccessJwt: vi.fn().mockResolvedValue(),

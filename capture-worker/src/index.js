@@ -46,7 +46,7 @@ const PAGE_HTML = `<!doctype html>
 
           <label class="memo-field">
             <span class="visually-hidden">Memo</span>
-            <textarea id="text" name="text" rows="10" maxlength="${MAX_TEXT_LENGTH}" placeholder="いまの考えや、あとで読みたいURLをここに入力..."></textarea>
+            <textarea id="text" name="text" rows="10" maxlength="${MAX_TEXT_LENGTH}" placeholder="めもやURLをここに入力..."></textarea>
           </label>
 
           <div id="url-preview" class="url-preview" hidden>
@@ -461,6 +461,7 @@ form.addEventListener("submit", async (event) => {
   if (!textInput.value.trim()) {
     return;
   }
+  const requestStartedAt = performance.now();
   statusEl.dataset.state = "";
   statusEl.textContent = "保存中...";
   isSubmitting = true;
@@ -485,7 +486,8 @@ form.addEventListener("submit", async (event) => {
       throw new Error(result.error || "Capture failed");
     }
 
-    statusEl.textContent = "保存しました: " + result.path;
+    const elapsedMs = Math.round(performance.now() - requestStartedAt);
+    statusEl.textContent = (result.queued ? "保存を受け付けました: " : "保存しました: ") + result.path + " (" + elapsedMs + "ms)";
     form.reset();
     updateInterface();
   } catch (error) {
@@ -503,7 +505,7 @@ export function createHandler(options = {}) {
   const now = options.now || (() => new Date());
   const createId = options.createId || createRandomId;
 
-  return async function handleRequest(request, env) {
+  return async function handleRequest(request, env, ctx) {
     try {
       await verifyAccessJwt(request, env);
 
@@ -518,7 +520,7 @@ export function createHandler(options = {}) {
         return textResponse(PAGE_JS, "text/javascript; charset=utf-8");
       }
       if (request.method === "POST" && url.pathname === "/api/capture") {
-        return await handleCapture(request, env, { writeCapture, now, createId });
+        return await handleCapture(request, env, { writeCapture, now, createId }, ctx);
       }
       return jsonResponse({ error: "Not found" }, 404);
     } catch (error) {
@@ -531,16 +533,54 @@ export function createHandler(options = {}) {
   };
 }
 
-async function handleCapture(request, env, options) {
+async function handleCapture(request, env, options, ctx) {
+  const timings = [];
+  const startedAt = performance.now();
   enforcePostRequest(request, env);
+  timings.push(["guard", performance.now() - startedAt]);
+  const parseStartedAt = performance.now();
   const payload = await readJsonPayload(request);
   const capture = normalizeCapturePayload(payload);
+  timings.push(["parse", performance.now() - parseStartedAt]);
+  const renderStartedAt = performance.now();
   const createdAt = options.now();
   const id = options.createId();
   const path = buildCapturePath(capture, createdAt, id);
   const content = renderMarkdown(capture, createdAt);
+  timings.push(["render", performance.now() - renderStartedAt]);
+
+  if (ctx && typeof ctx.waitUntil === "function") {
+    const writeStartedAt = performance.now();
+    ctx.waitUntil(
+      options
+        .writeCapture({ env, path, content })
+        .then((commitSha) => {
+          console.log("capture write completed", {
+            path,
+            commitSha,
+            durationMs: Math.round(performance.now() - writeStartedAt),
+          });
+        })
+        .catch((error) => {
+          console.error("capture write failed", {
+            path,
+            error: publicError(error),
+            durationMs: Math.round(performance.now() - writeStartedAt),
+          });
+        }),
+    );
+    timings.push(["queue", performance.now() - writeStartedAt]);
+    return jsonResponse(
+      { ok: true, queued: true, path },
+      202,
+      timingHeaders(timings, startedAt),
+    );
+  }
+
+  const writeStartedAt = performance.now();
   const commitSha = await options.writeCapture({ env, path, content });
-  return jsonResponse({ ok: true, path, commitSha }, 201);
+  timings.push(["github", performance.now() - writeStartedAt]);
+  return jsonResponse({ ok: true, path, commitSha }, 201, timingHeaders(timings, startedAt));
 }
 
 function enforcePostRequest(request, env) {
@@ -787,15 +827,26 @@ function textResponse(body, contentType, status = 200) {
   });
 }
 
-function jsonResponse(body, status = 200) {
+function jsonResponse(body, status = 200, extraHeaders = {}) {
   return new Response(JSON.stringify(body), {
     status,
     headers: {
       ...SECURITY_HEADERS,
+      ...extraHeaders,
       "Content-Type": "application/json; charset=utf-8",
       "Cache-Control": "no-store",
     },
   });
+}
+
+function timingHeaders(timings, startedAt) {
+  const totalMs = performance.now() - startedAt;
+  const serverTiming = [...timings, ["total", totalMs]]
+    .map(([name, duration]) => `${name};dur=${Math.max(0, duration).toFixed(1)}`)
+    .join(", ");
+  return {
+    "Server-Timing": serverTiming,
+  };
 }
 
 function publicError(error) {
