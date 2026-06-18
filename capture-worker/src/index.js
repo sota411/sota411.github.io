@@ -46,7 +46,7 @@ const PAGE_HTML = `<!doctype html>
 
           <label class="memo-field">
             <span class="visually-hidden">Memo</span>
-            <textarea id="text" name="text" rows="10" maxlength="${MAX_TEXT_LENGTH}" placeholder="めもやURLをここに入力..."></textarea>
+            <textarea id="text" name="text" rows="10" maxlength="${MAX_TEXT_LENGTH}" placeholder="メモやURLをここに入力..."></textarea>
           </label>
 
           <div id="url-preview" class="url-preview" hidden>
