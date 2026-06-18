@@ -45,12 +45,6 @@ const PAGE_HTML = `<!doctype html>
             <button id="submit" class="save-button" type="submit">保存</button>
           </header>
 
-          <label class="url-field">
-            <span class="visually-hidden">URL</span>
-            <input id="url" name="url" type="url" inputmode="url" autocomplete="url" placeholder="メモを入力、またはURLを貼り付け">
-            <button id="clear-url" class="clear-button" type="button" aria-label="URLを削除">×</button>
-          </label>
-
           <label class="memo-field">
             <span class="visually-hidden">Memo</span>
             <textarea id="text" name="text" rows="10" maxlength="${MAX_TEXT_LENGTH}" placeholder="いまの考えや、あとで読みたいURLをここに入力..."></textarea>
@@ -71,7 +65,6 @@ const PAGE_HTML = `<!doctype html>
             </div>
           </div>
 
-          <input type="hidden" id="source" name="source" value="web">
           <p id="status" class="status" role="status" aria-live="polite"></p>
         </form>
       </section>
@@ -133,17 +126,10 @@ body {
   box-shadow: 0 30px 90px var(--shadow);
 }
 
-.clear-button {
-  border: 0;
-  background: transparent;
-  color: var(--ink);
-  cursor: pointer;
-}
-
 .capture-form {
   min-height: calc(100vh - 52px);
   display: grid;
-  grid-template-rows: auto auto minmax(210px, 1fr) auto auto auto;
+  grid-template-rows: auto minmax(250px, 1fr) auto auto auto;
   padding: 26px;
 }
 
@@ -175,17 +161,11 @@ body {
   padding: 0 16px;
 }
 
-.url-field {
-  position: relative;
-  display: block;
-  margin: 20px 0 12px;
-}
-
 .memo-field {
   display: block;
+  margin-top: 26px;
 }
 
-input,
 textarea {
   width: 100%;
   border: 0;
@@ -194,12 +174,10 @@ textarea {
   font: 16px/1.6 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Hiragino Sans", "Yu Gothic", sans-serif;
 }
 
-input::placeholder,
 textarea::placeholder {
   color: #868686;
 }
 
-input:focus,
 textarea:focus {
   outline: 0;
 }
@@ -208,26 +186,6 @@ button:focus-visible,
 a:focus-visible {
   outline: 3px solid rgba(0, 0, 0, 0.16);
   outline-offset: 2px;
-}
-
-.url-field input {
-  min-height: 42px;
-  border-radius: 13px;
-  background: var(--field);
-  padding: 0 42px 0 14px;
-  font-size: 14px;
-}
-
-.clear-button {
-  position: absolute;
-  top: 50%;
-  right: 11px;
-  width: 24px;
-  height: 24px;
-  border-radius: 999px;
-  transform: translateY(-50%);
-  color: var(--muted);
-  font-size: 16px;
 }
 
 textarea {
@@ -317,12 +275,6 @@ textarea {
   white-space: nowrap;
 }
 
-@media (hover: hover) {
-  .clear-button:hover {
-    background: rgba(0, 0, 0, 0.055);
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -360,7 +312,7 @@ textarea {
 
   .capture-form {
     min-height: 100svh;
-    grid-template-rows: auto auto minmax(260px, 1fr) auto auto auto;
+    grid-template-rows: auto minmax(300px, 1fr) auto auto auto;
     padding: max(18px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
   }
 
@@ -368,7 +320,7 @@ textarea {
     grid-template-columns: 62px 1fr 62px;
   }
 
-  .url-field {
+  .memo-field {
     margin-top: 34px;
   }
 
@@ -406,7 +358,6 @@ textarea {
 const PAGE_JS = `const form = document.getElementById("capture-form");
 const statusEl = document.getElementById("status");
 const submit = document.getElementById("submit");
-const urlInput = document.getElementById("url");
 const textInput = document.getElementById("text");
 const workspace = document.querySelector(".workspace");
 const targetLabel = document.getElementById("target-label");
@@ -414,29 +365,24 @@ const textCount = document.getElementById("text-count");
 const preview = document.getElementById("url-preview");
 const previewTitle = document.getElementById("preview-title");
 const previewHost = document.getElementById("preview-host");
-const clearUrl = document.getElementById("clear-url");
 
 const params = new URLSearchParams(window.location.search);
 const sharedUrl = params.get("url");
 const sharedText = params.get("text");
 
-if (sharedUrl) {
-  urlInput.value = sharedUrl;
-}
-
 if (sharedText) {
   textInput.value = sharedText;
 }
 
+if (sharedUrl) {
+  textInput.value = textInput.value ? textInput.value + "\\n" + sharedUrl : sharedUrl;
+}
+
 function detectTarget() {
-  return urlInput.value.trim() || /https?:\\/\\/[^\\s<>"')\\]]+/i.test(textInput.value) ? "knowledge" : "journal";
+  return /https?:\\/\\/[^\\s<>"')\\]]+/i.test(textInput.value) ? "knowledge" : "journal";
 }
 
 function detectedUrl() {
-  const explicitUrl = urlInput.value.trim();
-  if (explicitUrl) {
-    return explicitUrl;
-  }
   const match = textInput.value.match(/https?:\\/\\/[^\\s<>"')\\]]+/i);
   return match ? match[0] : "";
 }
@@ -456,20 +402,13 @@ function updateInterface() {
   targetLabel.textContent = target === "knowledge" ? "04_knowledge/inbox" : "03_journal/inbox";
   textCount.textContent = textInput.value.length + " / ${MAX_TEXT_LENGTH}";
   preview.hidden = !url;
-  clearUrl.hidden = !urlInput.value.trim();
   if (url) {
     previewTitle.textContent = target === "knowledge" ? "URLとして保存" : "メモとして保存";
     previewHost.textContent = formatHost(url);
   }
 }
 
-urlInput.addEventListener("input", updateInterface);
 textInput.addEventListener("input", updateInterface);
-clearUrl.addEventListener("click", () => {
-  urlInput.value = "";
-  urlInput.focus();
-  updateInterface();
-});
 updateInterface();
 
 form.addEventListener("submit", async (event) => {
@@ -488,7 +427,6 @@ form.addEventListener("submit", async (event) => {
       },
       body: JSON.stringify({
         text: textInput.value,
-        url: urlInput.value,
         source: "web",
       }),
     });
