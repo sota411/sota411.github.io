@@ -1,21 +1,51 @@
 # capture-worker
 
-`capture.sota411.me` で動かすCloudflare Workerです。Cloudflare Accessで本人だけを通し、受け取ったメモをprivate Vault repositoryへ1投稿1Markdownファイルで保存します。
+`capture.sota411.me` で動かす Cloudflare Worker です。Cloudflare Access で本人だけを通し、受け取った URL やメモを private Vault repository へ 1 capture 1 Markdown ファイルで同期保存します。
 
-## 保存先
+## 保存先とファイル名
 
-- URLを含む投稿: `04_knowledge/inbox/YYYY/MM/YYYYMMDD-HHmmss-<id>.md`
-- URLを含まない投稿: `03_journal/inbox/YYYY/MM/YYYYMMDD-HHmmss-<id>.md`
+- `target: "knowledge"`: `04_knowledge/inbox/YYYY/MM/YYYY-MM-DD_<種別>_<短い説明>_<短いID>.md`
+- `target: "journal"`: `03_journal/inbox/YYYY/MM/YYYY-MM-DD_<種別>_<短い説明>_<短いID>.md`
+
+`種別` は、X/Twitter URL が `投稿`、その他の URL が `記事`、URL なしが `メモ` です。`短い説明` は 32 文字以内、ファイル名全体は 64 文字以内です。
+
+## PWA 共有導線
+
+- `GET /manifest.webmanifest` は PWA manifest を返します。
+- manifest の `share_target` は `POST /share`、`application/x-www-form-urlencoded` です。
+- `GET /service-worker.js` は、共有本文を network 送信前に IndexedDB へ一時保存し、`share_id` だけを持つ `/share?share_id=...` へ遷移します。
+- `/share` 経由の保存だけを `source: android` として扱います。通常の `GET /` からの保存は `source: web` です。
+- `source: android` は署名済み HttpOnly Cookie と request nonce の一致で判定します。client の POST body に `source` が含まれていても保存結果には使いません。
+
+## API
+
+`POST /api/capture`
+
+```json
+{
+  "text": "共有本文またはメモ",
+  "url": "https://example.com/article",
+  "title": "共有元タイトル",
+  "target": "knowledge",
+  "routeNonce": "POST /share で発行された nonce"
+}
+```
+
+- `target` は必須で、`journal` または `knowledge` だけを受け付けます。
+- 成功時は GitHub Contents API の書き込み完了後に HTTP 201 を返し、body に `commitSha` を含めます。
+- 成功レスポンスに `queued` は含めません。
+- 既存 path 衝突は HTTP 409 として返します。
 
 ## 必須環境変数
 
-`wrangler.toml` には公開してよい既定値だけを置いています。以下はCloudflare dashboardまたは `wrangler secret put` で設定します。`GITHUB_TOKEN` は必ずsecretとして設定してください。
+`wrangler.toml` には公開してよい既定値だけを置いています。以下は Cloudflare dashboard または `wrangler secret put` で設定します。
 
-- `GITHUB_TOKEN`: private Vault repositoryのcontents write権限を持つfine-grained token
-- `GITHUB_REPO`: 保存先private repository名
+- `GITHUB_TOKEN`: private Vault repository の Contents write 権限を持つ fine-grained token
+- `GITHUB_REPO`: 保存先 private repository 名
 - `TEAM_DOMAIN`: `https://<team-name>.cloudflareaccess.com`
-- `POLICY_AUD`: Cloudflare Access applicationのAUD tag
+- `POLICY_AUD`: Cloudflare Access application の AUD tag
 - `ALLOWED_EMAIL`: 送信を許可する本人メールアドレス
+- `ROUTE_CONTEXT_SECRET`: `/share` route context Cookie の HMAC 署名用 secret
 
 `wrangler.toml` で設定済みの値:
 
@@ -30,28 +60,35 @@
 ```bash
 npm install
 npm run capture:test
+node --check capture-worker/src/index.js
 npx wrangler@4.100.0 deploy --dry-run --config capture-worker/wrangler.toml
 npm run capture:dev
 npm run capture:deploy
 ```
 
-## Cloudflare側の設定
+## Cloudflare 側の設定
 
-1. `capture.sota411.me` をWorkerのCustom Domainにします。
-2. Cloudflare Access applicationを作成し、policyで `ALLOWED_EMAIL` の完全一致だけを許可します。
-3. Access applicationのAUD tagを `POLICY_AUD` に設定します。
-4. GitHub tokenはCloudflare secretとして設定し、ブラウザへ渡しません。
+1. `capture.sota411.me` を Worker の Custom Domain にします。
+2. Cloudflare Access application を作成し、policy で `ALLOWED_EMAIL` の完全一致だけを許可します。
+3. Access application の AUD tag を `POLICY_AUD` に設定します。
+4. `GITHUB_TOKEN`, `GITHUB_REPO`, `TEAM_DOMAIN`, `POLICY_AUD`, `ALLOWED_EMAIL`, `ROUTE_CONTEXT_SECRET` を Worker secret として設定します。
+5. GitHub token は Cloudflare secret として設定し、ブラウザへ渡しません。
 
-## API
+## 本番確認
 
-`POST /api/capture`
+今回のコミットはローカル実装と dry-run までです。本番 deploy と Android 実機確認は実施していないため、Web Share Target は次の確認が完了するまで正式運用の導線として扱いません。
 
-```json
-{
-  "text": "本文",
-  "url": "https://example.com/article",
-  "source": "web"
-}
+- Android Chrome で PWA としてインストールできる。
+- standalone 起動できる。
+- 共有メニューに `Vault Capture` が表示される。
+- Access 未ログイン状態から共有しても、認証後に `title`, `text`, `url` が入力欄へ復元される。
+- 保存成功後に GitHub commit SHA が返り、Vault 側の `career-vault-sync` が dirty worktree で fail fast する。
+
+確認が完了したら、この節に検証日、端末、ブラウザ、Access 認証状態、共有元アプリ、保存先パス、commit SHA を追記します。
+
+PC 側同期の確認コマンド:
+
+```bash
+systemctl --user status career-vault-sync.timer
+journalctl --user -u career-vault-sync.service
 ```
-
-`url` は省略できます。`text` に `http://` または `https://` のURLが含まれる場合は、自動でURL投稿として扱います。

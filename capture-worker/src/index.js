@@ -3,12 +3,23 @@ import { createRemoteJWKSet, jwtVerify } from "jose";
 const MAX_BODY_BYTES = 32768;
 const MAX_TEXT_LENGTH = 20000;
 const MAX_URL_LENGTH = 2048;
+const MAX_TITLE_LENGTH = 500;
+const MAX_SHARE_TEXT_LENGTH = 1500;
 const MAX_TITLE_HTML_BYTES = 65536;
 const TITLE_FETCH_TIMEOUT_MS = 3000;
+const MAX_TITLE_REDIRECTS = 3;
+const ROUTE_CONTEXT_TTL_MS = 10 * 60 * 1000;
+const ROUTE_CONTEXT_COOKIE = "capture_route_context";
 const CAPTURE_HEADER = "x-capture-request";
 const CAPTURE_HEADER_VALUE = "1";
 const JSON_CONTENT_TYPE_RE = /^application\/json(?:\s*;|$)/i;
+const FORM_CONTENT_TYPE_RE = /^application\/x-www-form-urlencoded(?:\s*;|$)/i;
 const URL_RE = /https?:\/\/[^\s<>"')\]]+/i;
+const BAD_FILENAME_CHARS_RE = /[\\/?%*:|"<>]/g;
+const ICON_192_BASE64 =
+  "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";
+const ICON_512_BASE64 =
+  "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";
 
 const SECURITY_HEADERS = {
   "Content-Security-Policy": [
@@ -29,56 +40,6 @@ const SECURITY_HEADERS = {
   "X-Content-Type-Options": "nosniff",
 };
 
-const PAGE_HTML = `<!doctype html>
-<html lang="ja">
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Capture</title>
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="/assets/capture.css">
-    <script type="module" src="/assets/capture.js"></script>
-  </head>
-  <body>
-    <main class="workspace" data-target="journal">
-      <section class="composer" aria-labelledby="capture-title">
-        <form id="capture-form" class="capture-form" method="post" action="/api/capture">
-          <header class="composer-topbar">
-            <h1 id="capture-title">Capture</h1>
-          </header>
-
-          <label class="memo-field">
-            <span class="visually-hidden">Memo</span>
-            <textarea id="text" name="text" rows="10" maxlength="${MAX_TEXT_LENGTH}" placeholder="メモやURLをここに入力..."></textarea>
-          </label>
-
-          <div id="url-preview" class="url-preview" hidden>
-            <div>
-              <strong id="preview-title">URLメモ</strong>
-              <span id="preview-host">capture</span>
-            </div>
-            <span class="preview-mark" aria-hidden="true">W.</span>
-          </div>
-
-          <div class="composer-footer">
-            <div class="capture-meta">
-              <span id="target-label">03_journal/inbox</span>
-              <span id="text-count">0 / ${MAX_TEXT_LENGTH}</span>
-            </div>
-          </div>
-
-          <p id="status" class="status" role="status" aria-live="polite"></p>
-
-          <div class="action-bar" aria-label="入力操作">
-            <button id="clear-text" class="action-button clear-text-button" type="button" aria-label="入力を消去">×</button>
-            <button id="submit" class="action-button send-button" type="submit" aria-label="保存">↑</button>
-          </div>
-        </form>
-      </section>
-    </main>
-  </body>
-</html>`;
-
 const FAVICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
   <rect width="64" height="64" rx="18" fill="#111111"/>
   <path d="M19 33h20.5l-8.4 8.4 4.2 4.2L51 30 35.3 14.4l-4.2 4.2 8.4 8.4H19v6Z" fill="#ffffff"/>
@@ -91,7 +52,6 @@ const PAGE_CSS = `:root {
   --muted: #767676;
   --quiet: #a7a7a7;
   --paper: #f7f7f5;
-  --surface: rgba(255, 255, 255, 0.78);
   --surface-strong: #ffffff;
   --field: #f1f1ef;
   --line: rgba(24, 24, 24, 0.09);
@@ -99,6 +59,7 @@ const PAGE_CSS = `:root {
   --accent: #111111;
   --danger: #b4233a;
   --success: #3f7a54;
+  --warning: #8a651f;
   --shadow: rgba(20, 20, 20, 0.10);
   --soft-shadow: rgba(20, 20, 20, 0.06);
 }
@@ -142,7 +103,8 @@ body {
 .capture-form {
   min-height: calc(100vh - 52px);
   display: grid;
-  grid-template-rows: auto minmax(250px, 1fr) auto auto auto auto;
+  grid-template-rows: auto auto auto minmax(220px, 1fr) auto auto auto auto;
+  gap: 16px;
   padding: 26px;
 }
 
@@ -159,25 +121,51 @@ body {
   font-weight: 700;
 }
 
-.memo-field {
-  display: block;
-  margin-top: 26px;
+.field-row {
+  display: grid;
+  gap: 8px;
 }
 
+.field-row span,
+.target-label {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+input,
 textarea {
   width: 100%;
   border: 0;
-  background: transparent;
+  border-radius: 14px;
+  background: var(--field);
   color: var(--ink);
   font: 16px/1.6 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Hiragino Sans", "Yu Gothic", sans-serif;
 }
 
+input {
+  height: 44px;
+  padding: 0 14px;
+}
+
+textarea {
+  min-height: 100%;
+  resize: none;
+  overflow: auto;
+  padding: 18px 14px;
+  font-size: 18px;
+  line-height: 1.75;
+}
+
+input::placeholder,
 textarea::placeholder {
   color: #868686;
 }
 
+input:focus,
 textarea:focus {
   outline: 0;
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.18);
 }
 
 button:focus-visible,
@@ -186,13 +174,46 @@ a:focus-visible {
   outline-offset: 2px;
 }
 
-textarea {
-  min-height: 100%;
-  resize: none;
-  overflow: auto;
-  padding: 22px 2px;
-  font-size: 20px;
-  line-height: 1.75;
+.target-control {
+  display: grid;
+  gap: 8px;
+}
+
+.segments {
+  width: fit-content;
+  display: inline-grid;
+  grid-template-columns: repeat(3, minmax(82px, 1fr));
+  gap: 4px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #eeeeec;
+  padding: 4px;
+}
+
+.segments label {
+  display: block;
+}
+
+.segments input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.segments span {
+  min-height: 34px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.segments input:checked + span {
+  background: var(--surface-strong);
+  color: var(--ink);
+  box-shadow: 0 8px 18px var(--soft-shadow);
 }
 
 .url-preview {
@@ -249,7 +270,7 @@ textarea {
 
 .status {
   min-height: 20px;
-  margin: 12px 0 0;
+  margin: 0;
   color: var(--success);
   font-size: 13px;
   line-height: 1.45;
@@ -260,12 +281,15 @@ textarea {
   color: var(--danger);
 }
 
+.status[data-state="warning"] {
+  color: var(--warning);
+}
+
 .action-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 18px;
-  padding-top: 16px;
 }
 
 .action-button {
@@ -322,13 +346,6 @@ textarea {
   }
 }
 
-@media (max-width: 1080px) {
-  .workspace {
-    grid-template-columns: minmax(320px, 720px);
-    padding: 18px;
-  }
-}
-
 @media (max-width: 820px) {
   body {
     background: #ffffff;
@@ -357,30 +374,23 @@ textarea {
   .capture-form {
     height: 100svh;
     min-height: 0;
-    grid-template-rows: auto minmax(0, 1fr) auto auto auto auto;
+    grid-template-rows: auto auto auto minmax(0, 1fr) auto auto auto auto;
     padding: max(18px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
     overflow: hidden;
-  }
-
-  .composer-topbar {
-    min-height: 40px;
-  }
-
-  .memo-field {
-    margin-top: 34px;
   }
 
   textarea {
     height: 100%;
     min-height: 0;
-    padding-top: 24px;
     font-size: 17px;
-    line-height: 1.75;
+  }
+
+  .segments {
+    width: 100%;
   }
 
   .url-preview {
     width: 100%;
-    margin-bottom: 18px;
   }
 
   .composer-footer {
@@ -388,22 +398,8 @@ textarea {
     padding-top: 0;
   }
 
-  .capture-meta {
-    display: flex;
-  }
-
   .status {
     text-align: left;
-  }
-
-  .action-bar {
-    padding-top: 18px;
-  }
-}
-
-@media (max-width: 380px) {
-  .capture-form {
-    padding-inline: 12px;
   }
 }`;
 
@@ -411,34 +407,97 @@ const PAGE_JS = `const form = document.getElementById("capture-form");
 const statusEl = document.getElementById("status");
 const submit = document.getElementById("submit");
 const clearText = document.getElementById("clear-text");
+const titleInput = document.getElementById("title");
+const urlInput = document.getElementById("url");
 const textInput = document.getElementById("text");
+const routeNonceInput = document.getElementById("route-nonce");
+const targetInputs = Array.from(document.querySelectorAll('input[name="target_mode"]'));
 const workspace = document.querySelector(".workspace");
 const targetLabel = document.getElementById("target-label");
 const textCount = document.getElementById("text-count");
 const preview = document.getElementById("url-preview");
 const previewTitle = document.getElementById("preview-title");
 const previewHost = document.getElementById("preview-host");
-
 const params = new URLSearchParams(window.location.search);
-const sharedUrl = params.get("url");
-const sharedText = params.get("text");
 let isSubmitting = false;
+let restoredShareId = "";
 
-if (sharedText) {
-  textInput.value = sharedText;
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("/service-worker.js").catch(() => {});
 }
 
-if (sharedUrl) {
-  textInput.value = textInput.value ? textInput.value + "\\n" + sharedUrl : sharedUrl;
+function openShareDb() {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open("career-vault-capture", 1);
+    request.onupgradeneeded = () => request.result.createObjectStore("shares", { keyPath: "share_id" });
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
 }
 
-function detectTarget() {
-  return /https?:\\/\\/[^\\s<>"')\\]]+/i.test(textInput.value) ? "knowledge" : "journal";
+async function readShare(shareId) {
+  const db = await openShareDb();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction("shares", "readonly");
+    const request = tx.objectStore("shares").get(shareId);
+    request.onsuccess = () => resolve(request.result || null);
+    request.onerror = () => reject(request.error);
+  });
+}
+
+async function deleteShare(shareId) {
+  const db = await openShareDb();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction("shares", "readwrite");
+    tx.objectStore("shares").delete(shareId);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+    tx.onabort = () => reject(tx.error);
+  });
+}
+
+async function restoreShare() {
+  const shareId = params.get("share_id");
+  if (!shareId) {
+    return;
+  }
+  restoredShareId = shareId;
+  try {
+    const stored = await readShare(shareId);
+    if (!stored || Number(stored.expires_at) < Date.now()) {
+      statusEl.dataset.state = "error";
+      statusEl.textContent = "共有内容を復元できませんでした";
+      return;
+    }
+    titleInput.value = stored.title || "";
+    textInput.value = stored.text || "";
+    urlInput.value = stored.url || "";
+    updateInterface();
+  } catch (_error) {
+    statusEl.dataset.state = "error";
+    statusEl.textContent = "共有内容を復元できませんでした";
+  }
 }
 
 function detectedUrl() {
+  if (urlInput.value.trim()) {
+    return urlInput.value.trim();
+  }
   const match = textInput.value.match(/https?:\\/\\/[^\\s<>"')\\]]+/i);
   return match ? match[0] : "";
+}
+
+function selectedMode() {
+  const selected = targetInputs.find((input) => input.checked);
+  return selected ? selected.value : "auto";
+}
+
+function resolvedTarget() {
+  const mode = selectedMode();
+  if (mode === "journal" || mode === "knowledge") {
+    return mode;
+  }
+  return detectedUrl() ? "knowledge" : "journal";
 }
 
 function formatHost(value) {
@@ -450,14 +509,15 @@ function formatHost(value) {
 }
 
 function updateInterface() {
-  const target = detectTarget();
+  const target = resolvedTarget();
   const url = detectedUrl();
-  const hasText = Boolean(textInput.value.trim());
+  const hasInput = Boolean(textInput.value.trim() || url || titleInput.value.trim());
+  const hasCaptureContent = Boolean(textInput.value.trim() || url);
   workspace.dataset.target = target;
   targetLabel.textContent = target === "knowledge" ? "04_knowledge/inbox" : "03_journal/inbox";
   textCount.textContent = textInput.value.length + " / ${MAX_TEXT_LENGTH}";
-  clearText.disabled = !hasText || isSubmitting;
-  submit.disabled = !hasText || isSubmitting;
+  clearText.disabled = !hasInput || isSubmitting;
+  submit.disabled = !hasCaptureContent || isSubmitting;
   preview.hidden = !url;
   if (url) {
     previewTitle.textContent = target === "knowledge" ? "URLとして保存" : "メモとして保存";
@@ -465,21 +525,25 @@ function updateInterface() {
   }
 }
 
+for (const input of targetInputs) {
+  input.addEventListener("change", updateInterface);
+}
+titleInput.addEventListener("input", updateInterface);
+urlInput.addEventListener("input", updateInterface);
 textInput.addEventListener("input", updateInterface);
 clearText.addEventListener("click", () => {
+  titleInput.value = "";
+  urlInput.value = "";
   textInput.value = "";
   statusEl.dataset.state = "";
   statusEl.textContent = "";
   textInput.focus();
   updateInterface();
 });
-updateInterface();
 
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
-  if (!textInput.value.trim()) {
-    return;
-  }
+  const target = resolvedTarget();
   const requestStartedAt = performance.now();
   statusEl.dataset.state = "";
   statusEl.textContent = "保存中...";
@@ -496,7 +560,10 @@ form.addEventListener("submit", async (event) => {
       },
       body: JSON.stringify({
         text: textInput.value,
-        source: "web",
+        url: urlInput.value,
+        title: titleInput.value,
+        target,
+        routeNonce: routeNonceInput.value,
       }),
     });
 
@@ -506,9 +573,21 @@ form.addEventListener("submit", async (event) => {
     }
 
     const elapsedMs = Math.round(performance.now() - requestStartedAt);
-    const savedTo = result.path || (result.target === "knowledge" ? "04_knowledge/inbox" : "03_journal/inbox");
-    statusEl.textContent = (result.queued ? "保存を受け付けました: " : "保存しました: ") + savedTo + " (" + elapsedMs + "ms)";
+    let cleanupWarning = "";
+    if (restoredShareId) {
+      try {
+        await deleteShare(restoredShareId);
+        restoredShareId = "";
+      } catch (cleanupError) {
+        cleanupWarning = " / 共有一時データの削除に失敗しました";
+      }
+    }
+    if (cleanupWarning) {
+      statusEl.dataset.state = "warning";
+    }
+    statusEl.textContent = "保存しました: " + result.path + " (" + elapsedMs + "ms)" + cleanupWarning;
     form.reset();
+    routeNonceInput.value = "";
     updateInterface();
   } catch (error) {
     statusEl.dataset.state = "error";
@@ -517,7 +596,72 @@ form.addEventListener("submit", async (event) => {
     isSubmitting = false;
     updateInterface();
   }
-});`;
+});
+
+updateInterface();
+restoreShare();`;
+
+const SERVICE_WORKER_JS = `const DB_NAME = "career-vault-capture";
+const STORE_NAME = "shares";
+const SHARE_TTL_MS = 10 * 60 * 1000;
+const SHARE_MAX_TEXT_LENGTH = 1500;
+
+self.addEventListener("install", (event) => {
+  event.waitUntil(self.skipWaiting());
+});
+
+self.addEventListener("activate", (event) => {
+  event.waitUntil(self.clients.claim());
+});
+
+self.addEventListener("fetch", (event) => {
+  const url = new URL(event.request.url);
+  if (event.request.method === "POST" && url.pathname === "/share") {
+    event.respondWith(handleShare(event.request));
+  }
+});
+
+function openDb() {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open(DB_NAME, 1);
+    request.onupgradeneeded = () => request.result.createObjectStore(STORE_NAME, { keyPath: "share_id" });
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+}
+
+async function saveShare(record) {
+  const db = await openDb();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE_NAME, "readwrite");
+    tx.objectStore(STORE_NAME).put(record);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+async function handleShare(request) {
+  try {
+    const form = await request.formData();
+    const now = Date.now();
+    const shareId = crypto.randomUUID();
+    const record = {
+      share_id: shareId,
+      title: String(form.get("title") || ""),
+      text: String(form.get("text") || ""),
+      url: String(form.get("url") || ""),
+      created_at: now,
+      expires_at: now + SHARE_TTL_MS,
+    };
+    if (record.title.length + record.text.length + record.url.length > SHARE_MAX_TEXT_LENGTH) {
+      return Response.redirect(new URL("/?share_error=too_large", request.url), 303);
+    }
+    await saveShare(record);
+    return Response.redirect(new URL("/share?share_id=" + encodeURIComponent(shareId), request.url), 303);
+  } catch (_error) {
+    return Response.redirect(new URL("/?share_error=storage", request.url), 303);
+  }
+}`;
 
 export function createHandler(options = {}) {
   const verifyAccessJwt = options.verifyAccessJwt || verifyCloudflareAccessJwt;
@@ -525,6 +669,7 @@ export function createHandler(options = {}) {
   const fetchUrlTitle = options.fetchUrlTitle || fetchUrlTitleFromUrl;
   const now = options.now || (() => new Date());
   const createId = options.createId || createRandomId;
+  const createNonce = options.createNonce || createNonceValue;
 
   return async function handleRequest(request, env, ctx) {
     try {
@@ -532,7 +677,28 @@ export function createHandler(options = {}) {
 
       const url = new URL(request.url);
       if (request.method === "GET" && url.pathname === "/") {
-        return htmlResponse(PAGE_HTML);
+        const shareError = shareErrorMessage(url.searchParams.get("share_error"));
+        return htmlResponse(renderPage({
+          title: url.searchParams.get("title") || "",
+          url: url.searchParams.get("url") || "",
+          error: shareError,
+        }));
+      }
+      if (request.method === "GET" && url.pathname === "/share") {
+        const nonce = createNonce();
+        const cookie = await createRouteContextCookie(env, now(), nonce);
+        return htmlResponse(renderPage({ routeNonce: nonce }), 200, { "Set-Cookie": cookie });
+      }
+      if (request.method === "POST" && url.pathname === "/share") {
+        return await handleSharePost(request, env, { now, createNonce });
+      }
+      if (request.method === "GET" && url.pathname === "/manifest.webmanifest") {
+        return manifestResponse();
+      }
+      if (request.method === "GET" && url.pathname === "/service-worker.js") {
+        return textResponse(SERVICE_WORKER_JS, "text/javascript; charset=utf-8", 200, {
+          "Cache-Control": "no-store",
+        });
       }
       if (request.method === "GET" && url.pathname === "/assets/capture.css") {
         return textResponse(PAGE_CSS, "text/css; charset=utf-8");
@@ -542,6 +708,12 @@ export function createHandler(options = {}) {
       }
       if (request.method === "GET" && url.pathname === "/favicon.svg") {
         return textResponse(FAVICON_SVG, "image/svg+xml; charset=utf-8");
+      }
+      if (request.method === "GET" && url.pathname === "/icons/icon-192.png") {
+        return binaryResponse(base64ToBytes(ICON_192_BASE64), "image/png");
+      }
+      if (request.method === "GET" && url.pathname === "/icons/icon-512.png") {
+        return binaryResponse(base64ToBytes(ICON_512_BASE64), "image/png");
       }
       if (request.method === "POST" && url.pathname === "/api/capture") {
         return await handleCapture(request, env, { writeCapture, fetchUrlTitle, now, createId }, ctx);
@@ -557,70 +729,83 @@ export function createHandler(options = {}) {
   };
 }
 
-async function handleCapture(request, env, options, ctx) {
+async function handleSharePost(request, env, options) {
+  validateOriginIfPresent(request, env);
+  const contentType = request.headers.get("content-type") || "";
+  if (!FORM_CONTENT_TYPE_RE.test(contentType)) {
+    return htmlResponse(renderPage({ error: "共有形式が正しくありません" }), 415);
+  }
+  const bodyText = await readLimitedRequestText(request, MAX_BODY_BYTES);
+  const form = new URLSearchParams(bodyText);
+  const share = {
+    title: form.get("title") || "",
+    text: form.get("text") || "",
+    url: form.get("url") || "",
+  };
+  if (share.title.length + share.text.length + share.url.length > MAX_SHARE_TEXT_LENGTH) {
+    return htmlResponse(renderPage({ error: "共有内容が長すぎます" }), 400);
+  }
+  const nonce = options.createNonce();
+  const cookie = await createRouteContextCookie(env, options.now(), nonce);
+  return htmlResponse(
+    renderPage({
+      title: share.title,
+      text: share.text,
+      url: share.url,
+      routeNonce: nonce,
+    }),
+    200,
+    { "Set-Cookie": cookie },
+  );
+}
+
+async function handleCapture(request, env, options) {
   const timings = [];
   const startedAt = performance.now();
   enforcePostRequest(request, env);
   timings.push(["guard", performance.now() - startedAt]);
+
   const parseStartedAt = performance.now();
   const payload = await readJsonPayload(request);
   const capture = normalizeCapturePayload(payload);
+  const sourceContext = await resolveCaptureSource(request, env, capture.routeNonce, options.now);
   timings.push(["parse", performance.now() - parseStartedAt]);
+
   const renderStartedAt = performance.now();
   const createdAt = options.now();
   const id = options.createId();
-
-  if (ctx && typeof ctx.waitUntil === "function") {
-    const queueStartedAt = performance.now();
-    ctx.waitUntil(
-      prepareAndWriteCapture({ env, capture, createdAt, id, options })
-        .then(({ path, commitSha, title, durationMs }) => {
-          console.log("capture write completed", {
-            path,
-            commitSha,
-            title,
-            durationMs,
-          });
-        })
-        .catch((error) => {
-          console.error("capture write failed", {
-            target: capture.target,
-            url: capture.url,
-            error: publicError(error),
-            durationMs: Math.round(performance.now() - queueStartedAt),
-          });
-        }),
-    );
-    timings.push(["queue", performance.now() - queueStartedAt]);
-    return jsonResponse(
-      { ok: true, queued: true, target: capture.target },
-      202,
-      timingHeaders(timings, startedAt),
-    );
-  }
-
-  const prepared = await prepareCaptureFile({ capture, createdAt, id, fetchUrlTitle: options.fetchUrlTitle });
+  const prepared = await prepareCaptureFile({
+    capture: { ...capture, source: sourceContext.source },
+    createdAt,
+    id,
+    fetchUrlTitle: options.fetchUrlTitle,
+  });
   timings.push(["render", performance.now() - renderStartedAt]);
+
   const writeStartedAt = performance.now();
   const commitSha = await options.writeCapture({ env, path: prepared.path, content: prepared.content });
   timings.push(["github", performance.now() - writeStartedAt]);
-  return jsonResponse({ ok: true, path: prepared.path, title: prepared.capture.title, commitSha }, 201, timingHeaders(timings, startedAt));
-}
 
-async function prepareAndWriteCapture({ env, capture, createdAt, id, options }) {
-  const startedAt = performance.now();
-  const prepared = await prepareCaptureFile({ capture, createdAt, id, fetchUrlTitle: options.fetchUrlTitle });
-  const commitSha = await options.writeCapture({ env, path: prepared.path, content: prepared.content });
-  return {
-    path: prepared.path,
-    title: prepared.capture.title,
-    commitSha,
-    durationMs: Math.round(performance.now() - startedAt),
-  };
+  const headers = timingHeaders(timings, startedAt);
+  if (sourceContext.clearCookie) {
+    headers["Set-Cookie"] = clearRouteContextCookie();
+  }
+  return jsonResponse(
+    {
+      ok: true,
+      path: prepared.path,
+      title: prepared.capture.title,
+      target: prepared.capture.target,
+      source: prepared.capture.source,
+      commitSha,
+    },
+    201,
+    headers,
+  );
 }
 
 async function prepareCaptureFile({ capture, createdAt, id, fetchUrlTitle }) {
-  const enrichedCapture = await enrichCaptureTitle(capture, fetchUrlTitle);
+  const enrichedCapture = await enrichCaptureMetadata(capture, fetchUrlTitle);
   return {
     capture: enrichedCapture,
     path: buildCapturePath(enrichedCapture, createdAt, id),
@@ -628,23 +813,54 @@ async function prepareCaptureFile({ capture, createdAt, id, fetchUrlTitle }) {
   };
 }
 
-async function enrichCaptureTitle(capture, fetchUrlTitle) {
-  if (!capture.url) {
-    return capture;
+async function enrichCaptureMetadata(capture, fetchUrlTitle) {
+  const sourceHost = capture.url ? new URL(capture.url).hostname : "";
+  let fetchedTitle = "";
+  if (capture.url) {
+    try {
+      fetchedTitle = await fetchUrlTitle(capture.url);
+    } catch (error) {
+      console.warn("capture title fetch failed", {
+        url: capture.url,
+        error: publicError(error),
+      });
+    }
   }
-  let title = "";
-  try {
-    title = await fetchUrlTitle(capture.url);
-  } catch (error) {
-    console.warn("capture title fetch failed", {
-      url: capture.url,
-      error: publicError(error),
-    });
-  }
+  const title = chooseTitle({
+    fetchedTitle,
+    sharedTitle: capture.title,
+    text: capture.text,
+    url: capture.url,
+    sourceHost,
+  });
+  const titleShort = normalizeShortDescription(title);
   return {
     ...capture,
-    title: title || fallbackUrlTitle(capture.url),
+    sourceHost,
+    title,
+    titleShort,
   };
+}
+
+function chooseTitle({ fetchedTitle, sharedTitle, text, url, sourceHost }) {
+  const candidates = [
+    fetchedTitle,
+    sharedTitle,
+    firstTextTitle(text),
+    url ? sourceHost : "",
+    "無題",
+  ];
+  return candidates.find((candidate) => candidate.trim()) || "無題";
+}
+
+function firstTextTitle(text) {
+  for (const line of text.split(/\r?\n/)) {
+    const cleaned = line.replace(URL_RE, "").trim();
+    if (cleaned) {
+      return cleaned;
+    }
+  }
+  return "";
 }
 
 function enforcePostRequest(request, env) {
@@ -662,15 +878,16 @@ function enforcePostRequest(request, env) {
   }
 }
 
+function validateOriginIfPresent(request, env) {
+  requireEnv(env, ["ALLOWED_ORIGIN"]);
+  const origin = request.headers.get("origin");
+  if (origin && origin !== env.ALLOWED_ORIGIN) {
+    throw new CaptureError(403, "Invalid origin");
+  }
+}
+
 async function readJsonPayload(request) {
-  const contentLength = request.headers.get("content-length");
-  if (contentLength && Number(contentLength) > MAX_BODY_BYTES) {
-    throw new CaptureError(413, "Request body is too large");
-  }
-  const bodyText = await request.text();
-  if (new TextEncoder().encode(bodyText).length > MAX_BODY_BYTES) {
-    throw new CaptureError(413, "Request body is too large");
-  }
+  const bodyText = await readLimitedRequestText(request, MAX_BODY_BYTES);
   try {
     return JSON.parse(bodyText);
   } catch (_error) {
@@ -678,36 +895,57 @@ async function readJsonPayload(request) {
   }
 }
 
+async function readLimitedRequestText(request, maxBytes) {
+  const contentLength = request.headers.get("content-length");
+  if (contentLength && Number(contentLength) > maxBytes) {
+    throw new CaptureError(413, "Request body is too large");
+  }
+  const bodyText = await request.text();
+  if (new TextEncoder().encode(bodyText).length > maxBytes) {
+    throw new CaptureError(413, "Request body is too large");
+  }
+  return bodyText;
+}
+
 export function normalizeCapturePayload(payload) {
   if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
     throw new CaptureError(400, "Request body must be an object");
   }
 
-  const text = optionalString(payload.text, "text").trim();
+  const text = optionalString(payload.text, "text");
   const suppliedUrl = optionalString(payload.url, "url").trim();
-  const source = optionalString(payload.source, "source").trim() || "web";
+  const title = optionalString(payload.title, "title").trim();
+  const target = optionalString(payload.target, "target").trim();
+  const routeNonce = optionalString(payload.routeNonce, "routeNonce").trim();
 
+  if (!target) {
+    throw new CaptureError(400, "target is required");
+  }
+  if (target !== "journal" && target !== "knowledge") {
+    throw new CaptureError(400, "target is invalid");
+  }
   if (text.length > MAX_TEXT_LENGTH) {
     throw new CaptureError(400, "Text is too long");
   }
   if (suppliedUrl.length > MAX_URL_LENGTH) {
     throw new CaptureError(400, "URL is too long");
   }
-  if (source !== "web" && source !== "android") {
-    throw new CaptureError(400, "Source is invalid");
+  if (title.length > MAX_TITLE_LENGTH) {
+    throw new CaptureError(400, "Title is too long");
   }
 
   const detectedUrl = suppliedUrl || detectFirstUrl(text);
   const normalizedUrl = detectedUrl ? normalizeHttpUrl(detectedUrl, "url") : "";
-  if (!text && !normalizedUrl) {
+  if (!text.trim() && !normalizedUrl) {
     throw new CaptureError(400, "Text or URL is required");
   }
 
   return {
     text,
     url: normalizedUrl,
-    source,
-    target: normalizedUrl ? "knowledge" : "journal",
+    title,
+    target,
+    routeNonce,
   };
 }
 
@@ -742,36 +980,101 @@ function normalizeHttpUrl(value, fieldName) {
 export function buildCapturePath(capture, createdAt, id) {
   const parts = formatTokyoParts(createdAt);
   const root = capture.target === "knowledge" ? "04_knowledge/inbox" : "03_journal/inbox";
-  const titleSegment = capture.title ? `-${slugifyPathSegment(capture.title)}` : "";
-  return `${root}/${parts.year}/${parts.month}/${parts.year}${parts.month}${parts.day}-${parts.hour}${parts.minute}${parts.second}${titleSegment}-${id}.md`;
+  const date = `${parts.year}-${parts.month}-${parts.day}`;
+  const kind = captureKind(capture);
+  const shortId = id.slice(0, 6);
+  const titleShort = fitFilenameShortSegment(normalizeShortDescription(capture.titleShort || capture.title), date, kind, shortId);
+  return `${root}/${parts.year}/${parts.month}/${date}_${kind}_${titleShort}_${shortId}.md`;
+}
+
+function captureKind(capture) {
+  if (!capture.url) {
+    return "メモ";
+  }
+  const host = (capture.sourceHost || new URL(capture.url).hostname).toLowerCase();
+  return host === "x.com" || host === "twitter.com" ? "投稿" : "記事";
+}
+
+function fitFilenameShortSegment(shortSegment, date, kind, shortId) {
+  const filenameWithoutShort = `${date}_${kind}__${shortId}.md`;
+  const maxShortLength = Math.max(1, 64 - filenameWithoutShort.length);
+  return trimFilenameEdges(Array.from(shortSegment).slice(0, maxShortLength).join("")) || "無題";
 }
 
 function renderMarkdown(capture, createdAt) {
-  const tags = capture.target === "knowledge" ? ["capture", "url"] : ["capture", "memo"];
-  const body = capture.text || capture.url;
-  const urlLine = capture.url ? `url: ${yamlString(capture.url)}\n` : "";
-  const titleLine = capture.title ? `title: ${yamlString(capture.title)}\n` : "";
-  const heading = capture.title ? `# ${capture.title}\n\n` : "";
-  const sourceUrl = capture.url ? `\nSource: <${capture.url}>\n` : "";
-  return `---\ncreated: ${yamlString(createdAt.toISOString())}\nsource: ${yamlString(capture.source)}\n${titleLine}${urlLine}status: inbox\ntags:\n${tags.map((tag) => `  - ${tag}`).join("\n")}\n---\n\n${heading}${body}\n${sourceUrl}`;
+  const tags = capture.url ? ["capture", "url"] : ["capture", "memo"];
+  const body = capture.text || capture.url || "";
+  const lines = [
+    "---",
+    "type: capture",
+    `target: ${capture.target}`,
+    "status: inbox",
+    `captured_at: ${yamlString(createdAt.toISOString())}`,
+    `source: ${yamlString(capture.source)}`,
+  ];
+  if (capture.url) {
+    lines.push(`source_url: ${yamlString(capture.url)}`);
+    lines.push(`source_host: ${yamlString(capture.sourceHost)}`);
+  }
+  lines.push(`title: ${yamlString(capture.title)}`);
+  lines.push(`title_short: ${yamlString(capture.titleShort)}`);
+  lines.push("tags:");
+  for (const tag of tags) {
+    lines.push(`  - ${tag}`);
+  }
+  lines.push("---", "", `# ${capture.title}`, "", body);
+  if (capture.url) {
+    lines.push("", `Source: <${capture.url}>`);
+  }
+  return `${lines.join("\n")}\n`;
 }
 
 export async function fetchUrlTitleFromUrl(url) {
-  if (shouldSkipTitleFetch(url)) {
+  let currentUrl;
+  try {
+    currentUrl = new URL(url);
+  } catch (_error) {
     return "";
   }
-  const response = await fetch(url, {
-    headers: {
-      "Accept": "text/html,application/xhtml+xml",
-      "User-Agent": "sota411-capture-worker",
-    },
-    signal: AbortSignal.timeout(TITLE_FETCH_TIMEOUT_MS),
-  });
-  if (!response.ok) {
+  if (!isTitleFetchAllowed(currentUrl)) {
     return "";
   }
-  const html = await readLimitedText(response, MAX_TITLE_HTML_BYTES);
-  return extractHtmlTitle(html);
+
+  for (let redirects = 0; redirects <= MAX_TITLE_REDIRECTS; redirects += 1) {
+    const response = await fetch(currentUrl.toString(), {
+      redirect: "manual",
+      headers: {
+        "Accept": "text/html,application/xhtml+xml",
+        "User-Agent": "sota411-capture-worker",
+      },
+      signal: AbortSignal.timeout(TITLE_FETCH_TIMEOUT_MS),
+    });
+    if (isRedirectStatus(response.status)) {
+      if (redirects >= MAX_TITLE_REDIRECTS) {
+        return "";
+      }
+      const location = response.headers.get("location");
+      if (!location) {
+        return "";
+      }
+      const nextUrl = new URL(location, currentUrl);
+      if (!isTitleFetchAllowed(nextUrl)) {
+        return "";
+      }
+      currentUrl = nextUrl;
+      continue;
+    }
+    if (!response.ok) {
+      return "";
+    }
+    const html = await readLimitedText(response, MAX_TITLE_HTML_BYTES);
+    return extractHtmlTitle(html);
+  }
+  return "";
+}
+
+function isRedirectStatus(status) {
+  return status >= 300 && status < 400;
 }
 
 async function readLimitedText(response, maxBytes) {
@@ -821,35 +1124,25 @@ function decodeHtmlEntities(value) {
     .replace(/&#39;|&apos;/gi, "'");
 }
 
-function fallbackUrlTitle(url) {
-  return new URL(url).hostname;
+function isTitleFetchAllowed(url) {
+  if (url.protocol !== "http:" && url.protocol !== "https:") {
+    return false;
+  }
+  const hostname = normalizeHostname(url.hostname);
+  if (hostname === "localhost" || hostname.endsWith(".localhost")) {
+    return false;
+  }
+  if (isForbiddenIpv4(hostname) || isForbiddenIpv6(hostname)) {
+    return false;
+  }
+  return true;
 }
 
-function slugifyPathSegment(value) {
-  const slug = value
-    .normalize("NFKC")
-    .toLowerCase()
-    .replace(/[\\/#?%*:|"<>]/g, " ")
-    .replace(/[^\p{L}\p{N}._-]+/gu, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 80)
-    .replace(/-+$/g, "");
-  return slug || "untitled";
+function normalizeHostname(hostname) {
+  return hostname.toLowerCase().replace(/^\[|\]$/g, "");
 }
 
-function shouldSkipTitleFetch(url) {
-  const hostname = new URL(url).hostname.toLowerCase();
-  return (
-    hostname === "localhost" ||
-    hostname.endsWith(".localhost") ||
-    hostname === "127.0.0.1" ||
-    hostname === "0.0.0.0" ||
-    hostname === "::1" ||
-    isPrivateIpv4(hostname)
-  );
-}
-
-function isPrivateIpv4(hostname) {
+function isForbiddenIpv4(hostname) {
   const parts = hostname.split(".");
   if (parts.length !== 4) {
     return false;
@@ -859,7 +1152,147 @@ function isPrivateIpv4(hostname) {
     return false;
   }
   const [a, b] = numbers;
-  return a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 169 && b === 254);
+  return (
+    a === 0 ||
+    a === 10 ||
+    a === 127 ||
+    (a === 172 && b >= 16 && b <= 31) ||
+    (a === 192 && b === 168) ||
+    (a === 169 && b === 254)
+  );
+}
+
+function isForbiddenIpv6(hostname) {
+  if (!hostname.includes(":")) {
+    return false;
+  }
+  const bytes = parseIpv6Bytes(hostname);
+  if (!bytes) {
+    return true;
+  }
+  const allZero = bytes.every((byte) => byte === 0);
+  const loopback = bytes.slice(0, 15).every((byte) => byte === 0) && bytes[15] === 1;
+  const linkLocal = bytes[0] === 0xfe && (bytes[1] & 0xc0) === 0x80;
+  const uniqueLocal = (bytes[0] & 0xfe) === 0xfc;
+  const ipv4Mapped = bytes.slice(0, 10).every((byte) => byte === 0) && bytes[10] === 0xff && bytes[11] === 0xff;
+  return allZero || loopback || linkLocal || uniqueLocal || ipv4Mapped;
+}
+
+function parseIpv6Bytes(hostname) {
+  let value = hostname.toLowerCase().replace(/^\[|\]$/g, "");
+  const zoneIndex = value.indexOf("%");
+  if (zoneIndex !== -1) {
+    value = value.slice(0, zoneIndex);
+  }
+
+  const ipv4Match = value.match(/(?:^|:)(\d{1,3}(?:\.\d{1,3}){3})$/);
+  if (ipv4Match) {
+    const ipv4Parts = parseIpv4Parts(ipv4Match[1]);
+    if (!ipv4Parts) {
+      return null;
+    }
+    const high = ((ipv4Parts[0] << 8) | ipv4Parts[1]).toString(16);
+    const low = ((ipv4Parts[2] << 8) | ipv4Parts[3]).toString(16);
+    value = value.slice(0, ipv4Match.index + 1) + high + ":" + low;
+  }
+
+  if ((value.match(/::/g) || []).length > 1) {
+    return null;
+  }
+
+  const [headText, tailText = ""] = value.split("::");
+  const head = splitIpv6Groups(headText);
+  const tail = splitIpv6Groups(tailText);
+  if (!head || !tail) {
+    return null;
+  }
+
+  let groups;
+  if (value.includes("::")) {
+    const zeroCount = 8 - head.length - tail.length;
+    if (zeroCount < 1) {
+      return null;
+    }
+    groups = [...head, ...Array(zeroCount).fill(0), ...tail];
+  } else {
+    groups = head;
+  }
+
+  if (groups.length !== 8) {
+    return null;
+  }
+
+  const bytes = new Uint8Array(16);
+  for (let index = 0; index < groups.length; index += 1) {
+    bytes[index * 2] = groups[index] >> 8;
+    bytes[index * 2 + 1] = groups[index] & 0xff;
+  }
+  return bytes;
+}
+
+function splitIpv6Groups(value) {
+  if (!value) {
+    return [];
+  }
+  const rawGroups = value.split(":");
+  const groups = [];
+  for (const group of rawGroups) {
+    if (!/^[0-9a-f]{1,4}$/.test(group)) {
+      return null;
+    }
+    groups.push(Number.parseInt(group, 16));
+  }
+  return groups;
+}
+
+function parseIpv4Parts(hostname) {
+  const parts = hostname.split(".");
+  if (parts.length !== 4) {
+    return null;
+  }
+  const numbers = parts.map((part) => Number(part));
+  if (numbers.some((part) => !Number.isInteger(part) || part < 0 || part > 255)) {
+    return null;
+  }
+  return numbers;
+}
+
+function shareErrorMessage(code) {
+  if (!code) {
+    return "";
+  }
+  if (code === "too_large") {
+    return "共有内容が長すぎます";
+  }
+  return "共有内容を復元できませんでした";
+}
+
+function isGitHubCreateConflict(status, result) {
+  if (status === 409) {
+    return true;
+  }
+  const message = typeof result.message === "string" ? result.message.toLowerCase() : "";
+  if (status === 422 && (message.includes("sha") || message.includes("already exists") || message.includes("exists"))) {
+    return true;
+  }
+  return false;
+}
+
+function normalizeShortDescription(value) {
+  const normalized = trimFilenameEdges(
+    value
+      .normalize("NFKC")
+      .toLowerCase()
+      .replace(BAD_FILENAME_CHARS_RE, "-")
+      .replace(/\s+/g, "-")
+      .replace(/-+/g, "-"),
+  );
+  const truncated = trimFilenameEdges(Array.from(normalized || "無題").slice(0, 32).join(""));
+  return truncated || "無題";
+}
+
+function trimFilenameEdges(value) {
+  return value.replace(/^[-_.]+|[-_.]+$/g, "");
 }
 
 function yamlString(value) {
@@ -898,7 +1331,8 @@ export async function writeCaptureToGitHub({ env, path, content }) {
     "GITHUB_AUTHOR_EMAIL",
   ]);
 
-  const apiUrl = `https://api.github.com/repos/${encodeURIComponent(env.GITHUB_OWNER)}/${encodeURIComponent(env.GITHUB_REPO)}/contents/${path}`;
+  const apiPath = path.split("/").map((segment) => encodeURIComponent(segment)).join("/");
+  const apiUrl = `https://api.github.com/repos/${encodeURIComponent(env.GITHUB_OWNER)}/${encodeURIComponent(env.GITHUB_REPO)}/contents/${apiPath}`;
   const response = await fetch(apiUrl, {
     method: "PUT",
     headers: {
@@ -924,7 +1358,10 @@ export async function writeCaptureToGitHub({ env, path, content }) {
   });
 
   const result = await response.json().catch(() => ({}));
-  if (!response.ok) {
+  if (isGitHubCreateConflict(response.status, result)) {
+    throw new CaptureError(409, "Capture path already exists");
+  }
+  if (response.status !== 201) {
     console.error("github content write failed", {
       status: response.status,
       message: typeof result.message === "string" ? result.message : "unknown",
@@ -944,6 +1381,105 @@ function base64EncodeUtf8(value) {
     binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
   }
   return btoa(binary);
+}
+
+export async function resolveCaptureSource(request, env, routeNonce, now) {
+  const nowFn = typeof now === "function" ? now : () => now;
+  const cookie = parseCookies(request.headers.get("cookie") || "")[ROUTE_CONTEXT_COOKIE];
+  if (!cookie) {
+    return { source: "web", clearCookie: false };
+  }
+  const context = await verifyRouteContextCookie(env, cookie, nowFn);
+  if (!routeNonce || routeNonce !== context.nonce) {
+    return { source: "web", clearCookie: true };
+  }
+  return { source: context.source, clearCookie: true };
+}
+
+async function createRouteContextCookie(env, issuedAt, nonce) {
+  const context = {
+    source: "android",
+    issued_at: issuedAt.toISOString(),
+    expires_at: new Date(issuedAt.getTime() + ROUTE_CONTEXT_TTL_MS).toISOString(),
+    nonce,
+  };
+  const signature = await signRouteContext(env, context);
+  const value = base64UrlEncode(JSON.stringify({ ...context, signature }));
+  return `${ROUTE_CONTEXT_COOKIE}=${value}; Path=/; Max-Age=600; HttpOnly; Secure; SameSite=Lax`;
+}
+
+async function verifyRouteContextCookie(env, value, now) {
+  let context;
+  try {
+    context = JSON.parse(base64UrlDecode(value));
+  } catch (_error) {
+    throw new CaptureError(400, "Invalid route context");
+  }
+  const unsigned = {
+    source: context.source,
+    issued_at: context.issued_at,
+    expires_at: context.expires_at,
+    nonce: context.nonce,
+  };
+  if (
+    context.source !== "android" ||
+    typeof context.nonce !== "string" ||
+    typeof context.signature !== "string" ||
+    Number.isNaN(new Date(context.expires_at).getTime())
+  ) {
+    throw new CaptureError(400, "Invalid route context");
+  }
+  if (new Date(context.expires_at).getTime() <= now().getTime()) {
+    throw new CaptureError(400, "Invalid route context");
+  }
+  const expected = await signRouteContext(env, unsigned);
+  if (!constantTimeEqual(context.signature, expected)) {
+    throw new CaptureError(400, "Invalid route context");
+  }
+  return context;
+}
+
+async function signRouteContext(env, context) {
+  requireEnv(env, ["ROUTE_CONTEXT_SECRET"]);
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(env.ROUTE_CONTEXT_SECRET),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  const payload = `${context.source}\n${context.issued_at}\n${context.expires_at}\n${context.nonce}`;
+  const signature = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(payload));
+  return base64UrlEncodeBytes(new Uint8Array(signature));
+}
+
+function constantTimeEqual(left, right) {
+  const leftBytes = new TextEncoder().encode(left);
+  const rightBytes = new TextEncoder().encode(right);
+  if (leftBytes.length !== rightBytes.length) {
+    return false;
+  }
+  let diff = 0;
+  for (let index = 0; index < leftBytes.length; index += 1) {
+    diff |= leftBytes[index] ^ rightBytes[index];
+  }
+  return diff === 0;
+}
+
+function clearRouteContextCookie() {
+  return `${ROUTE_CONTEXT_COOKIE}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax`;
+}
+
+function parseCookies(header) {
+  const result = {};
+  for (const part of header.split(";")) {
+    const [name, ...valueParts] = part.trim().split("=");
+    if (!name) {
+      continue;
+    }
+    result[name] = valueParts.join("=");
+  }
+  return result;
 }
 
 export async function verifyCloudflareAccessJwt(request, env) {
@@ -986,16 +1522,144 @@ function createRandomId() {
   return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
-function htmlResponse(body, status = 200) {
-  return textResponse(body, "text/html; charset=utf-8", status);
+function createNonceValue() {
+  if (typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID();
+  }
+  return createRandomId();
 }
 
-function textResponse(body, contentType, status = 200) {
+function renderPage({ title = "", text = "", url = "", routeNonce = "", error = "" } = {}) {
+  return `<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Capture</title>
+    <link rel="manifest" href="/manifest.webmanifest">
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="/icons/icon-192.png">
+    <meta name="theme-color" content="#111111">
+    <link rel="stylesheet" href="/assets/capture.css">
+    <script type="module" src="/assets/capture.js"></script>
+  </head>
+  <body>
+    <main class="workspace" data-target="journal">
+      <section class="composer" aria-labelledby="capture-title">
+        <form id="capture-form" class="capture-form" method="post" action="/api/capture" data-service-worker-call="navigator.serviceWorker.register">
+          <header class="composer-topbar">
+            <h1 id="capture-title">Capture</h1>
+          </header>
+
+          <input id="route-nonce" type="hidden" name="route_nonce" value="${escapeHtml(routeNonce)}">
+
+          <label class="field-row">
+            <span>Title</span>
+            <input id="title" name="title" maxlength="${MAX_TITLE_LENGTH}" value="${escapeHtml(title)}" placeholder="共有元タイトル">
+          </label>
+
+          <label class="field-row">
+            <span>URL</span>
+            <input id="url" name="url" maxlength="${MAX_URL_LENGTH}" value="${escapeHtml(url)}" placeholder="https://example.com/article">
+          </label>
+
+          <fieldset class="target-control">
+            <legend class="target-label">保存先</legend>
+            <div class="segments">
+              <label><input type="radio" name="target_mode" value="auto" checked><span>自動</span></label>
+              <label><input type="radio" name="target_mode" value="journal"><span>journal</span></label>
+              <label><input type="radio" name="target_mode" value="knowledge"><span>knowledge</span></label>
+            </div>
+          </fieldset>
+
+          <label class="field-row memo-field">
+            <span class="visually-hidden">Memo</span>
+            <textarea id="text" name="text" rows="10" maxlength="${MAX_TEXT_LENGTH}" placeholder="メモやURLをここに入力...">${escapeHtml(text)}</textarea>
+          </label>
+
+          <div id="url-preview" class="url-preview" hidden>
+            <div>
+              <strong id="preview-title">URLメモ</strong>
+              <span id="preview-host">capture</span>
+            </div>
+            <span class="preview-mark" aria-hidden="true">W.</span>
+          </div>
+
+          <div class="composer-footer">
+            <div class="capture-meta">
+              <span id="target-label">03_journal/inbox</span>
+              <span id="text-count">0 / ${MAX_TEXT_LENGTH}</span>
+            </div>
+          </div>
+
+          <p id="status" class="status" role="status" aria-live="polite"${error ? ' data-state="error"' : ""}>${escapeHtml(error)}</p>
+
+          <div class="action-bar" aria-label="入力操作">
+            <button id="clear-text" class="action-button clear-text-button" type="button" aria-label="入力を消去">×</button>
+            <button id="submit" class="action-button send-button" type="submit" aria-label="保存">↑</button>
+          </div>
+        </form>
+      </section>
+    </main>
+  </body>
+</html>`;
+}
+
+function manifestResponse() {
+  return new Response(JSON.stringify({
+    name: "キャリアVault Capture",
+    short_name: "Vault Capture",
+    start_url: "/",
+    scope: "/",
+    display: "standalone",
+    theme_color: "#111111",
+    background_color: "#ffffff",
+    icons: [
+      { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+      { src: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
+    ],
+    share_target: {
+      action: "/share",
+      method: "POST",
+      enctype: "application/x-www-form-urlencoded",
+      params: {
+        title: "title",
+        text: "text",
+        url: "url",
+      },
+    },
+  }), {
+    status: 200,
+    headers: {
+      ...SECURITY_HEADERS,
+      "Content-Type": "application/manifest+json; charset=utf-8",
+      "Cache-Control": "no-store",
+    },
+  });
+}
+
+function htmlResponse(body, status = 200, extraHeaders = {}) {
+  return textResponse(body, "text/html; charset=utf-8", status, extraHeaders);
+}
+
+function textResponse(body, contentType, status = 200, extraHeaders = {}) {
   return new Response(body, {
     status,
     headers: {
       ...SECURITY_HEADERS,
+      ...extraHeaders,
       "Content-Type": contentType,
+    },
+  });
+}
+
+function binaryResponse(body, contentType) {
+  return new Response(body, {
+    status: 200,
+    headers: {
+      ...SECURITY_HEADERS,
+      "Content-Type": contentType,
+      "Cache-Control": "public, max-age=86400",
     },
   });
 }
@@ -1027,6 +1691,46 @@ function publicError(error) {
     return { name: error.name, message: error.message };
   }
   return { name: "UnknownError", message: "unknown" };
+}
+
+function escapeHtml(value) {
+  return String(value)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function base64ToBytes(value) {
+  const binary = atob(value);
+  const bytes = new Uint8Array(binary.length);
+  for (let index = 0; index < binary.length; index += 1) {
+    bytes[index] = binary.charCodeAt(index);
+  }
+  return bytes;
+}
+
+function base64UrlEncode(value) {
+  const bytes = new TextEncoder().encode(value);
+  return base64UrlEncodeBytes(bytes);
+}
+
+function base64UrlEncodeBytes(bytes) {
+  let binary = "";
+  for (let offset = 0; offset < bytes.length; offset += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
+  }
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+}
+
+function base64UrlDecode(value) {
+  const padded = value.replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(value.length / 4) * 4, "=");
+  const binary = atob(padded);
+  const bytes = new Uint8Array(binary.length);
+  for (let index = 0; index < binary.length; index += 1) {
+    bytes[index] = binary.charCodeAt(index);
+  }
+  return new TextDecoder().decode(bytes);
 }
 
 export class CaptureError extends Error {
