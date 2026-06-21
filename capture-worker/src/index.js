@@ -126,7 +126,14 @@ body {
   font-weight: 700;
 }
 
-.install-button {
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.install-button,
+.diagnostics-button {
   min-width: 104px;
   height: 34px;
   border: 1px solid var(--line-strong);
@@ -139,7 +146,12 @@ body {
   box-shadow: 0 10px 24px var(--soft-shadow);
 }
 
-.install-button:disabled {
+.diagnostics-button {
+  min-width: 58px;
+}
+
+.install-button:disabled,
+.diagnostics-button:disabled {
   cursor: default;
   opacity: 0.62;
 }
@@ -329,7 +341,9 @@ a:focus-visible {
   color: var(--success);
   font-size: 13px;
   line-height: 1.45;
+  overflow-wrap: anywhere;
   text-align: right;
+  white-space: pre-line;
 }
 
 .status[data-state="error"] {
@@ -463,6 +477,7 @@ const PAGE_JS = `const form = document.getElementById("capture-form");
 const statusEl = document.getElementById("status");
 const submit = document.getElementById("submit");
 const clearText = document.getElementById("clear-text");
+const installDiagnostics = document.getElementById("install-diagnostics");
 const installButton = document.getElementById("install-app");
 const titleInput = document.getElementById("title");
 const urlInput = document.getElementById("url");
@@ -479,10 +494,24 @@ const previewHost = document.getElementById("preview-host");
 const params = new URLSearchParams(window.location.search);
 let isSubmitting = false;
 let installPrompt = null;
+let installPromptSeen = false;
 let restoredShareId = "";
+const INSTALL_DIAGNOSTIC_TIMEOUT_MS = 4000;
 
 if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("/service-worker.js").catch(() => {});
+  navigator.serviceWorker.register("/service-worker.js")
+    .then((registration) => {
+      logInstallDiagnostics("service-worker-registered", {
+        serviceWorkerRegistration: describeServiceWorkerRegistration(registration),
+      });
+    })
+    .catch((error) => {
+      logInstallDiagnostics("service-worker-register-failed", {
+        error: publicClientError(error),
+      });
+    });
+} else {
+  logInstallDiagnostics("service-worker-unsupported");
 }
 
 function isStandaloneDisplay() {
@@ -490,21 +519,32 @@ function isStandaloneDisplay() {
 }
 
 function updateInstallButton() {
-  installButton.hidden = isStandaloneDisplay();
-  installButton.disabled = false;
+  installButton.hidden = !installPrompt || isStandaloneDisplay();
+  installButton.disabled = !installPrompt || isStandaloneDisplay();
 }
 
 window.addEventListener("beforeinstallprompt", (event) => {
   event.preventDefault();
   installPrompt = event;
+  installPromptSeen = true;
+  console.info("capture install event", {
+    type: "beforeinstallprompt",
+    platforms: event.platforms || [],
+    userAgent: navigator.userAgent,
+  });
   updateInstallButton();
 });
 
 window.addEventListener("appinstalled", () => {
   installPrompt = null;
   installButton.hidden = true;
+  installButton.disabled = true;
   statusEl.dataset.state = "";
   statusEl.textContent = "インストールしました";
+  console.info("capture install event", {
+    type: "appinstalled",
+    userAgent: navigator.userAgent,
+  });
 });
 
 installButton.addEventListener("click", async () => {
@@ -513,8 +553,7 @@ installButton.addEventListener("click", async () => {
     return;
   }
   if (!installPrompt) {
-    statusEl.dataset.state = "warning";
-    statusEl.textContent = "Chrome のメニューから「ホーム画面に追加」→「インストール」を選んでください";
+    await showInstallDiagnostics("install-click-without-prompt");
     return;
   }
 
@@ -540,6 +579,300 @@ installButton.addEventListener("click", async () => {
 });
 
 updateInstallButton();
+
+installDiagnostics.addEventListener("click", () => {
+  showInstallDiagnostics("manual");
+});
+
+window.addEventListener("load", () => {
+  window.setTimeout(() => {
+    logInstallDiagnostics("load");
+  }, 1000);
+});
+
+function publicClientError(error) {
+  if (error instanceof Error) {
+    return {
+      name: error.name,
+      message: error.message,
+    };
+  }
+  return {
+    name: "Error",
+    message: String(error),
+  };
+}
+
+function describeServiceWorkerRegistration(registration) {
+  return {
+    scope: registration.scope,
+    active: registration.active ? registration.active.state : "",
+    installing: registration.installing ? registration.installing.state : "",
+    waiting: registration.waiting ? registration.waiting.state : "",
+  };
+}
+
+function withTimeout(promise, timeoutMs, label) {
+  return new Promise((resolve, reject) => {
+    const timeoutId = window.setTimeout(() => {
+      reject(new Error(label + " timed out"));
+    }, timeoutMs);
+    promise.then((value) => {
+      window.clearTimeout(timeoutId);
+      resolve(value);
+    }, (error) => {
+      window.clearTimeout(timeoutId);
+      reject(error);
+    });
+  });
+}
+
+async function logInstallDiagnostics(trigger, extra = {}) {
+  try {
+    const diagnostics = await collectInstallDiagnostics(trigger);
+    console.info("capture install diagnostics", { ...diagnostics, ...extra });
+  } catch (error) {
+    console.error("capture install diagnostics failed", publicClientError(error));
+  }
+}
+
+async function showInstallDiagnostics(trigger) {
+  installDiagnostics.disabled = true;
+  statusEl.dataset.state = "";
+  statusEl.textContent = "PWA診断中...";
+  try {
+    const diagnostics = await collectInstallDiagnostics(trigger);
+    const summary = summarizeInstallDiagnostics(diagnostics);
+    statusEl.dataset.state = summary.state;
+    statusEl.textContent = summary.text;
+    console.info("capture install diagnostics", diagnostics);
+  } catch (error) {
+    const publicError = publicClientError(error);
+    statusEl.dataset.state = "error";
+    statusEl.textContent = "PWA診断に失敗しました: " + publicError.message;
+    console.error("capture install diagnostics failed", publicError);
+  } finally {
+    installDiagnostics.disabled = false;
+  }
+}
+
+async function collectInstallDiagnostics(trigger) {
+  const manifest = await inspectManifest();
+  const icons = manifest.manifest ? await inspectManifestIcons(manifest.manifest) : {
+    ok: false,
+    checks: [],
+    error: "manifest を取得できませんでした",
+  };
+  const serviceWorker = await inspectServiceWorker();
+  return {
+    trigger,
+    checkedAt: new Date().toISOString(),
+    userAgent: navigator.userAgent,
+    secureContext: window.isSecureContext === true,
+    standalone: isStandaloneDisplay(),
+    beforeInstallPromptSeen: installPromptSeen,
+    hasInstallPrompt: Boolean(installPrompt),
+    manifest,
+    icons,
+    serviceWorker,
+  };
+}
+
+async function inspectManifest() {
+  try {
+    const response = await withTimeout(fetch("/manifest.webmanifest", {
+      cache: "no-store",
+      credentials: "include",
+    }), INSTALL_DIAGNOSTIC_TIMEOUT_MS, "manifest fetch");
+    if (!response.ok) {
+      return {
+        ok: false,
+        status: response.status,
+        contentType: response.headers.get("content-type") || "",
+        checks: [],
+        error: "manifest HTTP " + response.status,
+      };
+    }
+    const manifest = await response.json();
+    const icons = Array.isArray(manifest.icons) ? manifest.icons : [];
+    const checks = [
+      { name: "name", ok: Boolean(manifest.short_name || manifest.name) },
+      { name: "start_url", ok: Boolean(manifest.start_url) },
+      { name: "display", ok: ["fullscreen", "standalone", "minimal-ui", "window-controls-overlay"].includes(manifest.display) },
+      { name: "prefer_related_applications", ok: manifest.prefer_related_applications !== true },
+      { name: "icon 192x192", ok: hasManifestIconSize(icons, "192x192") },
+      { name: "icon 512x512", ok: hasManifestIconSize(icons, "512x512") },
+    ];
+    return {
+      ok: checks.every((check) => check.ok),
+      status: response.status,
+      contentType: response.headers.get("content-type") || "",
+      manifest,
+      checks,
+    };
+  } catch (error) {
+    return {
+      ok: false,
+      checks: [],
+      error: publicClientError(error).message,
+    };
+  }
+}
+
+function hasManifestIconSize(icons, size) {
+  return icons.some((icon) => String(icon.sizes || "").split(/\\s+/).includes(size));
+}
+
+async function inspectManifestIcons(manifest) {
+  const icons = Array.isArray(manifest.icons) ? manifest.icons : [];
+  const checks = [];
+  for (const size of ["192x192", "512x512"]) {
+    const icon = icons.find((item) => String(item.sizes || "").split(/\\s+/).includes(size));
+    if (!icon) {
+      checks.push({ size, ok: false, error: "manifest icon missing" });
+      continue;
+    }
+    checks.push(await inspectIcon(icon, size));
+  }
+  return {
+    ok: checks.every((check) => check.ok),
+    checks,
+  };
+}
+
+async function inspectIcon(icon, expectedSize) {
+  try {
+    const response = await withTimeout(fetch(icon.src, {
+      cache: "no-store",
+      credentials: "include",
+    }), INSTALL_DIAGNOSTIC_TIMEOUT_MS, "icon fetch " + expectedSize);
+    if (!response.ok) {
+      return {
+        size: expectedSize,
+        src: icon.src,
+        ok: false,
+        status: response.status,
+        error: "icon HTTP " + response.status,
+      };
+    }
+    const blob = await response.blob();
+    const decoded = await withTimeout(readPngDimensions(blob), INSTALL_DIAGNOSTIC_TIMEOUT_MS, "icon decode " + expectedSize);
+    const [widthText, heightText] = expectedSize.split("x");
+    const expectedWidth = Number(widthText);
+    const expectedHeight = Number(heightText);
+    return {
+      size: expectedSize,
+      src: icon.src,
+      ok: decoded.width >= expectedWidth && decoded.height >= expectedHeight,
+      status: response.status,
+      contentType: response.headers.get("content-type") || "",
+      width: decoded.width,
+      height: decoded.height,
+      bitDepth: decoded.bitDepth,
+      colorType: decoded.colorType,
+    };
+  } catch (error) {
+    return {
+      size: expectedSize,
+      src: icon.src,
+      ok: false,
+      error: publicClientError(error).message,
+    };
+  }
+}
+
+async function readPngDimensions(blob) {
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  const signature = [137, 80, 78, 71, 13, 10, 26, 10];
+  if (bytes.length < 26 || !signature.every((value, index) => bytes[index] === value)) {
+    throw new Error("icon is not PNG");
+  }
+  return {
+    width: readUint32(bytes, 16),
+    height: readUint32(bytes, 20),
+    bitDepth: bytes[24],
+    colorType: bytes[25],
+  };
+}
+
+function readUint32(bytes, offset) {
+  return (
+    bytes[offset] * 16777216 +
+    bytes[offset + 1] * 65536 +
+    bytes[offset + 2] * 256 +
+    bytes[offset + 3]
+  );
+}
+
+async function inspectServiceWorker() {
+  if (!("serviceWorker" in navigator)) {
+    return {
+      ok: false,
+      error: "service worker unsupported",
+    };
+  }
+  try {
+    const registration = await withTimeout(navigator.serviceWorker.ready, INSTALL_DIAGNOSTIC_TIMEOUT_MS, "service worker ready");
+    return {
+      ok: Boolean(registration.active || registration.waiting || registration.installing),
+      controller: Boolean(navigator.serviceWorker.controller),
+      ...describeServiceWorkerRegistration(registration),
+    };
+  } catch (error) {
+    return {
+      ok: false,
+      error: publicClientError(error).message,
+    };
+  }
+}
+
+function summarizeInstallDiagnostics(diagnostics) {
+  const blockers = [];
+  if (!diagnostics.secureContext) {
+    blockers.push("secure context ではありません");
+  }
+  if (!diagnostics.manifest.ok) {
+    blockers.push("manifest: " + formatDiagnosticFailure(diagnostics.manifest));
+  }
+  if (!diagnostics.icons.ok) {
+    blockers.push("icons: " + formatDiagnosticFailure(diagnostics.icons));
+  }
+  if (!diagnostics.serviceWorker.ok) {
+    blockers.push("Service Worker: " + formatDiagnosticFailure(diagnostics.serviceWorker));
+  }
+  if (blockers.length) {
+    return {
+      state: "error",
+      text: "PWA診断: " + blockers.join(" / "),
+    };
+  }
+  if (diagnostics.standalone) {
+    return {
+      state: "",
+      text: "PWA診断: standalone 起動中です",
+    };
+  }
+  if (diagnostics.hasInstallPrompt) {
+    return {
+      state: "",
+      text: "PWA診断: インストール可能です。インストールを押してください",
+    };
+  }
+  return {
+    state: "warning",
+    text: "PWA診断: manifest, icons, Service Worker は取得OK。Chrome の beforeinstallprompt は未発火です。公式条件のタップと30秒滞在を満たした後に再診断してください",
+  };
+}
+
+function formatDiagnosticFailure(section) {
+  if (section.error) {
+    return section.error;
+  }
+  const failedChecks = (section.checks || [])
+    .filter((check) => !check.ok)
+    .map((check) => check.name || check.size || check.src || check.error || "unknown");
+  return failedChecks.length ? failedChecks.join(", ") : "unknown";
+}
 
 function openShareDb() {
   return new Promise((resolve, reject) => {
@@ -793,9 +1126,14 @@ export function createHandler(options = {}) {
 
   return async function handleRequest(request, env, ctx) {
     try {
+      const url = new URL(request.url);
+      const publicPwaAsset = publicPwaAssetResponse(request, url);
+      if (publicPwaAsset) {
+        return publicPwaAsset;
+      }
+
       await verifyAccessJwt(request, env);
 
-      const url = new URL(request.url);
       if (request.method === "GET" && url.pathname === "/") {
         const shareError = shareErrorMessage(url.searchParams.get("share_error"));
         return htmlResponse(renderPage({
@@ -812,29 +1150,6 @@ export function createHandler(options = {}) {
       if (request.method === "POST" && url.pathname === "/share") {
         return await handleSharePost(request, env, { now, createNonce });
       }
-      if (request.method === "GET" && url.pathname === "/manifest.webmanifest") {
-        return manifestResponse();
-      }
-      if (request.method === "GET" && url.pathname === "/service-worker.js") {
-        return textResponse(SERVICE_WORKER_JS, "text/javascript; charset=utf-8", 200, {
-          "Cache-Control": "no-store",
-        });
-      }
-      if (request.method === "GET" && url.pathname === "/assets/capture.css") {
-        return textResponse(PAGE_CSS, "text/css; charset=utf-8");
-      }
-      if (request.method === "GET" && url.pathname === "/assets/capture.js") {
-        return textResponse(PAGE_JS, "text/javascript; charset=utf-8");
-      }
-      if (request.method === "GET" && url.pathname === "/favicon.svg") {
-        return textResponse(FAVICON_SVG, "image/svg+xml; charset=utf-8");
-      }
-      if (request.method === "GET" && url.pathname === "/icons/icon-192.png") {
-        return binaryResponse(base64ToBytes(ICON_192_BASE64), "image/png");
-      }
-      if (request.method === "GET" && url.pathname === "/icons/icon-512.png") {
-        return binaryResponse(base64ToBytes(ICON_512_BASE64), "image/png");
-      }
       if (request.method === "POST" && url.pathname === "/api/capture") {
         return await handleCapture(request, env, { writeCapture, fetchUrlTitle, now, createId }, ctx);
       }
@@ -847,6 +1162,36 @@ export function createHandler(options = {}) {
       return jsonResponse({ error: "Internal server error" }, 500);
     }
   };
+}
+
+function publicPwaAssetResponse(request, url) {
+  if (request.method !== "GET") {
+    return null;
+  }
+  if (url.pathname === "/manifest.webmanifest") {
+    return manifestResponse();
+  }
+  if (url.pathname === "/service-worker.js") {
+    return textResponse(SERVICE_WORKER_JS, "text/javascript; charset=utf-8", 200, {
+      "Cache-Control": "no-store",
+    });
+  }
+  if (url.pathname === "/assets/capture.css") {
+    return textResponse(PAGE_CSS, "text/css; charset=utf-8");
+  }
+  if (url.pathname === "/assets/capture.js") {
+    return textResponse(PAGE_JS, "text/javascript; charset=utf-8");
+  }
+  if (url.pathname === "/favicon.svg") {
+    return textResponse(FAVICON_SVG, "image/svg+xml; charset=utf-8");
+  }
+  if (url.pathname === "/icons/icon-192.png") {
+    return binaryResponse(base64ToBytes(ICON_192_BASE64), "image/png");
+  }
+  if (url.pathname === "/icons/icon-512.png") {
+    return binaryResponse(base64ToBytes(ICON_512_BASE64), "image/png");
+  }
+  return null;
 }
 
 async function handleSharePost(request, env, options) {
@@ -1657,7 +2002,7 @@ function renderPage({ title = "", text = "", url = "", routeNonce = "", error = 
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Capture</title>
-    <link rel="manifest" href="/manifest.webmanifest">
+    <link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials">
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="/icons/icon-192.png">
     <meta name="theme-color" content="#111111">
@@ -1670,7 +2015,10 @@ function renderPage({ title = "", text = "", url = "", routeNonce = "", error = 
         <form id="capture-form" class="capture-form" method="post" action="/api/capture" data-service-worker-call="navigator.serviceWorker.register">
           <header class="composer-topbar">
             <h1 id="capture-title">Capture</h1>
-            <button id="install-app" class="install-button" type="button" aria-label="PWAとしてインストール" hidden>インストール</button>
+            <div class="topbar-actions">
+              <button id="install-diagnostics" class="diagnostics-button" type="button" aria-label="PWA状態を確認">状態</button>
+              <button id="install-app" class="install-button" type="button" aria-label="PWAとしてインストール" hidden>インストール</button>
+            </div>
           </header>
 
           <input id="route-nonce" type="hidden" name="route_nonce" value="${escapeHtml(routeNonce)}">

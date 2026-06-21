@@ -11,6 +11,8 @@
 
 ## PWA 共有導線
 
+- PWA としての判定に必要な静的アセットは Cloudflare Access JWT 検証より前で返します。対象は `GET /manifest.webmanifest`, `GET /service-worker.js`, `GET /assets/capture.css`, `GET /assets/capture.js`, `GET /favicon.svg`, `GET /icons/icon-192.png`, `GET /icons/icon-512.png` です。これらには secret や Vault 内容を含めません。
+- 画面本体の `GET /`, `GET /share`, `POST /share`, `POST /api/capture` は引き続き Cloudflare Access で本人だけに制限します。
 - `GET /manifest.webmanifest` は PWA manifest を返します。
 - manifest の `share_target` は `POST /share`、`application/x-www-form-urlencoded` です。
 - `GET /service-worker.js` は、共有本文を network 送信前に IndexedDB へ一時保存し、`share_id` だけを持つ `/share?share_id=...` へ遷移します。

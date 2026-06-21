@@ -451,9 +451,12 @@ describe("createHandler PWA routes", () => {
     const html = await response.text();
     const csp = response.headers.get("content-security-policy");
 
-    expect(html).toContain('<link rel="manifest" href="/manifest.webmanifest">');
+    expect(html).toContain('<link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials">');
     expect(html).toContain('name="route_nonce"');
+    expect(html).toContain('id="install-diagnostics"');
     expect(html).toContain('id="install-app"');
+    expect(html).toContain('<button id="install-app" class="install-button" type="button" aria-label="PWAとしてインストール" hidden>');
+    expect(html).toContain("PWA状態を確認");
     expect(html).toContain("PWAとしてインストール");
     expect(html).toContain('<details id="metadata-panel" class="metadata-panel" open>');
     expect(html).toContain("<summary>詳細（任意）</summary>");
@@ -464,16 +467,49 @@ describe("createHandler PWA routes", () => {
     expect(csp).toContain("worker-src 'self'");
   });
 
+  it("serves non-sensitive PWA assets without Access JWT validation", async () => {
+    const verifyAccessJwt = vi.fn().mockRejectedValue(new Error("Access should not be required"));
+    const handler = createHandler({ verifyAccessJwt });
+    const routes = [
+      "/manifest.webmanifest",
+      "/service-worker.js",
+      "/assets/capture.css",
+      "/assets/capture.js",
+      "/favicon.svg",
+      "/icons/icon-192.png",
+      "/icons/icon-512.png",
+    ];
+
+    for (const route of routes) {
+      const response = await handler(new Request(`https://capture.sota411.me${route}`), BASE_ENV);
+      expect(response.status).toBe(200);
+    }
+    expect(verifyAccessJwt).not.toHaveBeenCalled();
+  });
+
+  it("keeps the capture page protected by Cloudflare Access", async () => {
+    const handler = createHandler();
+    const response = await handler(new Request("https://capture.sota411.me/"), ACCESS_ENV);
+    const body = await response.json();
+
+    expect(response.status).toBe(403);
+    expect(body.error).toBe("Missing Cloudflare Access token");
+  });
+
   it("serves an install prompt bridge in the page script", async () => {
     const handler = createHandler({ verifyAccessJwt: vi.fn().mockResolvedValue() });
     const response = await handler(new Request("https://capture.sota411.me/assets/capture.js"), BASE_ENV);
     const script = await response.text();
 
+    expect(() => new Function(script)).not.toThrow();
     expect(script).toContain('window.addEventListener("beforeinstallprompt"');
     expect(script).toContain('window.addEventListener("appinstalled"');
+    expect(script).toContain("installButton.hidden = !installPrompt || isStandaloneDisplay();");
     expect(script).toContain("installPrompt = event;");
     expect(script).toContain("const choice = await promptEvent.prompt();");
-    expect(script).toContain("Chrome のメニューから「ホーム画面に追加」→「インストール」を選んでください");
+    expect(script).toContain("collectInstallDiagnostics");
+    expect(script).toContain("PWA診断");
+    expect(script).not.toContain("Chrome のメニューから「ホーム画面に追加」→「インストール」を選んでください");
   });
 
   it("keeps the memo field as the primary flexible row", async () => {
