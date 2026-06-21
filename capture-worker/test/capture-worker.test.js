@@ -436,7 +436,19 @@ describe("createHandler PWA routes", () => {
 
     expect(html).toContain('<link rel="manifest" href="/manifest.webmanifest">');
     expect(html).toContain('name="route_nonce"');
+    expect(html).toContain('<fieldset class="target-control">');
+    expect(html).toContain('<legend class="target-label">保存先</legend>');
     expect(html).toContain("navigator.serviceWorker.register");
+  });
+
+  it("keeps the target selector outside the textarea grid row", async () => {
+    const handler = createHandler({ verifyAccessJwt: vi.fn().mockResolvedValue() });
+    const response = await handler(new Request("https://capture.sota411.me/assets/capture.css"), BASE_ENV);
+    const css = await response.text();
+
+    expect(css).toContain("grid-template-rows: auto auto auto auto minmax(220px, 1fr) auto auto auto;");
+    expect(css).toContain("grid-template-rows: auto auto auto auto minmax(140px, 1fr) auto auto auto;");
+    expect(css).toContain("overflow-y: auto;");
   });
 
   it("serves a service worker that rejects oversized share target payloads before storage", async () => {

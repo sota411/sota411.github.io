@@ -103,7 +103,7 @@ body {
 .capture-form {
   min-height: calc(100vh - 52px);
   display: grid;
-  grid-template-rows: auto auto auto minmax(220px, 1fr) auto auto auto auto;
+  grid-template-rows: auto auto auto auto minmax(220px, 1fr) auto auto auto;
   gap: 16px;
   padding: 26px;
 }
@@ -177,6 +177,14 @@ a:focus-visible {
 .target-control {
   display: grid;
   gap: 8px;
+  min-inline-size: 0;
+  margin: 0;
+  border: 0;
+  padding: 0;
+}
+
+.target-control legend {
+  padding: 0;
 }
 
 .segments {
@@ -374,9 +382,9 @@ a:focus-visible {
   .capture-form {
     height: 100svh;
     min-height: 0;
-    grid-template-rows: auto auto auto minmax(0, 1fr) auto auto auto auto;
+    grid-template-rows: auto auto auto auto minmax(140px, 1fr) auto auto auto;
     padding: max(18px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
-    overflow: hidden;
+    overflow-y: auto;
   }
 
   textarea {
