@@ -114,6 +114,8 @@ body {
 .composer-topbar {
   display: flex;
   align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   min-height: 36px;
 }
 
@@ -122,6 +124,24 @@ body {
   color: var(--ink);
   font-size: 15px;
   font-weight: 700;
+}
+
+.install-button {
+  min-width: 104px;
+  height: 34px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--surface-strong);
+  color: var(--ink);
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 700;
+  box-shadow: 0 10px 24px var(--soft-shadow);
+}
+
+.install-button:disabled {
+  cursor: default;
+  opacity: 0.62;
 }
 
 .field-row {
@@ -443,6 +463,7 @@ const PAGE_JS = `const form = document.getElementById("capture-form");
 const statusEl = document.getElementById("status");
 const submit = document.getElementById("submit");
 const clearText = document.getElementById("clear-text");
+const installButton = document.getElementById("install-app");
 const titleInput = document.getElementById("title");
 const urlInput = document.getElementById("url");
 const textInput = document.getElementById("text");
@@ -457,11 +478,68 @@ const previewTitle = document.getElementById("preview-title");
 const previewHost = document.getElementById("preview-host");
 const params = new URLSearchParams(window.location.search);
 let isSubmitting = false;
+let installPrompt = null;
 let restoredShareId = "";
 
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("/service-worker.js").catch(() => {});
 }
+
+function isStandaloneDisplay() {
+  return window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+}
+
+function updateInstallButton() {
+  installButton.hidden = isStandaloneDisplay();
+  installButton.disabled = false;
+}
+
+window.addEventListener("beforeinstallprompt", (event) => {
+  event.preventDefault();
+  installPrompt = event;
+  updateInstallButton();
+});
+
+window.addEventListener("appinstalled", () => {
+  installPrompt = null;
+  installButton.hidden = true;
+  statusEl.dataset.state = "";
+  statusEl.textContent = "インストールしました";
+});
+
+installButton.addEventListener("click", async () => {
+  if (isStandaloneDisplay()) {
+    installButton.hidden = true;
+    return;
+  }
+  if (!installPrompt) {
+    statusEl.dataset.state = "warning";
+    statusEl.textContent = "Chrome のメニューから「ホーム画面に追加」→「インストール」を選んでください";
+    return;
+  }
+
+  const promptEvent = installPrompt;
+  installPrompt = null;
+  installButton.disabled = true;
+  try {
+    const choice = await promptEvent.prompt();
+    if (choice.outcome === "accepted") {
+      statusEl.dataset.state = "";
+      statusEl.textContent = "インストールを開始しました";
+      installButton.hidden = true;
+    } else {
+      statusEl.dataset.state = "warning";
+      statusEl.textContent = "インストールはキャンセルされました";
+      updateInstallButton();
+    }
+  } catch (_error) {
+    statusEl.dataset.state = "error";
+    statusEl.textContent = "インストールを開始できませんでした";
+    updateInstallButton();
+  }
+});
+
+updateInstallButton();
 
 function openShareDb() {
   return new Promise((resolve, reject) => {
@@ -1592,6 +1670,7 @@ function renderPage({ title = "", text = "", url = "", routeNonce = "", error = 
         <form id="capture-form" class="capture-form" method="post" action="/api/capture" data-service-worker-call="navigator.serviceWorker.register">
           <header class="composer-topbar">
             <h1 id="capture-title">Capture</h1>
+            <button id="install-app" class="install-button" type="button" aria-label="PWAとしてインストール" hidden>インストール</button>
           </header>
 
           <input id="route-nonce" type="hidden" name="route_nonce" value="${escapeHtml(routeNonce)}">
@@ -1655,8 +1734,10 @@ function renderPage({ title = "", text = "", url = "", routeNonce = "", error = 
 
 function manifestResponse() {
   return new Response(JSON.stringify({
+    id: "/",
     name: "キャリアVault Capture",
     short_name: "Vault Capture",
+    description: "Obsidian のキャリアVaultへメモとURLをすばやく保存するためのキャプチャ画面です。",
     start_url: "/",
     scope: "/",
     display: "standalone",

@@ -409,8 +409,10 @@ describe("createHandler PWA routes", () => {
 
     expect(response.headers.get("content-type")).toContain("application/manifest+json");
     expect(manifest).toMatchObject({
+      id: "/",
       name: "キャリアVault Capture",
       short_name: "Vault Capture",
+      description: "Obsidian のキャリアVaultへメモとURLをすばやく保存するためのキャプチャ画面です。",
       start_url: "/",
       scope: "/",
       display: "standalone",
@@ -437,6 +439,8 @@ describe("createHandler PWA routes", () => {
 
     expect(html).toContain('<link rel="manifest" href="/manifest.webmanifest">');
     expect(html).toContain('name="route_nonce"');
+    expect(html).toContain('id="install-app"');
+    expect(html).toContain("PWAとしてインストール");
     expect(html).toContain('<details id="metadata-panel" class="metadata-panel" open>');
     expect(html).toContain("<summary>詳細（任意）</summary>");
     expect(html).toContain('<fieldset class="target-control">');
@@ -444,6 +448,18 @@ describe("createHandler PWA routes", () => {
     expect(html).toContain("navigator.serviceWorker.register");
     expect(csp).toContain("manifest-src 'self'");
     expect(csp).toContain("worker-src 'self'");
+  });
+
+  it("serves an install prompt bridge in the page script", async () => {
+    const handler = createHandler({ verifyAccessJwt: vi.fn().mockResolvedValue() });
+    const response = await handler(new Request("https://capture.sota411.me/assets/capture.js"), BASE_ENV);
+    const script = await response.text();
+
+    expect(script).toContain('window.addEventListener("beforeinstallprompt"');
+    expect(script).toContain('window.addEventListener("appinstalled"');
+    expect(script).toContain("installPrompt = event;");
+    expect(script).toContain("const choice = await promptEvent.prompt();");
+    expect(script).toContain("Chrome のメニューから「ホーム画面に追加」→「インストール」を選んでください");
   });
 
   it("keeps the memo field as the primary flexible row", async () => {
