@@ -431,6 +431,20 @@ describe("createHandler PWA routes", () => {
     );
   });
 
+  it("serves installable PNG icons in 8-bit RGBA format", async () => {
+    const handler = createHandler({ verifyAccessJwt: vi.fn().mockResolvedValue() });
+    const icon192 = await handler(new Request("https://capture.sota411.me/icons/icon-192.png"), BASE_ENV);
+    const icon512 = await handler(new Request("https://capture.sota411.me/icons/icon-512.png"), BASE_ENV);
+
+    for (const response of [icon192, icon512]) {
+      const bytes = new Uint8Array(await response.arrayBuffer());
+      expect(response.headers.get("content-type")).toBe("image/png");
+      expect(bytes.slice(0, 8)).toEqual(new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]));
+      expect(bytes[24]).toBe(8);
+      expect(bytes[25]).toBe(6);
+    }
+  });
+
   it("serves the capture page with manifest and service worker registration", async () => {
     const handler = createHandler({ verifyAccessJwt: vi.fn().mockResolvedValue() });
     const response = await handler(new Request("https://capture.sota411.me/?title=Shared&url=https://example.com"), BASE_ENV);
