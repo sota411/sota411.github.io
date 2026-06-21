@@ -433,21 +433,27 @@ describe("createHandler PWA routes", () => {
     const handler = createHandler({ verifyAccessJwt: vi.fn().mockResolvedValue() });
     const response = await handler(new Request("https://capture.sota411.me/?title=Shared&url=https://example.com"), BASE_ENV);
     const html = await response.text();
+    const csp = response.headers.get("content-security-policy");
 
     expect(html).toContain('<link rel="manifest" href="/manifest.webmanifest">');
     expect(html).toContain('name="route_nonce"');
+    expect(html).toContain('<details id="metadata-panel" class="metadata-panel" open>');
+    expect(html).toContain("<summary>詳細（任意）</summary>");
     expect(html).toContain('<fieldset class="target-control">');
     expect(html).toContain('<legend class="target-label">保存先</legend>');
     expect(html).toContain("navigator.serviceWorker.register");
+    expect(csp).toContain("manifest-src 'self'");
+    expect(csp).toContain("worker-src 'self'");
   });
 
-  it("keeps the target selector outside the textarea grid row", async () => {
+  it("keeps the memo field as the primary flexible row", async () => {
     const handler = createHandler({ verifyAccessJwt: vi.fn().mockResolvedValue() });
     const response = await handler(new Request("https://capture.sota411.me/assets/capture.css"), BASE_ENV);
     const css = await response.text();
 
-    expect(css).toContain("grid-template-rows: auto auto auto auto minmax(220px, 1fr) auto auto auto;");
-    expect(css).toContain("grid-template-rows: auto auto auto auto minmax(140px, 1fr) auto auto auto;");
+    expect(css).toContain("grid-template-rows: auto minmax(220px, 1fr);");
+    expect(css).toContain("grid-auto-rows: auto;");
+    expect(css).toContain("grid-template-rows: auto minmax(180px, 1fr);");
     expect(css).toContain("overflow-y: auto;");
   });
 

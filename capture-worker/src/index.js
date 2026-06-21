@@ -30,9 +30,11 @@ const SECURITY_HEADERS = {
     "form-action 'self'",
     "frame-ancestors 'none'",
     "img-src 'self' data:",
+    "manifest-src 'self'",
     "object-src 'none'",
     "script-src 'self'",
     "style-src 'self'",
+    "worker-src 'self'",
     "upgrade-insecure-requests",
   ].join("; "),
   "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=()",
@@ -103,7 +105,8 @@ body {
 .capture-form {
   min-height: calc(100vh - 52px);
   display: grid;
-  grid-template-rows: auto auto auto auto minmax(220px, 1fr) auto auto auto;
+  grid-template-rows: auto minmax(220px, 1fr);
+  grid-auto-rows: auto;
   gap: 16px;
   padding: 26px;
 }
@@ -172,6 +175,30 @@ button:focus-visible,
 a:focus-visible {
   outline: 3px solid rgba(0, 0, 0, 0.16);
   outline-offset: 2px;
+}
+
+.metadata-panel {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: rgba(241, 241, 239, 0.54);
+  padding: 0;
+}
+
+.metadata-panel summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  padding: 0 14px;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.metadata-fields {
+  display: grid;
+  gap: 12px;
+  padding: 0 12px 12px;
 }
 
 .target-control {
@@ -382,7 +409,8 @@ a:focus-visible {
   .capture-form {
     height: 100svh;
     min-height: 0;
-    grid-template-rows: auto auto auto auto minmax(140px, 1fr) auto auto auto;
+    grid-template-rows: auto minmax(180px, 1fr);
+    grid-auto-rows: auto;
     padding: max(18px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
     overflow-y: auto;
   }
@@ -418,6 +446,7 @@ const clearText = document.getElementById("clear-text");
 const titleInput = document.getElementById("title");
 const urlInput = document.getElementById("url");
 const textInput = document.getElementById("text");
+const metadataPanel = document.getElementById("metadata-panel");
 const routeNonceInput = document.getElementById("route-nonce");
 const targetInputs = Array.from(document.querySelectorAll('input[name="target_mode"]'));
 const workspace = document.querySelector(".workspace");
@@ -480,6 +509,7 @@ async function restoreShare() {
     titleInput.value = stored.title || "";
     textInput.value = stored.text || "";
     urlInput.value = stored.url || "";
+    metadataPanel.open = Boolean(titleInput.value || urlInput.value);
     updateInterface();
   } catch (_error) {
     statusEl.dataset.state = "error";
@@ -543,6 +573,7 @@ clearText.addEventListener("click", () => {
   titleInput.value = "";
   urlInput.value = "";
   textInput.value = "";
+  metadataPanel.open = false;
   statusEl.dataset.state = "";
   statusEl.textContent = "";
   textInput.focus();
@@ -594,7 +625,10 @@ form.addEventListener("submit", async (event) => {
       statusEl.dataset.state = "warning";
     }
     statusEl.textContent = "保存しました: " + result.path + " (" + elapsedMs + "ms)" + cleanupWarning;
-    form.reset();
+    titleInput.value = "";
+    urlInput.value = "";
+    textInput.value = "";
+    metadataPanel.open = false;
     routeNonceInput.value = "";
     updateInterface();
   } catch (error) {
@@ -1538,6 +1572,7 @@ function createNonceValue() {
 }
 
 function renderPage({ title = "", text = "", url = "", routeNonce = "", error = "" } = {}) {
+  const metadataOpen = title || url ? " open" : "";
   return `<!doctype html>
 <html lang="ja">
   <head>
@@ -1561,15 +1596,25 @@ function renderPage({ title = "", text = "", url = "", routeNonce = "", error = 
 
           <input id="route-nonce" type="hidden" name="route_nonce" value="${escapeHtml(routeNonce)}">
 
-          <label class="field-row">
-            <span>Title</span>
-            <input id="title" name="title" maxlength="${MAX_TITLE_LENGTH}" value="${escapeHtml(title)}" placeholder="共有元タイトル">
+          <label class="field-row memo-field">
+            <span class="visually-hidden">Memo</span>
+            <textarea id="text" name="text" rows="10" maxlength="${MAX_TEXT_LENGTH}" placeholder="メモやURLをここに入力...">${escapeHtml(text)}</textarea>
           </label>
 
-          <label class="field-row">
-            <span>URL</span>
-            <input id="url" name="url" maxlength="${MAX_URL_LENGTH}" value="${escapeHtml(url)}" placeholder="https://example.com/article">
-          </label>
+          <details id="metadata-panel" class="metadata-panel"${metadataOpen}>
+            <summary>詳細（任意）</summary>
+            <div class="metadata-fields">
+              <label class="field-row">
+                <span>Title</span>
+                <input id="title" name="title" maxlength="${MAX_TITLE_LENGTH}" value="${escapeHtml(title)}" placeholder="共有元タイトル">
+              </label>
+
+              <label class="field-row">
+                <span>URL</span>
+                <input id="url" name="url" maxlength="${MAX_URL_LENGTH}" value="${escapeHtml(url)}" placeholder="https://example.com/article">
+              </label>
+            </div>
+          </details>
 
           <fieldset class="target-control">
             <legend class="target-label">保存先</legend>
@@ -1579,11 +1624,6 @@ function renderPage({ title = "", text = "", url = "", routeNonce = "", error = 
               <label><input type="radio" name="target_mode" value="knowledge"><span>knowledge</span></label>
             </div>
           </fieldset>
-
-          <label class="field-row memo-field">
-            <span class="visually-hidden">Memo</span>
-            <textarea id="text" name="text" rows="10" maxlength="${MAX_TEXT_LENGTH}" placeholder="メモやURLをここに入力...">${escapeHtml(text)}</textarea>
-          </label>
 
           <div id="url-preview" class="url-preview" hidden>
             <div>
