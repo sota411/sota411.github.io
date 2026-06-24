@@ -161,6 +161,36 @@ body {
   gap: 8px;
 }
 
+.mode-switch {
+  display: inline-grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 3px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: #eeeeec;
+  padding: 3px;
+}
+
+.mode-switch-link {
+  min-width: 74px;
+  min-height: 28px;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.mode-switch-link[aria-current="page"] {
+  background: var(--surface-strong);
+  color: var(--ink);
+  box-shadow: 0 8px 18px var(--soft-shadow);
+}
+
 .install-button,
 .diagnostics-button {
   min-width: 104px;
@@ -412,6 +442,18 @@ a:focus-visible {
 .self-progress {
   display: grid;
   gap: 14px;
+}
+
+.self-progress-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.self-mode-switch .mode-switch-link {
+  min-width: 66px;
+  min-height: 26px;
 }
 
 .self-progress-label {
@@ -770,6 +812,32 @@ a:focus-visible {
 
   .status {
     text-align: left;
+  }
+
+  .composer-topbar {
+    align-items: start;
+  }
+
+  .topbar-actions {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
+  .mode-switch {
+    order: -1;
+    width: 100%;
+  }
+
+  .mode-switch-link {
+    min-width: 0;
+  }
+
+  .self-progress-head {
+    align-items: start;
+  }
+
+  .self-mode-switch {
+    width: min(168px, 52vw);
   }
 
   .self-stage {
@@ -3186,7 +3254,7 @@ function renderPage({ title = "", text = "", url = "", routeNonce = "", error = 
           <header class="composer-topbar">
             <h1 id="capture-title">Capture</h1>
             <div class="topbar-actions">
-              <a class="diagnostics-button topbar-link" href="/self-understanding" target="_blank" rel="noopener" aria-label="自己理解の回答ページを開く">自己理解</a>
+              ${renderModeSwitch("capture")}
               <button id="install-diagnostics" class="diagnostics-button" type="button" aria-label="PWA状態を確認">状態</button>
               <button id="install-app" class="install-button" type="button" aria-label="PWAとしてインストール" hidden>インストール</button>
             </div>
@@ -3251,6 +3319,14 @@ function renderPage({ title = "", text = "", url = "", routeNonce = "", error = 
 </html>`;
 }
 
+function renderModeSwitch(active, extraClass = "") {
+  const classes = extraClass ? `mode-switch ${extraClass}` : "mode-switch";
+  return `<nav class="${classes}" aria-label="画面切替">
+                <a class="mode-switch-link" href="/"${active === "capture" ? ' aria-current="page"' : ""}>Capture</a>
+                <a class="mode-switch-link" href="/self-understanding"${active === "self" ? ' aria-current="page"' : ""}>質問</a>
+              </nav>`;
+}
+
 function renderSelfUnderstandingPage() {
   return `<!doctype html>
 <html lang="ja">
@@ -3269,7 +3345,10 @@ function renderSelfUnderstandingPage() {
     <main id="self-understanding-app" class="self-screen">
       <section class="self-stage" aria-labelledby="question-text">
         <header class="self-progress" aria-label="回答進捗">
-          <span id="progress-label" class="self-progress-label">設問 -/-</span>
+          <div class="self-progress-head">
+            <span id="progress-label" class="self-progress-label">設問 -/-</span>
+            ${renderModeSwitch("self", "self-mode-switch")}
+          </div>
           <div class="self-progress-track" aria-hidden="true">
             <span id="progress-fill" class="self-progress-fill"></span>
           </div>

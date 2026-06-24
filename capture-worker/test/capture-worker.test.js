@@ -968,6 +968,9 @@ describe("createHandler PWA routes", () => {
     expect(html).toContain('name="route_nonce"');
     expect(html).toContain('id="install-diagnostics"');
     expect(html).toContain('id="install-app"');
+    expect(html).toContain('class="mode-switch"');
+    expect(html).toContain('href="/" aria-current="page"');
+    expect(html).toContain('href="/self-understanding"');
     expect(html).toContain('<button id="install-app" class="install-button" type="button" aria-label="PWAとしてインストール" hidden>');
     expect(html).toContain("PWA状態を確認");
     expect(html).toContain("PWAとしてインストール");
@@ -1127,15 +1130,17 @@ describe("createHandler PWA routes", () => {
 });
 
 describe("createHandler self-understanding flow", () => {
-  it("links to the answer page from the capture page in a separate tab", async () => {
+  it("switches between capture and question modes on the capture page", async () => {
     const handler = createHandler({ verifyAccessJwt: vi.fn().mockResolvedValue() });
     const response = await handler(new Request("https://capture.sota411.me/"), BASE_ENV);
     const html = await response.text();
 
     expect(response.status).toBe(200);
+    expect(html).toContain('class="mode-switch"');
+    expect(html).toContain('href="/" aria-current="page"');
     expect(html).toContain('href="/self-understanding"');
-    expect(html).toContain('target="_blank"');
-    expect(html).toContain("自己理解");
+    expect(html).toContain(">質問</a>");
+    expect(html).not.toContain('target="_blank"');
   });
 
   it("serves the answer page and current queued question", async () => {
@@ -1154,6 +1159,9 @@ describe("createHandler self-understanding flow", () => {
 
     expect(page.status).toBe(200);
     expect(html).toContain('id="self-understanding-app"');
+    expect(html).toContain('class="mode-switch self-mode-switch"');
+    expect(html).toContain('href="/"');
+    expect(html).toContain('href="/self-understanding" aria-current="page"');
     expect(html).toContain('class="self-screen"');
     expect(html).toContain('id="progress-label"');
     expect(html).toContain('class="self-progress-track"');
