@@ -39,6 +39,30 @@
 - 成功レスポンスに `queued` は含めません。
 - 既存 path 衝突は HTTP 409 として返します。
 
+## 自己理解質問ページ
+
+`GET /self-understanding` は、Capture ページから別タブで開く自己理解質問ページです。質問は Vault の `02_work/vault_ops/自己理解質問バンク.md` から読み、回答は `00_self/identity/自己理解質問ログ.md` に 1 問 1 レコードで追記します。
+
+関連 API:
+
+- `GET /api/self-understanding/questions`: 未回答質問、残数、実行中の生成ジョブを返します。
+- `POST /api/self-understanding/answers`: `questionId` と `answer` を受け取り、回答ログへ追記します。
+- `POST /api/self-understanding/generation-jobs`: 質問補充ジョブを `queued` で作成します。
+- `GET /api/self-understanding/generation-jobs/:id`: 生成ジョブの状態を返します。
+- `GET /api/notifications/config`: Push API 用の VAPID public key だけを返します。
+- `POST /api/notifications/subscriptions`: Push API の購読情報を Vault に保存します。
+
+質問補充は Worker では実行しません。Worker はジョブを Vault に書き込み、PC 側の `career-vault-question-generator.timer` が `codex exec` を呼び出して質問バンクを補充します。生成スクリプトは fail fast を優先し、Vault の worktree が dirty、同期 service が active、`git pull --ff-only` が失敗、許可外ファイルに差分がある、生成 JSON が schema や幹枝 quota を満たさない場合は停止します。
+
+ローカル確認コマンド:
+
+```bash
+npm run questions:check
+npm run questions:generate
+systemctl --user status career-vault-question-generator.timer
+journalctl --user -u career-vault-question-generator.service
+```
+
 ## 必須環境変数
 
 `wrangler.toml` には公開してよい既定値だけを置いています。以下は Cloudflare dashboard または `wrangler secret put` で設定します。
@@ -49,6 +73,8 @@
 - `POLICY_AUD`: Cloudflare Access application の AUD tag
 - `ALLOWED_EMAIL`: 送信を許可する本人メールアドレス
 - `ROUTE_CONTEXT_SECRET`: `/share` route context Cookie の HMAC 署名用 secret
+- `VAPID_PUBLIC_KEY`: Push API 購読時にブラウザへ渡す public key
+- `VAPID_PRIVATE_KEY`: Push API 通知送信用の private key
 
 `wrangler.toml` で設定済みの値:
 
@@ -63,6 +89,7 @@
 ```bash
 npm install
 npm run capture:test
+npm run questions:check
 node --check capture-worker/src/index.js
 npx wrangler@4.100.0 deploy --dry-run --config capture-worker/wrangler.toml
 npm run capture:dev
@@ -75,7 +102,20 @@ npm run capture:deploy
 2. Cloudflare Access application を作成し、policy で `ALLOWED_EMAIL` の完全一致だけを許可します。
 3. Access application の AUD tag を `POLICY_AUD` に設定します。
 4. `GITHUB_TOKEN`, `GITHUB_REPO`, `TEAM_DOMAIN`, `POLICY_AUD`, `ALLOWED_EMAIL`, `ROUTE_CONTEXT_SECRET` を Worker secret として設定します。
-5. GitHub token は Cloudflare secret として設定し、ブラウザへ渡しません。
+5. `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` を Worker secret として設定します。
+6. GitHub token と VAPID private key は Cloudflare secret として設定し、ブラウザへ渡しません。
+
+## PC 側の質問生成 timer
+
+ローカルの質問生成では、次の環境変数を `%h/.config/career-vault-question-generator.env` に設定します。
+
+```text
+VAPID_SUBJECT=mailto:your-address@example.com
+VAPID_PUBLIC_KEY=...
+VAPID_PRIVATE_KEY=...
+```
+
+`CAREER_VAULT_DIR` を設定すると、既定の `/home/sota411/Documents/Obsidian Vault/キャリア設計` 以外の Vault を対象にできます。
 
 ## 本番確認
 

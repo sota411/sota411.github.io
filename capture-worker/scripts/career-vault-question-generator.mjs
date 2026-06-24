@@ -1,0 +1,477 @@
+#!/usr/bin/env node
+import { execFileSync, spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import process from "node:process";
+import webPush from "web-push";
+
+const VAULT_DIR = process.env.CAREER_VAULT_DIR || "/home/sota411/Documents/Obsidian Vault/キャリア設計";
+const QUESTION_BANK_PATH = "02_work/vault_ops/自己理解質問バンク.md";
+const QUESTION_LOG_PATH = "00_self/identity/自己理解質問ログ.md";
+const GENERATION_JOBS_PATH = "02_work/vault_ops/自己理解質問生成ジョブ.md";
+const SUBSCRIPTIONS_PATH = "02_work/vault_ops/自己理解通知購読.md";
+const LOOP_PROMPT_PATH = "02_work/vault_ops/自己理解質問生成_loop.md";
+const ALLOWED_DIFF_PATHS = new Set([QUESTION_BANK_PATH, GENERATION_JOBS_PATH]);
+const TARGET_TOTAL = 12;
+const TARGET_TRUNK = 8;
+const TARGET_BRANCH = 4;
+
+const QUESTION_BANK_HEADER = `# 自己理解質問バンク
+
+## 未回答キュー
+
+| id | status | domain | theme | coverage_role | parent_id | axis | question_text | pole_a | pole_b | question_intent | source_context | created_at |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+`;
+const GENERATION_JOBS_HEADER = `# 自己理解質問生成ジョブ
+
+| id | status | requested_at | completed_at | result | message |
+| --- | --- | --- | --- | --- | --- |
+`;
+
+async function main() {
+  process.chdir(VAULT_DIR);
+  ensureCleanWorktree();
+  ensureSyncServiceInactive();
+  run("git", ["fetch", "--prune"]);
+  run("git", ["pull", "--ff-only"]);
+
+  const jobState = loadJobState();
+  const job = jobState.jobs.find((item) => item.status === "queued");
+  if (!job) {
+    console.log("no queued self-understanding generation job");
+    return;
+  }
+
+  updateJob(job.id, "running", "", "codex exec で質問候補を生成中");
+  let generated = [];
+  try {
+    generated = generateQuestions(job.id);
+    appendQuestions(generated);
+    updateJob(job.id, "completed", `added:${generated.length}`, "質問バンクを補充しました");
+  } catch (error) {
+    updateJob(job.id, "failed", "error", tableSafeMessage(publicErrorMessage(error)));
+    commitAndPush(`chore: 自己理解質問生成ジョブ失敗を記録 ${job.id}`);
+    throw error;
+  }
+  commitAndPush(`feat: 自己理解質問を補充 ${job.id}`);
+  await sendCompletionNotifications(job.id, generated.length);
+}
+
+function ensureCleanWorktree() {
+  run("git", ["rev-parse", "--is-inside-work-tree"]);
+  const status = capture("git", ["status", "--porcelain=v1", "--untracked-files=all"]);
+  if (status.trim()) {
+    throw new Error(`working tree is not clean; refusing to generate\n${status}`);
+  }
+}
+
+function ensureSyncServiceInactive() {
+  const result = spawnSync("systemctl", ["--user", "is-active", "career-vault-sync.service"], {
+    encoding: "utf8",
+  });
+  if (result.status === 0 && result.stdout.trim() === "active") {
+    throw new Error("career-vault-sync.service is active; refusing to generate");
+  }
+}
+
+function generateQuestions(jobId) {
+  const bank = parseQuestionBank(readVaultFile(QUESTION_BANK_PATH, QUESTION_BANK_HEADER));
+  const answeredIds = new Set(parseAnswerLog(readVaultFile(QUESTION_LOG_PATH, "")).map((item) => item.id));
+  const remaining = bank.filter((question) => question.status === "queued" && !answeredIds.has(question.id));
+  const request = generationRequest(remaining);
+  const prompt = buildCodexPrompt({ jobId, bank, remaining, request });
+  const result = spawnSync("codex", [
+    "exec",
+    "-C",
+    VAULT_DIR,
+    "--sandbox",
+    "read-only",
+    "--ask-for-approval",
+    "never",
+    "-",
+  ], {
+    input: prompt,
+    encoding: "utf8",
+    maxBuffer: 1024 * 1024 * 8,
+  });
+  if (result.status !== 0) {
+    throw new Error(`codex exec failed: ${result.stderr || result.stdout}`);
+  }
+  const questions = JSON.parse(extractJson(result.stdout));
+  return validateGeneratedQuestions(assignQuestionIds(questions, bank), request, bank);
+}
+
+function generationRequest(remaining) {
+  const currentTrunk = remaining.filter((question) => question.coverage_role === "trunk").length;
+  const currentBranch = remaining.filter((question) => question.coverage_role === "branch").length;
+  let trunk = Math.max(0, TARGET_TRUNK - currentTrunk);
+  let branch = Math.max(0, TARGET_BRANCH - currentBranch);
+  if (remaining.length >= TARGET_TOTAL && trunk + branch === 0) {
+    trunk = 2;
+    branch = 2;
+  }
+  while (remaining.length + trunk + branch < TARGET_TOTAL) {
+    if (trunk < branch * 2) {
+      trunk += 1;
+    } else {
+      branch += 1;
+    }
+  }
+  return { trunk, branch, total: trunk + branch };
+}
+
+function buildCodexPrompt({ jobId, bank, remaining, request }) {
+  const basePrompt = readVaultFile(LOOP_PROMPT_PATH, "");
+  const contextFiles = [
+    QUESTION_LOG_PATH,
+    "00_self/identity/価値観_面接軸.md",
+    "01_direction/criteria/企業選びの軸.md",
+    "01_direction/vision/将来像.md",
+    "00_self/feedback/企業FBまとめ.md",
+  ].map((path) => `## ${path}\n\n${readVaultFile(path, "")}`).join("\n\n");
+  return `${basePrompt}
+
+# 今回の生成ジョブ
+
+- job_id: ${jobId}
+- 必要な幹質問数: ${request.trunk}
+- 必要な枝質問数: ${request.branch}
+- 合計: ${request.total}
+
+# 未回答質問の現在値
+
+${JSON.stringify(remaining, null, 2)}
+
+# 質問バンク全体
+
+${JSON.stringify(bank, null, 2)}
+
+# 参照文脈
+
+${contextFiles}
+
+# 出力形式
+
+次の JSON 配列だけを返してください。Markdown, 説明文, コードフェンスは禁止です。
+各要素は domain, theme, coverage_role, parent_id, axis, question_text, pole_a, pole_b, question_intent, source_context を持たせてください。
+coverage_role は trunk または branch だけです。
+`;
+}
+
+export function assignQuestionIds(questions, bank) {
+  const today = tokyoDateCompact(new Date());
+  const maxSerial = bank
+    .map((question) => question.id)
+    .filter((id) => id.startsWith(`SQ-${today}-`))
+    .map((id) => Number(id.slice(-3)))
+    .filter((value) => Number.isInteger(value))
+    .reduce((max, value) => Math.max(max, value), 0);
+  return questions.map((question, index) => ({
+    ...question,
+    id: `SQ-${today}-${String(maxSerial + index + 1).padStart(3, "0")}`,
+    status: "queued",
+    created_at: tokyoDate(new Date()),
+  }));
+}
+
+export function validateGeneratedQuestions(questions, request, bank) {
+  if (!Array.isArray(questions) || questions.length !== request.total) {
+    throw new Error("generated question count is invalid");
+  }
+  const trunk = questions.filter((question) => question.coverage_role === "trunk").length;
+  const branch = questions.filter((question) => question.coverage_role === "branch").length;
+  if (trunk !== request.trunk || branch !== request.branch) {
+    throw new Error("generated question trunk/branch quota is invalid");
+  }
+  const required = [
+    "id",
+    "status",
+    "domain",
+    "theme",
+    "coverage_role",
+    "parent_id",
+    "axis",
+    "question_text",
+    "pole_a",
+    "pole_b",
+    "question_intent",
+    "source_context",
+    "created_at",
+  ];
+  const existingIds = new Set(bank.map((question) => question.id));
+  const generatedIds = new Set();
+  for (const question of questions) {
+    for (const field of required) {
+      assertTableCell(question[field], field);
+    }
+    for (const field of required.filter((item) => item !== "parent_id")) {
+      assertNonEmptyTableCell(question[field], field);
+    }
+    if (!/^SQ-\d{8}-\d{3}$/.test(question.id)) {
+      throw new Error("id is invalid");
+    }
+    if (generatedIds.has(question.id) || existingIds.has(question.id)) {
+      throw new Error("id is duplicated");
+    }
+    generatedIds.add(question.id);
+    if (question.status !== "queued") {
+      throw new Error("status is invalid");
+    }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(question.created_at)) {
+      throw new Error("created_at is invalid");
+    }
+    if (question.coverage_role !== "trunk" && question.coverage_role !== "branch") {
+      throw new Error("coverage_role is invalid");
+    }
+    if (question.coverage_role === "trunk" && question.parent_id) {
+      throw new Error("trunk parent_id must be empty");
+    }
+    if (question.coverage_role === "branch" && !existingIds.has(question.parent_id)) {
+      throw new Error("branch parent_id must reference an existing question");
+    }
+  }
+  return questions;
+}
+
+function appendQuestions(questions) {
+  const current = readVaultFile(QUESTION_BANK_PATH, QUESTION_BANK_HEADER);
+  const lines = questions.map((question) => `| ${[
+    question.id,
+    question.status,
+    question.domain,
+    question.theme,
+    question.coverage_role,
+    question.parent_id,
+    question.axis,
+    question.question_text,
+    question.pole_a,
+    question.pole_b,
+    question.question_intent,
+    question.source_context,
+    question.created_at,
+  ].map(assertTableCell).join(" | ")} |`);
+  writeVaultFile(QUESTION_BANK_PATH, `${current.replace(/\s*$/, "\n")}${lines.join("\n")}\n`);
+}
+
+function loadJobState() {
+  const content = readVaultFile(GENERATION_JOBS_PATH, GENERATION_JOBS_HEADER);
+  return {
+    content,
+    jobs: parseGenerationJobs(content),
+  };
+}
+
+function updateJob(jobId, status, result, message) {
+  const state = loadJobState();
+  const now = new Date().toISOString();
+  const rows = state.jobs.map((job) => {
+    if (job.id !== jobId) {
+      return job;
+    }
+    return {
+      ...job,
+      status,
+      completed_at: status === "completed" || status === "failed" ? now : job.completed_at,
+      result,
+      message,
+    };
+  });
+  const content = `${GENERATION_JOBS_HEADER}${rows.map((job) => `| ${[
+    job.id,
+    job.status,
+    job.requested_at,
+    job.completed_at,
+    job.result,
+    job.message,
+  ].map(assertTableCell).join(" | ")} |`).join("\n")}\n`;
+  writeVaultFile(GENERATION_JOBS_PATH, content);
+}
+
+function commitAndPush(message) {
+  const changed = changedWorktreePaths();
+  for (const path of changed) {
+    if (!ALLOWED_DIFF_PATHS.has(path)) {
+      throw new Error(`allowlist violation: ${path}`);
+    }
+  }
+  if (!changed.length) {
+    return;
+  }
+  run("git", ["add", ...changed]);
+  run("git", ["commit", "-m", message]);
+  run("git", ["push"]);
+}
+
+function changedWorktreePaths() {
+  return capture("git", ["-c", "core.quotepath=false", "status", "--porcelain=v1", "--untracked-files=all"])
+    .trim()
+    .split(/\n/)
+    .filter(Boolean)
+    .map((line) => line.slice(3).trim())
+    .map((path) => path.includes(" -> ") ? path.split(" -> ").pop() : path);
+}
+
+async function sendCompletionNotifications(jobId, addedCount) {
+  if (!process.env.VAPID_SUBJECT || !process.env.VAPID_PUBLIC_KEY || !process.env.VAPID_PRIVATE_KEY) {
+    console.error("VAPID env is missing; skipping push notifications");
+    return;
+  }
+  const subscriptions = parseNotificationSubscriptions(readVaultFile(SUBSCRIPTIONS_PATH, ""));
+  if (!subscriptions.length) {
+    return;
+  }
+  webPush.setVapidDetails(process.env.VAPID_SUBJECT, process.env.VAPID_PUBLIC_KEY, process.env.VAPID_PRIVATE_KEY);
+  const payload = JSON.stringify({
+    title: "自己理解質問",
+    body: `${addedCount}件の質問を追加しました`,
+    url: "/self-understanding",
+    jobId,
+  });
+  const results = await Promise.allSettled(
+    subscriptions.map((subscription) => webPush.sendNotification(subscription, payload)),
+  );
+  for (const result of results) {
+    if (result.status === "rejected") {
+      console.error("push notification failed", publicErrorMessage(result.reason));
+    }
+  }
+}
+
+function parseQuestionBank(content) {
+  return parseMarkdownRows(content)
+    .filter((columns) => columns.length === 13)
+    .filter((columns) => columns[0] !== "id")
+    .map((columns) => ({
+      id: columns[0],
+      status: columns[1],
+      domain: columns[2],
+      theme: columns[3],
+      coverage_role: columns[4],
+      parent_id: columns[5],
+      axis: columns[6],
+      question_text: columns[7],
+      pole_a: columns[8],
+      pole_b: columns[9],
+      question_intent: columns[10],
+      source_context: columns[11],
+      created_at: columns[12],
+    }));
+}
+
+function parseAnswerLog(content) {
+  return parseMarkdownRows(content)
+    .filter((columns) => columns.length === 9)
+    .filter((columns) => columns[0] !== "id")
+    .map((columns) => ({ id: columns[0] }));
+}
+
+function parseGenerationJobs(content) {
+  return parseMarkdownRows(content)
+    .filter((columns) => columns.length === 6)
+    .filter((columns) => columns[0] !== "id")
+    .map((columns) => ({
+      id: columns[0],
+      status: columns[1],
+      requested_at: columns[2],
+      completed_at: columns[3],
+      result: columns[4],
+      message: columns[5],
+    }));
+}
+
+function parseNotificationSubscriptions(content) {
+  return parseMarkdownRows(content)
+    .filter((columns) => columns.length === 7)
+    .filter((columns) => columns[0] !== "id")
+    .filter((columns) => columns[6] === "active")
+    .map((columns) => ({
+      endpoint: columns[2],
+      keys: {
+        p256dh: columns[3],
+        auth: columns[4],
+      },
+    }));
+}
+
+function parseMarkdownRows(content) {
+  return content.split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => line.startsWith("|") && line.endsWith("|"))
+    .map((line) => line.slice(1, -1).split("|").map((column) => column.trim()))
+    .filter((columns) => !columns.every((column) => /^:?-{3,}:?$/.test(column)));
+}
+
+export function extractJson(output) {
+  const trimmed = output.trim();
+  if (trimmed.startsWith("[") && trimmed.endsWith("]")) {
+    return trimmed;
+  }
+  throw new Error("codex output must be a JSON array only");
+}
+
+function assertTableCell(value, field = "value") {
+  const text = String(value ?? "").trim();
+  if (text.includes("|") || text.includes("\n") || text.includes("\r")) {
+    throw new Error(`${field} contains a table-breaking character`);
+  }
+  return text;
+}
+
+function assertNonEmptyTableCell(value, field = "value") {
+  const text = assertTableCell(value, field);
+  if (!text) {
+    throw new Error(`${field} is required`);
+  }
+  return text;
+}
+
+export function tableSafeMessage(value) {
+  const text = String(value ?? "")
+    .replaceAll("|", "/")
+    .replace(/\s+/g, " ")
+    .trim();
+  return text ? text.slice(0, 500) : "unknown error";
+}
+
+function readVaultFile(path, fallback) {
+  const fullPath = join(VAULT_DIR, path);
+  return existsSync(fullPath) ? readFileSync(fullPath, "utf8") : fallback;
+}
+
+function writeVaultFile(path, content) {
+  writeFileSync(join(VAULT_DIR, path), content, "utf8");
+}
+
+function run(command, args) {
+  execFileSync(command, args, { stdio: "inherit" });
+}
+
+function capture(command, args) {
+  return execFileSync(command, args, { encoding: "utf8" });
+}
+
+function tokyoDate(date) {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Tokyo",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(date);
+}
+
+function tokyoDateCompact(date) {
+  return tokyoDate(date).replaceAll("-", "");
+}
+
+function publicErrorMessage(error) {
+  return error instanceof Error ? error.message : String(error);
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  main().catch((error) => {
+    console.error(publicErrorMessage(error));
+    process.exitCode = 1;
+  });
+}

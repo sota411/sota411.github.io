@@ -16,6 +16,35 @@ const JSON_CONTENT_TYPE_RE = /^application\/json(?:\s*;|$)/i;
 const FORM_CONTENT_TYPE_RE = /^application\/x-www-form-urlencoded(?:\s*;|$)/i;
 const URL_RE = /https?:\/\/[^\s<>"')\]]+/i;
 const BAD_FILENAME_CHARS_RE = /[\\/?%*:|"<>]/g;
+const QUESTION_BANK_PATH = "02_work/vault_ops/自己理解質問バンク.md";
+const QUESTION_LOG_PATH = "00_self/identity/自己理解質問ログ.md";
+const GENERATION_JOBS_PATH = "02_work/vault_ops/自己理解質問生成ジョブ.md";
+const NOTIFICATION_SUBSCRIPTIONS_PATH = "02_work/vault_ops/自己理解通知購読.md";
+const SELF_UNDERSTANDING_ANSWER_VALUES = new Set(["A2", "A1", "N0", "B1", "B2"]);
+const GENERATION_ACTIVE_STATUSES = new Set(["queued", "running"]);
+const SELF_UNDERSTANDING_HEADER = `# 自己理解質問ログ
+
+## 運用方針
+
+- 1問1レコードで残す。
+- 回答は \`A2\`, \`A1\`, \`N0\`, \`B1\`, \`B2\` の5段階にする。
+- LLM は、このログを読んで次の質問を調整する。
+
+## 回答ログ
+
+| id | asked_at | domain | axis | pole_a | pole_b | answer | question_intent | source_context |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+`;
+const GENERATION_JOBS_HEADER = `# 自己理解質問生成ジョブ
+
+| id | status | requested_at | completed_at | result | message |
+| --- | --- | --- | --- | --- | --- |
+`;
+const NOTIFICATION_SUBSCRIPTIONS_HEADER = `# 自己理解通知購読
+
+| id | created_at | endpoint | p256dh | auth | expiration_time | status |
+| --- | --- | --- | --- | --- | --- | --- |
+`;
 const ICON_192_BASE64 =
   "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";
 const ICON_512_BASE64 =
@@ -352,6 +381,79 @@ a:focus-visible {
 
 .status[data-state="warning"] {
   color: var(--warning);
+}
+
+.topbar-link {
+  display: inline-grid;
+  place-items: center;
+  text-decoration: none;
+}
+
+.question-shell {
+  gap: 18px;
+}
+
+.question-panel {
+  display: grid;
+  gap: 16px;
+}
+
+.question-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.question-pill {
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: #eeeeec;
+  color: var(--muted);
+  padding: 6px 10px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.question-text {
+  margin: 0;
+  color: var(--ink);
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.65;
+}
+
+.poles {
+  display: grid;
+  gap: 10px;
+}
+
+.pole {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--field);
+  padding: 14px;
+}
+
+.pole strong {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 12px;
+}
+
+.pole span {
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.65;
+}
+
+.answer-control .segments {
+  width: 100%;
+  grid-template-columns: repeat(5, minmax(44px, 1fr));
+}
+
+.generation-panel {
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
 }
 
 .action-bar {
@@ -1054,6 +1156,211 @@ form.addEventListener("submit", async (event) => {
 updateInterface();
 restoreShare();`;
 
+const SELF_UNDERSTANDING_JS = `const app = document.getElementById("self-understanding-app");
+const questionText = document.getElementById("question-text");
+const poleA = document.getElementById("pole-a");
+const poleB = document.getElementById("pole-b");
+const questionMeta = document.getElementById("question-meta");
+const remaining = document.getElementById("remaining");
+const answerForm = document.getElementById("answer-form");
+const answerInputs = Array.from(document.querySelectorAll('input[name="answer"]'));
+const submitAnswer = document.getElementById("submit-answer");
+const requestGeneration = document.getElementById("request-generation");
+const enableNotifications = document.getElementById("enable-notifications");
+const jobStatus = document.getElementById("job-status");
+const statusEl = document.getElementById("self-status");
+let currentQuestion = null;
+let currentJobId = "";
+let jobPollTimer = 0;
+
+function setStatus(text, state = "") {
+  statusEl.dataset.state = state;
+  statusEl.textContent = text;
+}
+
+async function fetchJson(path, options = {}) {
+  const response = await fetch(path, {
+    credentials: "same-origin",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      "X-Capture-Request": "1",
+      ...(options.headers || {}),
+    },
+  });
+  const body = await response.json();
+  if (!response.ok) {
+    throw new Error(body.error || "Request failed");
+  }
+  return body;
+}
+
+async function loadQuestionState() {
+  const state = await fetchJson("/api/self-understanding/questions", { method: "GET", headers: {} });
+  renderQuestionState(state);
+}
+
+function renderQuestionState(state) {
+  currentQuestion = state.question;
+  if (!currentQuestion) {
+    questionText.textContent = "未回答の質問がありません。";
+    poleA.textContent = "";
+    poleB.textContent = "";
+    questionMeta.textContent = "";
+    submitAnswer.disabled = true;
+  } else {
+    questionText.textContent = currentQuestion.questionText;
+    poleA.textContent = currentQuestion.poleA;
+    poleB.textContent = currentQuestion.poleB;
+    questionMeta.textContent = currentQuestion.id + " / " + currentQuestion.theme + " / " + currentQuestion.coverageRole;
+    submitAnswer.disabled = false;
+  }
+  remaining.textContent = "未回答 " + state.remaining.total + "問 / 幹 " + state.remaining.trunk + "問 / 枝 " + state.remaining.branch + "問";
+  if (state.activeJob) {
+    currentJobId = state.activeJob.id;
+    renderJob(state.activeJob);
+    startJobPolling();
+  }
+}
+
+function selectedAnswer() {
+  const selected = answerInputs.find((input) => input.checked);
+  return selected ? selected.value : "";
+}
+
+answerForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (!currentQuestion) {
+    setStatus("回答できる質問がありません", "warning");
+    return;
+  }
+  const answer = selectedAnswer();
+  if (!answer) {
+    setStatus("回答を選んでください", "warning");
+    return;
+  }
+  submitAnswer.disabled = true;
+  setStatus("回答を保存中...");
+  try {
+    await fetchJson("/api/self-understanding/answers", {
+      method: "POST",
+      body: JSON.stringify({
+        questionId: currentQuestion.id,
+        answer,
+      }),
+    });
+    for (const input of answerInputs) {
+      input.checked = false;
+    }
+    setStatus("回答を保存しました");
+    await loadQuestionState();
+  } catch (error) {
+    setStatus(error instanceof Error ? error.message : "回答保存に失敗しました", "error");
+  } finally {
+    submitAnswer.disabled = !currentQuestion;
+  }
+});
+
+requestGeneration.addEventListener("click", async () => {
+  requestGeneration.disabled = true;
+  setStatus("質問生成ジョブを作成中...");
+  try {
+    const result = await fetchJson("/api/self-understanding/generation-jobs", {
+      method: "POST",
+      body: JSON.stringify({}),
+    });
+    currentJobId = result.jobId;
+    renderJob({ id: result.jobId, status: result.status, message: "生成待ちです" });
+    startJobPolling();
+    setStatus("質問生成ジョブをキューに入れました");
+  } catch (error) {
+    setStatus(error instanceof Error ? error.message : "生成ジョブを作成できませんでした", "error");
+  } finally {
+    requestGeneration.disabled = false;
+  }
+});
+
+enableNotifications.addEventListener("click", async () => {
+  try {
+    await ensurePushSubscription();
+    setStatus("通知を有効にしました");
+  } catch (error) {
+    setStatus(error instanceof Error ? error.message : "通知を有効にできませんでした", "error");
+  }
+});
+
+async function ensurePushSubscription() {
+  if (!("Notification" in window) || !("serviceWorker" in navigator) || !("PushManager" in window)) {
+    throw new Error("このブラウザではPush通知を使えません");
+  }
+  await navigator.serviceWorker.register("/service-worker.js");
+  const config = await fetchJson("/api/notifications/config", { method: "GET", headers: {} });
+  if (!config.publicKey) {
+    throw new Error("通知用の公開鍵が未設定です");
+  }
+  const permission = await Notification.requestPermission();
+  if (permission !== "granted") {
+    throw new Error("通知が許可されていません");
+  }
+  const registration = await navigator.serviceWorker.ready;
+  let subscription = await registration.pushManager.getSubscription();
+  if (!subscription) {
+    subscription = await registration.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: urlBase64ToUint8Array(config.publicKey),
+    });
+  }
+  await fetchJson("/api/notifications/subscriptions", {
+    method: "POST",
+    body: JSON.stringify(subscription.toJSON()),
+  });
+}
+
+function urlBase64ToUint8Array(value) {
+  const padding = "=".repeat((4 - value.length % 4) % 4);
+  const base64 = (value + padding).replace(/-/g, "+").replace(/_/g, "/");
+  const raw = atob(base64);
+  const output = new Uint8Array(raw.length);
+  for (let index = 0; index < raw.length; index += 1) {
+    output[index] = raw.charCodeAt(index);
+  }
+  return output;
+}
+
+function renderJob(job) {
+  if (!job || !job.id) {
+    jobStatus.textContent = "生成ジョブはありません";
+    return;
+  }
+  jobStatus.textContent = job.id + " / " + job.status + (job.message ? " / " + job.message : "");
+}
+
+function startJobPolling() {
+  if (!currentJobId || jobPollTimer) {
+    return;
+  }
+  jobPollTimer = window.setInterval(async () => {
+    try {
+      const result = await fetchJson("/api/self-understanding/generation-jobs/" + encodeURIComponent(currentJobId), {
+        method: "GET",
+        headers: {},
+      });
+      renderJob(result.job);
+      if (result.job.status === "completed" || result.job.status === "failed") {
+        window.clearInterval(jobPollTimer);
+        jobPollTimer = 0;
+        await loadQuestionState();
+      }
+    } catch (error) {
+      renderJob({ id: currentJobId, status: "unknown", message: "状態取得に失敗しました" });
+    }
+  }, 15000);
+}
+
+loadQuestionState().catch((error) => {
+  setStatus(error instanceof Error ? error.message : "質問を読み込めませんでした", "error");
+});`;
+
 const SERVICE_WORKER_JS = `const DB_NAME = "career-vault-capture";
 const STORE_NAME = "shares";
 const SHARE_TTL_MS = 10 * 60 * 1000;
@@ -1072,6 +1379,41 @@ self.addEventListener("fetch", (event) => {
   if (event.request.method === "POST" && url.pathname === "/share") {
     event.respondWith(handleShare(event.request));
   }
+});
+
+self.addEventListener("push", (event) => {
+  let payload = {};
+  if (event.data) {
+    try {
+      payload = event.data.json();
+    } catch (_error) {
+      payload = { title: "自己理解質問", body: event.data.text() };
+    }
+  }
+  const title = payload.title || "自己理解質問";
+  const options = {
+    body: payload.body || "新しい質問を追加しました",
+    icon: "/icons/icon-192.png",
+    badge: "/icons/icon-192.png",
+    data: {
+      url: payload.url || "/self-understanding",
+    },
+  };
+  event.waitUntil(self.registration.showNotification(title, options));
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const targetUrl = new URL(event.notification.data && event.notification.data.url ? event.notification.data.url : "/self-understanding", self.location.origin).toString();
+  event.waitUntil((async () => {
+    const clientList = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    for (const client of clientList) {
+      if (client.url === targetUrl && "focus" in client) {
+        return client.focus();
+      }
+    }
+    return self.clients.openWindow(targetUrl);
+  })());
 });
 
 function openDb() {
@@ -1120,6 +1462,8 @@ export function createHandler(options = {}) {
   const verifyAccessJwt = options.verifyAccessJwt || verifyCloudflareAccessJwt;
   const writeCapture = options.writeCapture || writeCaptureToGitHub;
   const fetchUrlTitle = options.fetchUrlTitle || fetchUrlTitleFromUrl;
+  const readVaultFile = options.readVaultFile || readVaultFileFromGitHub;
+  const updateVaultFile = options.updateVaultFile || updateVaultFileOnGitHub;
   const now = options.now || (() => new Date());
   const createId = options.createId || createRandomId;
   const createNonce = options.createNonce || createNonceValue;
@@ -1153,6 +1497,28 @@ export function createHandler(options = {}) {
       if (request.method === "POST" && url.pathname === "/api/capture") {
         return await handleCapture(request, env, { writeCapture, fetchUrlTitle, now, createId }, ctx);
       }
+      if (request.method === "GET" && url.pathname === "/self-understanding") {
+        return htmlResponse(renderSelfUnderstandingPage());
+      }
+      if (request.method === "GET" && url.pathname === "/api/self-understanding/questions") {
+        return await handleSelfUnderstandingQuestions(env, { readVaultFile });
+      }
+      if (request.method === "POST" && url.pathname === "/api/self-understanding/answers") {
+        return await handleSelfUnderstandingAnswer(request, env, { readVaultFile, updateVaultFile, now });
+      }
+      if (request.method === "POST" && url.pathname === "/api/self-understanding/generation-jobs") {
+        return await handleQuestionGenerationJobCreate(request, env, { readVaultFile, updateVaultFile, now, createId });
+      }
+      if (request.method === "GET" && url.pathname.startsWith("/api/self-understanding/generation-jobs/")) {
+        const jobId = decodeURIComponent(url.pathname.slice("/api/self-understanding/generation-jobs/".length));
+        return await handleQuestionGenerationJobStatus(env, { readVaultFile }, jobId);
+      }
+      if (request.method === "GET" && url.pathname === "/api/notifications/config") {
+        return handleNotificationConfig(env);
+      }
+      if (request.method === "POST" && url.pathname === "/api/notifications/subscriptions") {
+        return await handleNotificationSubscription(request, env, { readVaultFile, updateVaultFile, now });
+      }
       return jsonResponse({ error: "Not found" }, 404);
     } catch (error) {
       if (error instanceof CaptureError) {
@@ -1181,6 +1547,9 @@ function publicPwaAssetResponse(request, url) {
   }
   if (url.pathname === "/assets/capture.js") {
     return textResponse(PAGE_JS, "text/javascript; charset=utf-8");
+  }
+  if (url.pathname === "/assets/self-understanding.js") {
+    return textResponse(SELF_UNDERSTANDING_JS, "text/javascript; charset=utf-8");
   }
   if (url.pathname === "/favicon.svg") {
     return textResponse(FAVICON_SVG, "image/svg+xml; charset=utf-8");
@@ -1267,6 +1636,371 @@ async function handleCapture(request, env, options) {
     201,
     headers,
   );
+}
+
+async function handleSelfUnderstandingQuestions(env, options) {
+  const state = await loadSelfUnderstandingState({ env, readVaultFile: options.readVaultFile });
+  return jsonResponse({
+    question: state.remainingQuestions[0] || null,
+    remaining: state.remaining,
+    activeJob: state.activeJob,
+  });
+}
+
+async function handleSelfUnderstandingAnswer(request, env, options) {
+  enforcePostRequest(request, env);
+  const payload = normalizeSelfUnderstandingAnswerPayload(await readJsonPayload(request));
+  const result = await appendSelfUnderstandingAnswer({
+    env,
+    questionId: payload.questionId,
+    answer: payload.answer,
+    answeredAt: options.now(),
+    readVaultFile: options.readVaultFile,
+    updateVaultFile: options.updateVaultFile,
+  });
+  return jsonResponse({ ok: true, ...result, answer: payload.answer }, 201);
+}
+
+async function handleQuestionGenerationJobCreate(request, env, options) {
+  enforcePostRequest(request, env);
+  await readJsonPayload(request);
+  const jobsFile = await options.readVaultFile({ env, path: GENERATION_JOBS_PATH });
+  const jobs = parseGenerationJobs(jobsFile.content);
+  const activeJob = newestActiveJob(jobs);
+  if (activeJob) {
+    throw new CaptureError(409, "Generation job already queued");
+  }
+  const requestedAt = options.now();
+  const parts = formatTokyoParts(requestedAt);
+  const jobId = `QG-${parts.year}${parts.month}${parts.day}-${options.createId().slice(0, 6)}`;
+  const row = [
+    jobId,
+    "queued",
+    requestedAt.toISOString(),
+    "",
+    "",
+    "質問生成待ち",
+  ];
+  const content = appendMarkdownTableRow(
+    jobsFile.exists ? jobsFile.content : GENERATION_JOBS_HEADER,
+    row,
+    GENERATION_JOBS_HEADER,
+  );
+  const commitSha = await options.updateVaultFile({
+    env,
+    path: GENERATION_JOBS_PATH,
+    content,
+    sha: jobsFile.sha,
+    message: `self-understanding: queue generation ${jobId}`,
+  });
+  return jsonResponse({ ok: true, jobId, status: "queued", commitSha }, 201);
+}
+
+async function handleQuestionGenerationJobStatus(env, options, jobId) {
+  if (!jobId) {
+    throw new CaptureError(404, "Generation job not found");
+  }
+  const jobsFile = await options.readVaultFile({ env, path: GENERATION_JOBS_PATH });
+  const job = parseGenerationJobs(jobsFile.content).find((item) => item.id === jobId);
+  if (!job) {
+    throw new CaptureError(404, "Generation job not found");
+  }
+  return jsonResponse({ job });
+}
+
+function handleNotificationConfig(env) {
+  return jsonResponse({ publicKey: typeof env.VAPID_PUBLIC_KEY === "string" ? env.VAPID_PUBLIC_KEY : "" });
+}
+
+async function handleNotificationSubscription(request, env, options) {
+  enforcePostRequest(request, env);
+  const payload = normalizeNotificationSubscriptionPayload(await readJsonPayload(request));
+  const subscriptionsFile = await options.readVaultFile({ env, path: NOTIFICATION_SUBSCRIPTIONS_PATH });
+  const createdAt = options.now().toISOString();
+  const subscriptionId = await sha256Hex(payload.endpoint);
+  const row = [
+    subscriptionId,
+    createdAt,
+    payload.endpoint,
+    payload.keys.p256dh,
+    payload.keys.auth,
+    payload.expirationTime,
+    "active",
+  ];
+  const content = upsertNotificationSubscription(
+    subscriptionsFile.exists ? subscriptionsFile.content : NOTIFICATION_SUBSCRIPTIONS_HEADER,
+    row,
+  );
+  const commitSha = await options.updateVaultFile({
+    env,
+    path: NOTIFICATION_SUBSCRIPTIONS_PATH,
+    content,
+    sha: subscriptionsFile.sha,
+    message: "self-understanding: save notification subscription",
+  });
+  return jsonResponse({ ok: true, commitSha }, 201);
+}
+
+export function normalizeSelfUnderstandingAnswerPayload(payload) {
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+    throw new CaptureError(400, "Request body must be an object");
+  }
+  const questionId = optionalString(payload.questionId, "questionId").trim();
+  const answer = optionalString(payload.answer, "answer").trim();
+  if (!questionId) {
+    throw new CaptureError(400, "questionId is required");
+  }
+  if (!/^SQ-\d{8}-\d{3}$/.test(questionId)) {
+    throw new CaptureError(400, "questionId is invalid");
+  }
+  if (!SELF_UNDERSTANDING_ANSWER_VALUES.has(answer)) {
+    throw new CaptureError(400, "answer is invalid");
+  }
+  return { questionId, answer };
+}
+
+function normalizeNotificationSubscriptionPayload(payload) {
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+    throw new CaptureError(400, "Request body must be an object");
+  }
+  const endpoint = optionalString(payload.endpoint, "endpoint").trim();
+  if (!endpoint || endpoint.length > MAX_URL_LENGTH) {
+    throw new CaptureError(400, "endpoint is invalid");
+  }
+  normalizeHttpUrl(endpoint, "endpoint");
+  const keys = payload.keys;
+  if (!keys || typeof keys !== "object" || Array.isArray(keys)) {
+    throw new CaptureError(400, "keys is required");
+  }
+  const p256dh = optionalString(keys.p256dh, "p256dh").trim();
+  const auth = optionalString(keys.auth, "auth").trim();
+  if (!p256dh || !auth) {
+    throw new CaptureError(400, "subscription keys are required");
+  }
+  const expirationTime = payload.expirationTime === null || payload.expirationTime === undefined
+    ? ""
+    : String(payload.expirationTime).trim();
+  if (expirationTime.includes("|") || expirationTime.includes("\n") || expirationTime.includes("\r")) {
+    throw new CaptureError(400, "expirationTime is invalid");
+  }
+  return { endpoint, keys: { p256dh, auth }, expirationTime };
+}
+
+export async function appendSelfUnderstandingAnswer({
+  env,
+  questionId,
+  answer,
+  answeredAt,
+  readVaultFile,
+  updateVaultFile,
+}) {
+  const state = await loadSelfUnderstandingState({ env, readVaultFile });
+  const question = state.questions.find((item) => item.id === questionId && item.status === "queued");
+  if (!question) {
+    throw new CaptureError(404, "Question not found");
+  }
+  if (state.answeredIds.has(questionId)) {
+    throw new CaptureError(409, "Question already answered");
+  }
+
+  const logFile = state.logFile;
+  const parts = formatTokyoParts(answeredAt);
+  const answeredDate = `${parts.year}-${parts.month}-${parts.day}`;
+  const row = [
+    question.id,
+    answeredDate,
+    question.domain,
+    question.axis,
+    question.poleA,
+    question.poleB,
+    answer,
+    question.questionIntent,
+    question.sourceContext,
+  ];
+  const content = appendMarkdownTableRow(
+    logFile.exists ? logFile.content : SELF_UNDERSTANDING_HEADER,
+    row,
+    SELF_UNDERSTANDING_HEADER,
+  );
+  const commitSha = await updateVaultFile({
+    env,
+    path: QUESTION_LOG_PATH,
+    content,
+    sha: logFile.sha,
+    message: `self-understanding: answer ${question.id}`,
+  });
+  return {
+    questionId: question.id,
+    commitSha,
+  };
+}
+
+async function loadSelfUnderstandingState({ env, readVaultFile }) {
+  const [bankFile, logFile, jobsFile] = await Promise.all([
+    readVaultFile({ env, path: QUESTION_BANK_PATH }),
+    readVaultFile({ env, path: QUESTION_LOG_PATH }),
+    readVaultFile({ env, path: GENERATION_JOBS_PATH }),
+  ]);
+  const questions = parseQuestionBank(bankFile.content);
+  const answerRows = parseAnswerLog(logFile.content);
+  const answeredIds = new Set(answerRows.map((row) => row.id));
+  const remainingQuestions = questions.filter((question) => question.status === "queued" && !answeredIds.has(question.id));
+  return {
+    questions,
+    logFile,
+    answeredIds,
+    remainingQuestions,
+    remaining: {
+      total: remainingQuestions.length,
+      trunk: remainingQuestions.filter((question) => question.coverageRole === "trunk").length,
+      branch: remainingQuestions.filter((question) => question.coverageRole === "branch").length,
+    },
+    activeJob: newestActiveJob(parseGenerationJobs(jobsFile.content)),
+  };
+}
+
+function parseQuestionBank(content) {
+  const rows = parseMarkdownRows(content);
+  const questions = [];
+  for (const columns of rows) {
+    if (columns.length !== 13) {
+      continue;
+    }
+    if (columns[0] === "id" || columns[0] === "---") {
+      continue;
+    }
+    const status = columns[1];
+    const coverageRole = columns[4];
+    if (status !== "queued" && status !== "retired") {
+      throw new CaptureError(500, "Question bank status is invalid");
+    }
+    if (coverageRole !== "trunk" && coverageRole !== "branch") {
+      throw new CaptureError(500, "Question coverage_role is invalid");
+    }
+    questions.push({
+      id: columns[0],
+      status,
+      domain: columns[2],
+      theme: columns[3],
+      coverageRole,
+      parentId: columns[5],
+      axis: columns[6],
+      questionText: columns[7],
+      poleA: columns[8],
+      poleB: columns[9],
+      questionIntent: columns[10],
+      sourceContext: columns[11],
+      createdAt: columns[12],
+    });
+  }
+  return questions;
+}
+
+function parseAnswerLog(content) {
+  const rows = parseMarkdownRows(content);
+  const answers = [];
+  for (const columns of rows) {
+    if (columns.length !== 9) {
+      continue;
+    }
+    if (columns[0] === "id" || columns[0] === "---") {
+      continue;
+    }
+    answers.push({
+      id: columns[0],
+      askedAt: columns[1],
+      domain: columns[2],
+      axis: columns[3],
+      poleA: columns[4],
+      poleB: columns[5],
+      answer: columns[6],
+      questionIntent: columns[7],
+      sourceContext: columns[8],
+    });
+  }
+  return answers;
+}
+
+function parseGenerationJobs(content) {
+  const rows = parseMarkdownRows(content);
+  const jobs = [];
+  for (const columns of rows) {
+    if (columns.length !== 6) {
+      continue;
+    }
+    if (columns[0] === "id" || columns[0] === "---") {
+      continue;
+    }
+    jobs.push({
+      id: columns[0],
+      status: columns[1],
+      requestedAt: columns[2],
+      completedAt: columns[3],
+      result: columns[4],
+      message: columns[5],
+    });
+  }
+  return jobs;
+}
+
+function newestActiveJob(jobs) {
+  for (let index = jobs.length - 1; index >= 0; index -= 1) {
+    if (GENERATION_ACTIVE_STATUSES.has(jobs[index].status)) {
+      return jobs[index];
+    }
+  }
+  return null;
+}
+
+function parseMarkdownRows(content) {
+  if (!content) {
+    return [];
+  }
+  const rows = [];
+  for (const line of content.split(/\r?\n/)) {
+    const trimmed = line.trim();
+    if (!trimmed.startsWith("|") || !trimmed.endsWith("|")) {
+      continue;
+    }
+    const columns = trimmed.slice(1, -1).split("|").map((column) => column.trim().replace(/\\\|/g, "|"));
+    if (columns.every((column) => /^:?-{3,}:?$/.test(column))) {
+      continue;
+    }
+    rows.push(columns);
+  }
+  return rows;
+}
+
+function appendMarkdownTableRow(content, row, fallbackHeader) {
+  const baseContent = content && content.trim() ? content : fallbackHeader;
+  const line = `| ${row.map(markdownTableCell).join(" | ")} |`;
+  return `${baseContent.replace(/\s*$/, "\n")}${line}\n`;
+}
+
+function markdownTableCell(value) {
+  const text = String(value ?? "").trim();
+  if (text.includes("|") || text.includes("\n") || text.includes("\r")) {
+    throw new CaptureError(400, "Markdown table value is invalid");
+  }
+  return text;
+}
+
+function upsertNotificationSubscription(content, row) {
+  const rows = parseMarkdownRows(content)
+    .filter((columns) => columns.length === 7)
+    .filter((columns) => columns[0] !== "id")
+    .filter((columns) => columns[0] !== row[0]);
+  const normalizedRows = rows.map((columns) => `| ${columns.map(markdownTableCell).join(" | ")} |`);
+  normalizedRows.push(`| ${row.map(markdownTableCell).join(" | ")} |`);
+  return `${NOTIFICATION_SUBSCRIPTIONS_HEADER}${normalizedRows.join("\n")}\n`;
+}
+
+async function sha256Hex(value) {
+  const bytes = new TextEncoder().encode(value);
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  return [...new Uint8Array(digest)]
+    .map((byte) => byte.toString(16).padStart(2, "0"))
+    .join("");
 }
 
 async function prepareCaptureFile({ capture, createdAt, id, fetchUrlTitle }) {
@@ -1839,6 +2573,106 @@ export async function writeCaptureToGitHub({ env, path, content }) {
   return result.commit.sha;
 }
 
+export async function readVaultFileFromGitHub({ env, path }) {
+  requireEnv(env, [
+    "GITHUB_TOKEN",
+    "GITHUB_OWNER",
+    "GITHUB_REPO",
+    "GITHUB_BRANCH",
+  ]);
+
+  const apiUrl = githubContentsApiUrl(env, path);
+  const response = await fetch(`${apiUrl}?ref=${encodeURIComponent(env.GITHUB_BRANCH)}`, {
+    method: "GET",
+    headers: githubHeaders(env),
+  });
+  const result = await response.json().catch(() => ({}));
+  if (response.status === 404) {
+    return { exists: false, sha: "", content: "" };
+  }
+  if (!response.ok) {
+    console.error("github content read failed", {
+      path,
+      status: response.status,
+      message: typeof result.message === "string" ? result.message : "unknown",
+    });
+    throw new CaptureError(502, "GitHub read failed");
+  }
+  if (typeof result.sha !== "string" || typeof result.content !== "string") {
+    throw new CaptureError(502, "GitHub response is missing content");
+  }
+  return {
+    exists: true,
+    sha: result.sha,
+    content: base64DecodeUtf8(result.content.replace(/\s+/g, "")),
+  };
+}
+
+export async function updateVaultFileOnGitHub({ env, path, content, sha, message }) {
+  requireEnv(env, [
+    "GITHUB_TOKEN",
+    "GITHUB_OWNER",
+    "GITHUB_REPO",
+    "GITHUB_BRANCH",
+    "GITHUB_AUTHOR_NAME",
+    "GITHUB_AUTHOR_EMAIL",
+  ]);
+
+  const body = {
+    message,
+    content: base64EncodeUtf8(content),
+    branch: env.GITHUB_BRANCH,
+    committer: {
+      name: env.GITHUB_AUTHOR_NAME,
+      email: env.GITHUB_AUTHOR_EMAIL,
+    },
+    author: {
+      name: env.GITHUB_AUTHOR_NAME,
+      email: env.GITHUB_AUTHOR_EMAIL,
+    },
+  };
+  if (sha) {
+    body.sha = sha;
+  }
+
+  const response = await fetch(githubContentsApiUrl(env, path), {
+    method: "PUT",
+    headers: githubHeaders(env),
+    body: JSON.stringify(body),
+  });
+  const result = await response.json().catch(() => ({}));
+  if (response.status === 409 || response.status === 422) {
+    throw new CaptureError(409, "Vault file update conflict");
+  }
+  if (response.status !== 200 && response.status !== 201) {
+    console.error("github content update failed", {
+      path,
+      status: response.status,
+      message: typeof result.message === "string" ? result.message : "unknown",
+    });
+    throw new CaptureError(502, "GitHub update failed");
+  }
+  if (!result.commit || typeof result.commit.sha !== "string") {
+    throw new CaptureError(502, "GitHub response is missing commit SHA");
+  }
+  return result.commit.sha;
+}
+
+function githubContentsApiUrl(env, path) {
+  const apiPath = path.split("/").map((segment) => encodeURIComponent(segment)).join("/");
+  return `https://api.github.com/repos/${encodeURIComponent(env.GITHUB_OWNER)}/${encodeURIComponent(env.GITHUB_REPO)}/contents/${apiPath}`;
+}
+
+function githubHeaders(env) {
+  return {
+    "Accept": "application/vnd.github+json",
+    "Authorization": `Bearer ${env.GITHUB_TOKEN}`,
+    "Content-Type": "application/json",
+    "User-Agent": "sota411-capture-worker",
+    "X-GitHub-Api-Version": "2022-11-28",
+  };
+}
+
 function base64EncodeUtf8(value) {
   const bytes = new TextEncoder().encode(value);
   let binary = "";
@@ -1846,6 +2680,15 @@ function base64EncodeUtf8(value) {
     binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
   }
   return btoa(binary);
+}
+
+function base64DecodeUtf8(value) {
+  const binary = atob(value);
+  const bytes = new Uint8Array(binary.length);
+  for (let index = 0; index < binary.length; index += 1) {
+    bytes[index] = binary.charCodeAt(index);
+  }
+  return new TextDecoder("utf-8", { fatal: false }).decode(bytes);
 }
 
 export async function resolveCaptureSource(request, env, routeNonce, now) {
@@ -2016,6 +2859,7 @@ function renderPage({ title = "", text = "", url = "", routeNonce = "", error = 
           <header class="composer-topbar">
             <h1 id="capture-title">Capture</h1>
             <div class="topbar-actions">
+              <a class="diagnostics-button topbar-link" href="/self-understanding" target="_blank" rel="noopener" aria-label="自己理解の回答ページを開く">自己理解</a>
               <button id="install-diagnostics" class="diagnostics-button" type="button" aria-label="PWA状態を確認">状態</button>
               <button id="install-app" class="install-button" type="button" aria-label="PWAとしてインストール" hidden>インストール</button>
             </div>
@@ -2074,6 +2918,86 @@ function renderPage({ title = "", text = "", url = "", routeNonce = "", error = 
             <button id="submit" class="action-button send-button" type="submit" aria-label="保存">↑</button>
           </div>
         </form>
+      </section>
+    </main>
+  </body>
+</html>`;
+}
+
+function renderSelfUnderstandingPage() {
+  return `<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>自己理解</title>
+    <link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials">
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="/icons/icon-192.png">
+    <meta name="theme-color" content="#111111">
+    <link rel="stylesheet" href="/assets/capture.css">
+    <script type="module" src="/assets/self-understanding.js"></script>
+  </head>
+  <body>
+    <main id="self-understanding-app" class="workspace">
+      <section class="composer" aria-labelledby="self-understanding-title">
+        <div class="capture-form question-shell">
+          <header class="composer-topbar">
+            <h1 id="self-understanding-title">自己理解</h1>
+            <div class="topbar-actions">
+              <a class="diagnostics-button topbar-link" href="/" aria-label="Captureに戻る">Capture</a>
+            </div>
+          </header>
+
+          <section class="question-panel" aria-labelledby="question-title">
+            <div class="question-meta-row">
+              <span id="question-meta" class="question-pill">読み込み中</span>
+              <span id="remaining" class="question-pill">未回答 -</span>
+            </div>
+            <p id="question-text" class="question-text">質問を読み込んでいます...</p>
+            <div class="poles" aria-label="選択肢">
+              <div class="pole">
+                <strong>A</strong>
+                <span id="pole-a"></span>
+              </div>
+              <div class="pole">
+                <strong>B</strong>
+                <span id="pole-b"></span>
+              </div>
+            </div>
+          </section>
+
+          <form id="answer-form" class="answer-control">
+            <fieldset class="target-control">
+              <legend class="target-label">回答</legend>
+              <div class="segments">
+                <label><input type="radio" name="answer" value="A2"><span>A2</span></label>
+                <label><input type="radio" name="answer" value="A1"><span>A1</span></label>
+                <label><input type="radio" name="answer" value="N0"><span>N0</span></label>
+                <label><input type="radio" name="answer" value="B1"><span>B1</span></label>
+                <label><input type="radio" name="answer" value="B2"><span>B2</span></label>
+              </div>
+            </fieldset>
+            <div class="action-bar" aria-label="回答操作">
+              <button id="enable-notifications" class="diagnostics-button" type="button">通知</button>
+              <button id="submit-answer" class="action-button send-button" type="submit" aria-label="回答を保存">↑</button>
+            </div>
+          </form>
+
+          <section class="generation-panel" aria-labelledby="generation-title">
+            <div class="composer-footer">
+              <div class="capture-meta">
+                <span id="generation-title">質問生成</span>
+                <span id="job-status">生成ジョブはありません</span>
+              </div>
+            </div>
+            <div class="action-bar" aria-label="質問生成操作">
+              <button id="request-generation" class="diagnostics-button" type="button">質問を追加</button>
+            </div>
+          </section>
+
+          <p id="self-status" class="status" role="status" aria-live="polite"></p>
+        </div>
       </section>
     </main>
   </body>

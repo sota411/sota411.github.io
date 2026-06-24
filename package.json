@@ -5,10 +5,13 @@
     "capture:dev": "npx wrangler@4.100.0 dev --config capture-worker/wrangler.toml",
     "capture:deploy": "npx wrangler@4.100.0 deploy --config capture-worker/wrangler.toml",
     "capture:test": "vitest run capture-worker/test",
-    "capture:check": "npm run capture:test"
+    "capture:check": "npm run capture:test",
+    "questions:generate": "node capture-worker/scripts/career-vault-question-generator.mjs",
+    "questions:check": "node --check capture-worker/scripts/career-vault-question-generator.mjs"
   },
   "dependencies": {
-    "jose": "^6.2.3"
+    "jose": "^6.2.3",
+    "web-push": "^3.6.7"
   },
   "devDependencies": {
     "vitest": "^4.1.8"

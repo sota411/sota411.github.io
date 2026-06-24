@@ -1,10 +1,18 @@
 import { SignJWT, exportJWK, generateKeyPair } from "jose";
 import { describe, expect, it, vi } from "vitest";
 import {
+  assignQuestionIds,
+  extractJson,
+  tableSafeMessage,
+  validateGeneratedQuestions,
+} from "../scripts/career-vault-question-generator.mjs";
+import {
+  appendSelfUnderstandingAnswer,
   buildCapturePath,
   createHandler,
   fetchUrlTitleFromUrl,
   normalizeCapturePayload,
+  normalizeSelfUnderstandingAnswerPayload,
   resolveCaptureSource,
   verifyCloudflareAccessJwt,
   writeCaptureToGitHub,
@@ -86,6 +94,70 @@ function nonceFromHtml(html) {
   return match ? match[1] : "";
 }
 
+const QUESTION_BANK_PATH = "02_work/vault_ops/自己理解質問バンク.md";
+const QUESTION_LOG_PATH = "00_self/identity/自己理解質問ログ.md";
+const GENERATION_JOBS_PATH = "02_work/vault_ops/自己理解質問生成ジョブ.md";
+const NOTIFICATION_SUBSCRIPTIONS_PATH = "02_work/vault_ops/自己理解通知購読.md";
+
+const QUESTION_BANK_MARKDOWN = `# 自己理解質問バンク
+
+## 未回答キュー
+
+| id | status | domain | theme | coverage_role | parent_id | axis | question_text | pole_a | pole_b | question_intent | source_context | created_at |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| SQ-20260624-001 | queued | personality_values | 意思決定 | trunk |  | uncertainty_basis | 不確実な場面で、最初に取りたい動きはどちらに近いですか。 | まずログや実行結果を見て、判断材料を増やしたい | まず違和感や仮説を言語化して、進む方向を決めたい | 事実ベースの価値観が、直感的な仮説形成とどう並ぶかを見る | 価値観_面接軸.md | 2026-06-24 |
+| SQ-20260624-002 | queued | personality_values | 成長環境 | trunk |  | growth_environment | 成長できる環境として、強く惹かれるのはどちらですか。 | 強い人から深く問われ、判断の甘さをその場で見つけたい | 自分で試す余白が大きく、失敗も含めて前に進めたい | 成長環境への期待を見る | 企業選びの軸.md | 2026-06-24 |
+`;
+
+const GENERATED_QUESTION = {
+  domain: "personality_values",
+  theme: "探索範囲",
+  coverage_role: "branch",
+  parent_id: "SQ-20260624-001",
+  axis: "scope_balance",
+  question_text: "自己理解を進める時、今の自分に必要なのはどちらですか。",
+  pole_a: "既存の強い傾向をより厳しい条件で確かめたい",
+  pole_b: "まだ見ていない領域へ問いを広げたい",
+  question_intent: "深掘りと探索拡張の優先順位を見る",
+  source_context: "自己理解質問ログ運用_要件定義.md",
+};
+
+const EXISTING_GENERATION_BANK = [
+  {
+    id: "SQ-20260624-001",
+    status: "queued",
+    domain: "personality_values",
+    theme: "意思決定",
+    coverage_role: "trunk",
+    parent_id: "",
+    axis: "uncertainty_basis",
+    question_text: "不確実な場面で、最初に取りたい動きはどちらに近いですか。",
+    pole_a: "まずログや実行結果を見て、判断材料を増やしたい",
+    pole_b: "まず違和感や仮説を言語化して、進む方向を決めたい",
+    question_intent: "事実ベースの価値観が、直感的な仮説形成とどう並ぶかを見る",
+    source_context: "価値観_面接軸.md",
+    created_at: "2026-06-24",
+  },
+];
+
+function vaultStore(initialFiles = {}) {
+  const files = new Map(Object.entries(initialFiles));
+  return {
+    readVaultFile: vi.fn(async ({ path }) => {
+      const file = files.get(path);
+      if (!file) {
+        return { exists: false, sha: "", content: "" };
+      }
+      return { exists: true, sha: file.sha, content: file.content };
+    }),
+    updateVaultFile: vi.fn(async ({ path, content }) => {
+      files.set(path, { sha: "updated-sha", content });
+      return "commit-sha";
+    }),
+    files,
+  };
+}
+
 describe("normalizeCapturePayload", () => {
   it("requires an explicit target", () => {
     expect(() => normalizeCapturePayload({ text: "memo" })).toThrow("target is required");
@@ -122,6 +194,136 @@ describe("normalizeCapturePayload", () => {
       "url must use http or https",
     );
     expect(() => normalizeCapturePayload({ text: "x", target: "archive" })).toThrow("target is invalid");
+  });
+});
+
+describe("normalizeSelfUnderstandingAnswerPayload", () => {
+  it("accepts only a question id and the fixed five-point answer scale", () => {
+    expect(normalizeSelfUnderstandingAnswerPayload({ questionId: "SQ-20260624-001", answer: "A1" })).toEqual({
+      questionId: "SQ-20260624-001",
+      answer: "A1",
+    });
+    expect(() => normalizeSelfUnderstandingAnswerPayload({ questionId: "SQ-20260624-001", answer: "A3" })).toThrow(
+      "answer is invalid",
+    );
+    expect(() => normalizeSelfUnderstandingAnswerPayload({ answer: "A1" })).toThrow("questionId is required");
+  });
+});
+
+describe("career-vault-question-generator validation", () => {
+  it("keeps generated ids and statuses under script control", () => {
+    const assigned = assignQuestionIds([
+      {
+        ...GENERATED_QUESTION,
+        id: "SQ-19990101-999",
+        status: "retired",
+        created_at: "1999-01-01",
+      },
+    ], EXISTING_GENERATION_BANK);
+
+    expect(assigned[0].id).toMatch(/^SQ-\d{8}-\d{3}$/);
+    expect(assigned[0].id).not.toBe("SQ-19990101-999");
+    expect(assigned[0].status).toBe("queued");
+    expect(assigned[0].created_at).not.toBe("1999-01-01");
+  });
+
+  it("rejects empty generated fields and invalid branch parents", () => {
+    const valid = assignQuestionIds([GENERATED_QUESTION], EXISTING_GENERATION_BANK);
+
+    expect(validateGeneratedQuestions(valid, { trunk: 0, branch: 1, total: 1 }, EXISTING_GENERATION_BANK)).toEqual(
+      valid,
+    );
+    expect(() => validateGeneratedQuestions([
+      { ...valid[0], question_text: "" },
+    ], { trunk: 0, branch: 1, total: 1 }, EXISTING_GENERATION_BANK)).toThrow("question_text is required");
+    expect(() => validateGeneratedQuestions([
+      { ...valid[0], parent_id: "SQ-20260624-999" },
+    ], { trunk: 0, branch: 1, total: 1 }, EXISTING_GENERATION_BANK)).toThrow(
+      "branch parent_id must reference an existing question",
+    );
+  });
+
+  it("accepts only a bare JSON array from codex output", () => {
+    expect(extractJson("[{\"domain\":\"personality_values\"}]")).toBe("[{\"domain\":\"personality_values\"}]");
+    expect(() => extractJson("```json\n[]\n```")).toThrow("codex output must be a JSON array only");
+    expect(() => extractJson("result: []")).toThrow("codex output must be a JSON array only");
+  });
+
+  it("keeps failure messages safe for markdown tables", () => {
+    expect(tableSafeMessage("codex failed\nline 2 | secret-ish context")).toBe(
+      "codex failed line 2 / secret-ish context",
+    );
+    expect(tableSafeMessage("")).toBe("unknown error");
+  });
+});
+
+describe("appendSelfUnderstandingAnswer", () => {
+  it("creates the answer log when it does not exist and appends one table row", async () => {
+    const store = vaultStore({
+      [QUESTION_BANK_PATH]: { sha: "bank-sha", content: QUESTION_BANK_MARKDOWN },
+    });
+
+    const result = await appendSelfUnderstandingAnswer({
+      env: { ...BASE_ENV, GITHUB_TOKEN: "token-value" },
+      questionId: "SQ-20260624-001",
+      answer: "A1",
+      answeredAt: new Date("2026-06-24T03:00:00.000Z"),
+      readVaultFile: store.readVaultFile,
+      updateVaultFile: store.updateVaultFile,
+    });
+
+    expect(result).toMatchObject({
+      questionId: "SQ-20260624-001",
+      commitSha: "commit-sha",
+    });
+    expect(store.updateVaultFile).toHaveBeenCalledWith(expect.objectContaining({
+      path: QUESTION_LOG_PATH,
+      sha: "",
+      message: "self-understanding: answer SQ-20260624-001",
+    }));
+    const content = store.updateVaultFile.mock.calls[0][0].content;
+    expect(content).toContain("# 自己理解質問ログ");
+    expect(content).toContain("| SQ-20260624-001 | 2026-06-24 | personality_values | uncertainty_basis |");
+    expect(content).toContain("まずログや実行結果を見て、判断材料を増やしたい");
+    expect(content).toContain("A1");
+  });
+
+  it("rejects unknown and already answered questions without writing", async () => {
+    const answeredLog = `# 自己理解質問ログ
+
+## 回答ログ
+
+| id | asked_at | domain | axis | pole_a | pole_b | answer | question_intent | source_context |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| SQ-20260624-001 | 2026-06-24 | personality_values | uncertainty_basis | A | B | A1 | intent | context |
+`;
+    const store = vaultStore({
+      [QUESTION_BANK_PATH]: { sha: "bank-sha", content: QUESTION_BANK_MARKDOWN },
+      [QUESTION_LOG_PATH]: { sha: "log-sha", content: answeredLog },
+    });
+
+    await expect(
+      appendSelfUnderstandingAnswer({
+        env: { ...BASE_ENV, GITHUB_TOKEN: "token-value" },
+        questionId: "SQ-20260624-999",
+        answer: "A1",
+        answeredAt: new Date("2026-06-24T03:00:00.000Z"),
+        readVaultFile: store.readVaultFile,
+        updateVaultFile: store.updateVaultFile,
+      }),
+    ).rejects.toMatchObject({ status: 404, message: "Question not found" });
+
+    await expect(
+      appendSelfUnderstandingAnswer({
+        env: { ...BASE_ENV, GITHUB_TOKEN: "token-value" },
+        questionId: "SQ-20260624-001",
+        answer: "A1",
+        answeredAt: new Date("2026-06-24T03:00:00.000Z"),
+        readVaultFile: store.readVaultFile,
+        updateVaultFile: store.updateVaultFile,
+      }),
+    ).rejects.toMatchObject({ status: 409, message: "Question already answered" });
+    expect(store.updateVaultFile).not.toHaveBeenCalled();
   });
 });
 
@@ -475,6 +677,7 @@ describe("createHandler PWA routes", () => {
       "/service-worker.js",
       "/assets/capture.css",
       "/assets/capture.js",
+      "/assets/self-understanding.js",
       "/favicon.svg",
       "/icons/icon-192.png",
       "/icons/icon-512.png",
@@ -485,6 +688,15 @@ describe("createHandler PWA routes", () => {
       expect(response.status).toBe(200);
     }
     expect(verifyAccessJwt).not.toHaveBeenCalled();
+  });
+
+  it("registers the service worker from the self-understanding script", async () => {
+    const handler = createHandler({ verifyAccessJwt: vi.fn().mockResolvedValue() });
+    const response = await handler(new Request("https://capture.sota411.me/assets/self-understanding.js"), BASE_ENV);
+    const script = await response.text();
+
+    expect(() => new Function(script)).not.toThrow();
+    expect(script).toContain('navigator.serviceWorker.register("/service-worker.js")');
   });
 
   it("keeps the capture page protected by Cloudflare Access", async () => {
@@ -553,6 +765,16 @@ describe("createHandler PWA routes", () => {
     expect(script).not.toContain("deleteShare(restoredShareId).catch(() => {})");
   });
 
+  it("serves push notification handlers from the service worker", async () => {
+    const handler = createHandler({ verifyAccessJwt: vi.fn().mockResolvedValue() });
+    const response = await handler(new Request("https://capture.sota411.me/service-worker.js"), BASE_ENV);
+    const script = await response.text();
+
+    expect(script).toContain('self.addEventListener("push"');
+    expect(script).toContain('self.addEventListener("notificationclick"');
+    expect(script).toContain("/self-understanding");
+  });
+
   it("accepts POST /share and issues a signed route context", async () => {
     const handler = createHandler({
       verifyAccessJwt: vi.fn().mockResolvedValue(),
@@ -590,6 +812,148 @@ describe("createHandler PWA routes", () => {
     expect(response.status).toBe(400);
     expect(html).toContain("共有内容が長すぎます");
     expect(writeCapture).not.toHaveBeenCalled();
+  });
+});
+
+describe("createHandler self-understanding flow", () => {
+  it("links to the answer page from the capture page in a separate tab", async () => {
+    const handler = createHandler({ verifyAccessJwt: vi.fn().mockResolvedValue() });
+    const response = await handler(new Request("https://capture.sota411.me/"), BASE_ENV);
+    const html = await response.text();
+
+    expect(response.status).toBe(200);
+    expect(html).toContain('href="/self-understanding"');
+    expect(html).toContain('target="_blank"');
+    expect(html).toContain("自己理解");
+  });
+
+  it("serves the answer page and current queued question", async () => {
+    const store = vaultStore({
+      [QUESTION_BANK_PATH]: { sha: "bank-sha", content: QUESTION_BANK_MARKDOWN },
+    });
+    const handler = createHandler({
+      verifyAccessJwt: vi.fn().mockResolvedValue(),
+      readVaultFile: store.readVaultFile,
+    });
+
+    const page = await handler(new Request("https://capture.sota411.me/self-understanding"), BASE_ENV);
+    const html = await page.text();
+    const questions = await handler(new Request("https://capture.sota411.me/api/self-understanding/questions"), BASE_ENV);
+    const body = await questions.json();
+
+    expect(page.status).toBe(200);
+    expect(html).toContain('id="self-understanding-app"');
+    expect(html).toContain("/assets/self-understanding.js");
+    expect(questions.status).toBe(200);
+    expect(body.question).toMatchObject({
+      id: "SQ-20260624-001",
+      axis: "uncertainty_basis",
+      coverageRole: "trunk",
+    });
+    expect(body.remaining.total).toBe(2);
+  });
+
+  it("writes an answer through POST /api/self-understanding/answers", async () => {
+    const store = vaultStore({
+      [QUESTION_BANK_PATH]: { sha: "bank-sha", content: QUESTION_BANK_MARKDOWN },
+    });
+    const handler = createHandler({
+      verifyAccessJwt: vi.fn().mockResolvedValue(),
+      readVaultFile: store.readVaultFile,
+      updateVaultFile: store.updateVaultFile,
+      now: () => new Date("2026-06-24T03:00:00.000Z"),
+    });
+
+    const response = await handler(
+      jsonRequest("/api/self-understanding/answers", {
+        questionId: "SQ-20260624-001",
+        answer: "B1",
+        pole_a: "client should not control this",
+      }),
+      BASE_ENV,
+    );
+    const body = await response.json();
+
+    expect(response.status).toBe(201);
+    expect(body).toMatchObject({
+      ok: true,
+      questionId: "SQ-20260624-001",
+      answer: "B1",
+      commitSha: "commit-sha",
+    });
+    const content = store.files.get(QUESTION_LOG_PATH).content;
+    expect(content).toContain("SQ-20260624-001");
+    expect(content).not.toContain("client should not control this");
+  });
+
+  it("creates and returns a question generation job", async () => {
+    const store = vaultStore();
+    const handler = createHandler({
+      verifyAccessJwt: vi.fn().mockResolvedValue(),
+      readVaultFile: store.readVaultFile,
+      updateVaultFile: store.updateVaultFile,
+      now: () => new Date("2026-06-24T03:00:00.000Z"),
+      createId: () => "abcdef123456",
+    });
+
+    const created = await handler(jsonRequest("/api/self-understanding/generation-jobs", {}), BASE_ENV);
+    const createdBody = await created.json();
+    const status = await handler(
+      new Request(`https://capture.sota411.me/api/self-understanding/generation-jobs/${createdBody.jobId}`),
+      BASE_ENV,
+    );
+    const statusBody = await status.json();
+
+    expect(created.status).toBe(201);
+    expect(createdBody).toMatchObject({
+      ok: true,
+      jobId: "QG-20260624-abcdef",
+      status: "queued",
+    });
+    expect(store.files.get(GENERATION_JOBS_PATH).content).toContain("| QG-20260624-abcdef | queued |");
+    expect(status.status).toBe(200);
+    expect(statusBody.job).toMatchObject({
+      id: "QG-20260624-abcdef",
+      status: "queued",
+    });
+  });
+
+  it("stores push notification subscriptions without leaking secrets to the browser", async () => {
+    const store = vaultStore();
+    const handler = createHandler({
+      verifyAccessJwt: vi.fn().mockResolvedValue(),
+      readVaultFile: store.readVaultFile,
+      updateVaultFile: store.updateVaultFile,
+      now: () => new Date("2026-06-24T03:00:00.000Z"),
+    });
+
+    const config = await handler(new Request("https://capture.sota411.me/api/notifications/config"), {
+      ...BASE_ENV,
+      VAPID_PUBLIC_KEY: "public-key",
+      VAPID_PRIVATE_KEY: "private-key",
+    });
+    const configBody = await config.json();
+    const response = await handler(
+      jsonRequest("/api/notifications/subscriptions", {
+        endpoint: "https://push.example/subscription/1",
+        keys: {
+          p256dh: "p256dh-key",
+          auth: "auth-key",
+        },
+      }, { "User-Agent": "vitest-browser" }),
+      BASE_ENV,
+    );
+    const body = await response.json();
+
+    expect(configBody).toEqual({ publicKey: "public-key" });
+    expect(JSON.stringify(configBody)).not.toContain("private-key");
+    expect(response.status).toBe(201);
+    expect(body).toMatchObject({ ok: true, commitSha: "commit-sha" });
+    const subscriptionContent = store.files.get(NOTIFICATION_SUBSCRIPTIONS_PATH).content;
+    expect(subscriptionContent).toContain("| id | created_at | endpoint | p256dh | auth | expiration_time | status |");
+    expect(subscriptionContent).toContain("https://push.example/subscription/1");
+    expect(subscriptionContent).toContain("| active |");
+    expect(subscriptionContent).not.toContain("vitest-browser");
   });
 });
 
