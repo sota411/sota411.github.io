@@ -43,6 +43,8 @@
 
 `GET /self-understanding` は、Capture ページから別タブで開く自己理解質問ページです。質問は Vault の `02_work/vault_ops/自己理解質問バンク.md` から読み、回答は `00_self/identity/自己理解質問ログ.md` に 1 問 1 レコードで追記します。
 
+回答 UI は完全 1 タップ運用です。`A2`, `A1`, `N0`, `B1`, `B2` の5択だけを受け付け、理由欄、補足欄、自由記述欄は追加しません。LLM が読む要約は、ローカル生成スクリプトが回答ログと質問バンクから `00_self/identity/自己理解プロフィール.md` として機械生成します。
+
 関連 API:
 
 - `GET /api/self-understanding/questions`: 未回答質問、残数、実行中の生成ジョブを返します。
@@ -53,6 +55,8 @@
 - `POST /api/notifications/subscriptions`: Push API の購読情報を Vault に保存します。
 
 質問補充は Worker では実行しません。Worker はジョブを Vault に書き込み、PC 側の `career-vault-question-generator.timer` が `codex exec` を呼び出して質問バンクを補充します。生成スクリプトは fail fast を優先し、Vault の worktree が dirty、同期 service が active、`git pull --ff-only` が失敗、許可外ファイルに差分がある、生成 JSON が schema や幹枝 quota を満たさない場合は停止します。
+
+生成スクリプトは queued ジョブがない時でも、回答ログに対して `自己理解プロフィール.md` が古い場合だけプロフィールを更新して commit/push します。質問生成時の allowlist は、質問バンク、生成ジョブ、自己理解プロフィールの3ファイルだけです。
 
 ローカル確認コマンド:
 

@@ -9,13 +9,30 @@ import webPush from "web-push";
 const VAULT_DIR = process.env.CAREER_VAULT_DIR || "/home/sota411/Documents/Obsidian Vault/キャリア設計";
 const QUESTION_BANK_PATH = "02_work/vault_ops/自己理解質問バンク.md";
 const QUESTION_LOG_PATH = "00_self/identity/自己理解質問ログ.md";
+const PROFILE_PATH = "00_self/identity/自己理解プロフィール.md";
 const GENERATION_JOBS_PATH = "02_work/vault_ops/自己理解質問生成ジョブ.md";
 const SUBSCRIPTIONS_PATH = "02_work/vault_ops/自己理解通知購読.md";
 const LOOP_PROMPT_PATH = "02_work/vault_ops/自己理解質問生成_loop.md";
-const ALLOWED_DIFF_PATHS = new Set([QUESTION_BANK_PATH, GENERATION_JOBS_PATH]);
+const ALLOWED_DIFF_PATHS = new Set([QUESTION_BANK_PATH, PROFILE_PATH, GENERATION_JOBS_PATH]);
 const TARGET_TOTAL = 12;
 const TARGET_TRUNK = 8;
 const TARGET_BRANCH = 4;
+const PROFILE_TRUNK_AXES = [
+  ["uncertainty_basis", "意思決定の根拠"],
+  ["growth_environment", "成長環境"],
+  ["value_delivery", "価値提供"],
+  ["team_alignment", "チームでの動き方"],
+  ["anxiety_strategy", "不安への向き合い方"],
+  ["long_term_growth", "長期志向"],
+  ["recognition_need", "承認されたい点"],
+  ["learning_style", "学習姿勢"],
+  ["failure_recovery", "失敗後の立て直し"],
+  ["relationship_distance", "他者との距離感"],
+  ["ownership_boundary", "責任の取り方"],
+  ["work_satisfaction", "仕事の満足条件"],
+  ["company_selection", "会社選びで譲れない条件"],
+  ["interview_consistency", "面接で伝えたい一貫性"],
+];
 
 const QUESTION_BANK_HEADER = `# 自己理解質問バンク
 
@@ -32,31 +49,55 @@ const GENERATION_JOBS_HEADER = `# 自己理解質問生成ジョブ
 
 async function main() {
   process.chdir(VAULT_DIR);
-  ensureCleanWorktree();
-  ensureSyncServiceInactive();
-  run("git", ["fetch", "--prune"]);
-  run("git", ["pull", "--ff-only"]);
+  await runGenerator({
+    ensureCleanWorktree,
+    ensureSyncServiceInactive,
+    syncRepository: () => {
+      run("git", ["fetch", "--prune"]);
+      run("git", ["pull", "--ff-only"]);
+    },
+    loadJobState,
+    updateSelfUnderstandingProfile,
+    updateJob,
+    generateQuestions,
+    appendQuestions,
+    commitAndPush,
+    sendCompletionNotifications,
+    log: console.log,
+  });
+}
 
-  const jobState = loadJobState();
+export async function runGenerator(deps) {
+  deps.ensureCleanWorktree();
+  deps.ensureSyncServiceInactive();
+  deps.syncRepository();
+
+  const jobState = deps.loadJobState();
   const job = jobState.jobs.find((item) => item.status === "queued");
   if (!job) {
-    console.log("no queued self-understanding generation job");
-    return;
+    const profileUpdated = deps.updateSelfUnderstandingProfile();
+    if (profileUpdated) {
+      deps.commitAndPush("docs: 自己理解プロフィールを更新");
+    }
+    deps.log("no queued self-understanding generation job");
+    return { status: "no-job", profileUpdated };
   }
 
-  updateJob(job.id, "running", "", "codex exec で質問候補を生成中");
+  deps.updateJob(job.id, "running", "", "codex exec で質問候補を生成中");
   let generated = [];
   try {
-    generated = generateQuestions(job.id);
-    appendQuestions(generated);
-    updateJob(job.id, "completed", `added:${generated.length}`, "質問バンクを補充しました");
+    generated = deps.generateQuestions(job.id);
+    deps.appendQuestions(generated);
+    deps.updateSelfUnderstandingProfile();
+    deps.updateJob(job.id, "completed", `added:${generated.length}`, "質問バンクを補充しました");
   } catch (error) {
-    updateJob(job.id, "failed", "error", tableSafeMessage(publicErrorMessage(error)));
-    commitAndPush(`chore: 自己理解質問生成ジョブ失敗を記録 ${job.id}`);
+    deps.updateJob(job.id, "failed", "error", tableSafeMessage(publicErrorMessage(error)));
+    deps.commitAndPush(`chore: 自己理解質問生成ジョブ失敗を記録 ${job.id}`);
     throw error;
   }
-  commitAndPush(`feat: 自己理解質問を補充 ${job.id}`);
-  await sendCompletionNotifications(job.id, generated.length);
+  deps.commitAndPush(`feat: 自己理解質問を補充 ${job.id}`);
+  await deps.sendCompletionNotifications(job.id, generated.length);
+  return { status: "completed", jobId: job.id, addedCount: generated.length };
 }
 
 function ensureCleanWorktree() {
@@ -126,6 +167,7 @@ function buildCodexPrompt({ jobId, bank, remaining, request }) {
   const basePrompt = readVaultFile(LOOP_PROMPT_PATH, "");
   const contextFiles = [
     QUESTION_LOG_PATH,
+    PROFILE_PATH,
     "00_self/identity/価値観_面接軸.md",
     "01_direction/criteria/企業選びの軸.md",
     "01_direction/vision/将来像.md",
@@ -255,6 +297,18 @@ function appendQuestions(questions) {
   writeVaultFile(QUESTION_BANK_PATH, `${current.replace(/\s*$/, "\n")}${lines.join("\n")}\n`);
 }
 
+function updateSelfUnderstandingProfile() {
+  const bank = parseQuestionBank(readVaultFile(QUESTION_BANK_PATH, QUESTION_BANK_HEADER));
+  const answers = parseAnswerLog(readVaultFile(QUESTION_LOG_PATH, ""));
+  const content = renderSelfUnderstandingProfile({ bank, answers });
+  const current = readVaultFile(PROFILE_PATH, "");
+  if (current.trim() !== content.trim()) {
+    writeVaultFile(PROFILE_PATH, content);
+    return true;
+  }
+  return false;
+}
+
 function loadJobState() {
   const content = readVaultFile(GENERATION_JOBS_PATH, GENERATION_JOBS_HEADER);
   return {
@@ -364,7 +418,17 @@ function parseAnswerLog(content) {
   return parseMarkdownRows(content)
     .filter((columns) => columns.length === 9)
     .filter((columns) => columns[0] !== "id")
-    .map((columns) => ({ id: columns[0] }));
+    .map((columns) => ({
+      id: columns[0],
+      asked_at: columns[1],
+      domain: columns[2],
+      axis: columns[3],
+      pole_a: columns[4],
+      pole_b: columns[5],
+      answer: columns[6],
+      question_intent: columns[7],
+      source_context: columns[8],
+    }));
 }
 
 function parseGenerationJobs(content) {
@@ -401,6 +465,167 @@ function parseMarkdownRows(content) {
     .filter((line) => line.startsWith("|") && line.endsWith("|"))
     .map((line) => line.slice(1, -1).split("|").map((column) => column.trim()))
     .filter((columns) => !columns.every((column) => /^:?-{3,}:?$/.test(column)));
+}
+
+export function renderSelfUnderstandingProfile({ bank, answers }) {
+  const bankById = new Map(bank.map((question) => [question.id, question]));
+  const answeredIds = new Set(answers.map((answer) => answer.id));
+  const remaining = bank.filter((question) => question.status === "queued" && !answeredIds.has(question.id));
+  const axisSummaries = summarizeAnswersByAxis({ answers, bankById });
+  const strongTrends = axisSummaries.filter((summary) => summary.direction !== "mixed" && summary.direction !== "neutral");
+  const unstableAxes = axisSummaries.filter((summary) => summary.n0 > 0 || (summary.aTotal > 0 && summary.bTotal > 0));
+  const answeredAxes = new Set(answers.map((answer) => answer.axis));
+  const bankTrunkAxes = new Set(bank.filter((question) => question.coverage_role === "trunk").map((question) => question.axis));
+  const unexploredTrunks = PROFILE_TRUNK_AXES
+    .filter(([axis]) => !answeredAxes.has(axis))
+    .map(([axis, label]) => ({
+      axis,
+      label,
+      queued: bankTrunkAxes.has(axis) ? "queued" : "missing",
+    }));
+  const recentAnswers = answers.slice(-10).reverse();
+
+  return `# 自己理解プロフィール
+
+## 運用方針
+
+- このファイルは回答ログと質問バンクから機械生成する。
+- 回答者の負担を増やさず、完全1タップ回答だけを一次情報にする。
+- 判断根拠は質問IDで示し、心理診断名や適性職種は断定しない。
+- 手編集ではなく、生成スクリプトで更新する。
+
+## 集計
+
+| metric | value |
+| --- | --- |
+| answered_total | ${answers.length} |
+| question_bank_total | ${bank.length} |
+| unanswered_total | ${remaining.length} |
+| unanswered_trunk | ${remaining.filter((question) => question.coverage_role === "trunk").length} |
+| unanswered_branch | ${remaining.filter((question) => question.coverage_role === "branch").length} |
+| source_updated_through | ${profileCell(latestAnsweredDate(answers))} |
+
+## 軸別分布
+
+| axis | theme | A2 | A1 | N0 | B1 | B2 | total | evidence_ids |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+${axisSummaries.map((summary) => `| ${[
+    summary.axis,
+    summary.theme,
+    summary.A2,
+    summary.A1,
+    summary.N0,
+    summary.B1,
+    summary.B2,
+    summary.total,
+    summary.evidenceIds.join(","),
+  ].map(profileCell).join(" | ")} |`).join("\n") || "| no_answers |  | 0 | 0 | 0 | 0 | 0 | 0 |  |"}
+
+## 強い傾向
+
+| axis | direction | total | evidence_ids |
+| --- | --- | --- | --- |
+${strongTrends.map((summary) => `| ${[
+    summary.axis,
+    summary.direction,
+    summary.total,
+    summary.evidenceIds.join(","),
+  ].map(profileCell).join(" | ")} |`).join("\n") || "| no_strong_trend |  | 0 |  |"}
+
+## 揺れている軸
+
+| axis | signal | evidence_ids |
+| --- | --- | --- |
+${unstableAxes.map((summary) => `| ${[
+    summary.axis,
+    summary.n0 > 0 ? "N0あり" : "A/B両側回答あり",
+    summary.evidenceIds.join(","),
+  ].map(profileCell).join(" | ")} |`).join("\n") || "| no_unstable_axis |  |  |"}
+
+## 未探索の幹
+
+| axis | label | bank_status |
+| --- | --- | --- |
+${unexploredTrunks.map((item) => `| ${[
+    item.axis,
+    item.label,
+    item.queued,
+  ].map(profileCell).join(" | ")} |`).join("\n") || "| no_unexplored_trunk |  |  |"}
+
+## 最近の根拠質問
+
+| id | asked_at | axis | answer |
+| --- | --- | --- | --- |
+${recentAnswers.map((answer) => `| ${[
+    answer.id,
+    answer.asked_at,
+    answer.axis,
+    answer.answer,
+  ].map(profileCell).join(" | ")} |`).join("\n") || "| no_answers |  |  |  |"}
+`;
+}
+
+function summarizeAnswersByAxis({ answers, bankById }) {
+  const summaries = new Map();
+  for (const answer of answers) {
+    const question = bankById.get(answer.id);
+    const axis = answer.axis;
+    const summary = summaries.get(axis) || {
+      axis,
+      theme: question ? question.theme : "",
+      A2: 0,
+      A1: 0,
+      N0: 0,
+      B1: 0,
+      B2: 0,
+      total: 0,
+      aTotal: 0,
+      bTotal: 0,
+      n0: 0,
+      direction: "neutral",
+      evidenceIds: [],
+    };
+    if (!summary.theme && question) {
+      summary.theme = question.theme;
+    }
+    if (!Object.prototype.hasOwnProperty.call(summary, answer.answer)) {
+      throw new Error(`answer is invalid in log: ${answer.answer}`);
+    }
+    summary[answer.answer] += 1;
+    summary.total += 1;
+    summary.aTotal = summary.A2 + summary.A1;
+    summary.bTotal = summary.B1 + summary.B2;
+    summary.n0 = summary.N0;
+    summary.direction = answerDirection(summary);
+    summary.evidenceIds.push(answer.id);
+    summaries.set(axis, summary);
+  }
+  return [...summaries.values()].sort((left, right) => left.axis.localeCompare(right.axis));
+}
+
+function answerDirection(summary) {
+  if (summary.aTotal > summary.bTotal && summary.aTotal > summary.N0) {
+    return "A寄り";
+  }
+  if (summary.bTotal > summary.aTotal && summary.bTotal > summary.N0) {
+    return "B寄り";
+  }
+  if (summary.N0 > 0 && summary.N0 >= summary.aTotal && summary.N0 >= summary.bTotal) {
+    return "neutral";
+  }
+  return "mixed";
+}
+
+function latestAnsweredDate(answers) {
+  return answers
+    .map((answer) => answer.asked_at)
+    .filter(Boolean)
+    .sort()
+    .at(-1) || "";
+}
+
+function profileCell(value) {
+  return assertTableCell(value);
 }
 
 export function extractJson(output) {

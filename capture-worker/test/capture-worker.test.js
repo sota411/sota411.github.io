@@ -3,6 +3,8 @@ import { describe, expect, it, vi } from "vitest";
 import {
   assignQuestionIds,
   extractJson,
+  renderSelfUnderstandingProfile,
+  runGenerator,
   tableSafeMessage,
   validateGeneratedQuestions,
 } from "../scripts/career-vault-question-generator.mjs";
@@ -207,10 +209,115 @@ describe("normalizeSelfUnderstandingAnswerPayload", () => {
       "answer is invalid",
     );
     expect(() => normalizeSelfUnderstandingAnswerPayload({ answer: "A1" })).toThrow("questionId is required");
+    expect(() => normalizeSelfUnderstandingAnswerPayload({
+      questionId: "SQ-20260624-001",
+      answer: "A1",
+      reason: "because",
+    })).toThrow("reason is not supported");
+  });
+});
+
+describe("renderSelfUnderstandingProfile", () => {
+  it("summarizes one-tap answers with question ids as evidence", () => {
+    const bank = [
+      {
+        id: "SQ-20260624-001",
+        status: "queued",
+        domain: "personality_values",
+        theme: "意思決定",
+        coverage_role: "trunk",
+        parent_id: "",
+        axis: "uncertainty_basis",
+        question_text: "不確実な場面で、最初に取りたい動きはどちらに近いですか。",
+        pole_a: "まずログや実行結果を見て、判断材料を増やしたい",
+        pole_b: "まず違和感や仮説を言語化して、進む方向を決めたい",
+        question_intent: "事実ベースの価値観が、直感的な仮説形成とどう並ぶかを見る",
+        source_context: "価値観_面接軸.md",
+        created_at: "2026-06-24",
+      },
+      {
+        id: "SQ-20260624-002",
+        status: "queued",
+        domain: "personality_values",
+        theme: "成長環境",
+        coverage_role: "trunk",
+        parent_id: "",
+        axis: "growth_environment",
+        question_text: "成長できる環境として、強く惹かれるのはどちらですか。",
+        pole_a: "強い人から深く問われ、判断の甘さをその場で見つけたい",
+        pole_b: "自分で試す余白が大きく、失敗も含めて前に進めたい",
+        question_intent: "成長環境への期待を見る",
+        source_context: "企業選びの軸.md",
+        created_at: "2026-06-24",
+      },
+    ];
+    const answers = [
+      {
+        id: "SQ-20260624-001",
+        asked_at: "2026-06-24",
+        domain: "personality_values",
+        axis: "uncertainty_basis",
+        pole_a: "まずログや実行結果を見て、判断材料を増やしたい",
+        pole_b: "まず違和感や仮説を言語化して、進む方向を決めたい",
+        answer: "A2",
+        question_intent: "事実ベースの価値観が、直感的な仮説形成とどう並ぶかを見る",
+        source_context: "価値観_面接軸.md",
+      },
+    ];
+
+    const profile = renderSelfUnderstandingProfile({ bank, answers });
+
+    expect(profile).toContain("# 自己理解プロフィール");
+    expect(profile).toContain("完全1タップ回答だけを一次情報にする");
+    expect(profile).toContain("| answered_total | 1 |");
+    expect(profile).toContain("| uncertainty_basis | 意思決定 | 1 | 0 | 0 | 0 | 0 | 1 | SQ-20260624-001 |");
+    expect(profile).toContain("| uncertainty_basis | A寄り | 1 | SQ-20260624-001 |");
+    expect(profile).toContain("| growth_environment | 成長環境 | queued |");
+    expect(profile).not.toContain("reason");
   });
 });
 
 describe("career-vault-question-generator validation", () => {
+  it("updates the profile without generating questions when no job is queued", async () => {
+    const commitAndPush = vi.fn();
+    const result = await runGenerator({
+      ensureCleanWorktree: vi.fn(),
+      ensureSyncServiceInactive: vi.fn(),
+      syncRepository: vi.fn(),
+      loadJobState: vi.fn(() => ({ jobs: [] })),
+      updateSelfUnderstandingProfile: vi.fn(() => true),
+      updateJob: vi.fn(),
+      generateQuestions: vi.fn(),
+      appendQuestions: vi.fn(),
+      commitAndPush,
+      sendCompletionNotifications: vi.fn(),
+      log: vi.fn(),
+    });
+
+    expect(result).toEqual({ status: "no-job", profileUpdated: true });
+    expect(commitAndPush).toHaveBeenCalledWith("docs: 自己理解プロフィールを更新");
+  });
+
+  it("does not commit when no job is queued and the profile is current", async () => {
+    const commitAndPush = vi.fn();
+    const result = await runGenerator({
+      ensureCleanWorktree: vi.fn(),
+      ensureSyncServiceInactive: vi.fn(),
+      syncRepository: vi.fn(),
+      loadJobState: vi.fn(() => ({ jobs: [] })),
+      updateSelfUnderstandingProfile: vi.fn(() => false),
+      updateJob: vi.fn(),
+      generateQuestions: vi.fn(),
+      appendQuestions: vi.fn(),
+      commitAndPush,
+      sendCompletionNotifications: vi.fn(),
+      log: vi.fn(),
+    });
+
+    expect(result).toEqual({ status: "no-job", profileUpdated: false });
+    expect(commitAndPush).not.toHaveBeenCalled();
+  });
+
   it("keeps generated ids and statuses under script control", () => {
     const assigned = assignQuestionIds([
       {
@@ -844,6 +951,8 @@ describe("createHandler self-understanding flow", () => {
     expect(page.status).toBe(200);
     expect(html).toContain('id="self-understanding-app"');
     expect(html).toContain("/assets/self-understanding.js");
+    expect(html).not.toContain("<textarea");
+    expect(html).not.toContain('name="reason"');
     expect(questions.status).toBe(200);
     expect(body.question).toMatchObject({
       id: "SQ-20260624-001",
@@ -868,7 +977,6 @@ describe("createHandler self-understanding flow", () => {
       jsonRequest("/api/self-understanding/answers", {
         questionId: "SQ-20260624-001",
         answer: "B1",
-        pole_a: "client should not control this",
       }),
       BASE_ENV,
     );
@@ -883,7 +991,33 @@ describe("createHandler self-understanding flow", () => {
     });
     const content = store.files.get(QUESTION_LOG_PATH).content;
     expect(content).toContain("SQ-20260624-001");
-    expect(content).not.toContain("client should not control this");
+    expect(content).toContain("まずログや実行結果を見て、判断材料を増やしたい");
+  });
+
+  it("rejects answer payload fields beyond the one-tap scale", async () => {
+    const store = vaultStore({
+      [QUESTION_BANK_PATH]: { sha: "bank-sha", content: QUESTION_BANK_MARKDOWN },
+    });
+    const handler = createHandler({
+      verifyAccessJwt: vi.fn().mockResolvedValue(),
+      readVaultFile: store.readVaultFile,
+      updateVaultFile: store.updateVaultFile,
+      now: () => new Date("2026-06-24T03:00:00.000Z"),
+    });
+
+    const response = await handler(
+      jsonRequest("/api/self-understanding/answers", {
+        questionId: "SQ-20260624-001",
+        answer: "B1",
+        reason: "client should not add free text",
+      }),
+      BASE_ENV,
+    );
+    const body = await response.json();
+
+    expect(response.status).toBe(400);
+    expect(body.error).toBe("reason is not supported");
+    expect(store.updateVaultFile).not.toHaveBeenCalled();
   });
 
   it("creates and returns a question generation job", async () => {

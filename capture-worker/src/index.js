@@ -1745,6 +1745,12 @@ export function normalizeSelfUnderstandingAnswerPayload(payload) {
   if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
     throw new CaptureError(400, "Request body must be an object");
   }
+  const allowedFields = new Set(["questionId", "answer"]);
+  for (const field of Object.keys(payload)) {
+    if (!allowedFields.has(field)) {
+      throw new CaptureError(400, `${field} is not supported`);
+    }
+  }
   const questionId = optionalString(payload.questionId, "questionId").trim();
   const answer = optionalString(payload.answer, "answer").trim();
   if (!questionId) {
