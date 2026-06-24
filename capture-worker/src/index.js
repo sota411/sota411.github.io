@@ -389,71 +389,262 @@ a:focus-visible {
   text-decoration: none;
 }
 
-.question-shell {
-  gap: 18px;
+.self-body {
+  min-height: 100svh;
+  background: #ffffff;
 }
 
-.question-panel {
+.self-screen {
+  width: min(100vw, 560px);
+  min-height: 100svh;
+  margin: 0 auto;
+  background: #ffffff;
+}
+
+.self-stage {
+  min-height: 100svh;
   display: grid;
-  gap: 16px;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 28px;
+  padding: max(52px, env(safe-area-inset-top)) 40px max(28px, env(safe-area-inset-bottom));
 }
 
-.question-meta-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+.self-progress {
+  display: grid;
+  gap: 14px;
 }
 
-.question-pill {
-  border: 1px solid var(--line);
+.self-progress-label {
+  color: #1f1f1f;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.self-progress-track {
+  height: 6px;
+  overflow: hidden;
   border-radius: 999px;
-  background: #eeeeec;
-  color: var(--muted);
-  padding: 6px 10px;
+  background: #dddddd;
+}
+
+.self-progress-fill {
+  display: block;
+  width: 0%;
+  height: 100%;
+  border-radius: inherit;
+  background: #4a4a4a;
+  transition: width 180ms ease;
+}
+
+.self-question-panel {
+  display: grid;
+  align-content: center;
+  gap: 42px;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.self-question-meta {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.self-question-text {
+  margin: 0;
+  color: #1d1d1f;
+  font-size: 25px;
+  font-weight: 800;
+  letter-spacing: 0;
+  line-height: 1.55;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.self-scale-field {
+  min-inline-size: 0;
+  margin: 0;
+  border: 0;
+  padding: 0;
+}
+
+.self-scale {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  align-items: center;
+  justify-items: center;
+  column-gap: 20px;
+}
+
+.self-scale-option {
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.self-scale-option input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.self-scale-circle {
+  position: relative;
+  display: block;
+  border: 3px solid #242424;
+  border-radius: 50%;
+  background: #ffffff;
+  transition: box-shadow 160ms ease, transform 160ms ease;
+}
+
+.self-scale-circle::after {
+  content: "";
+  position: absolute;
+  inset: 8px;
+  border-radius: 50%;
+  background: #333333;
+  opacity: 0;
+  transition: opacity 160ms ease;
+}
+
+.self-scale-circle[data-size="large"] {
+  width: 66px;
+  height: 66px;
+}
+
+.self-scale-circle[data-size="medium"] {
+  width: 50px;
+  height: 50px;
+}
+
+.self-scale-circle[data-size="small"] {
+  width: 34px;
+  height: 34px;
+}
+
+.self-scale-option input:checked + .self-scale-circle {
+  box-shadow: 0 0 0 5px #ffffff, 0 0 0 8px #242424;
+}
+
+.self-scale-option input:checked + .self-scale-circle::after {
+  opacity: 1;
+}
+
+.self-scale-option input:focus-visible + .self-scale-circle {
+  outline: 3px solid rgba(0, 0, 0, 0.18);
+  outline-offset: 7px;
+}
+
+.self-scale-labels {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 18px;
+  margin-top: 34px;
+  color: #1f1f1f;
+  font-weight: 800;
+  line-height: 1.45;
+}
+
+.self-scale-label {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.self-scale-label strong {
+  font-size: 17px;
+  line-height: 1.2;
+}
+
+.self-scale-label small {
+  color: #555555;
   font-size: 12px;
   font-weight: 700;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
 }
 
-.question-text {
-  margin: 0;
-  color: var(--ink);
-  font-size: 19px;
-  font-weight: 700;
-  line-height: 1.65;
+.self-scale-label:nth-child(2) {
+  justify-items: center;
+  text-align: center;
 }
 
-.poles {
+.self-scale-label:last-child {
+  justify-items: end;
+  text-align: right;
+}
+
+.self-bottom {
   display: grid;
+  gap: 14px;
+}
+
+.self-bottom .status {
+  min-height: 20px;
+  text-align: center;
+}
+
+.self-next-button {
+  width: 100%;
+  min-height: 64px;
+  border: 0;
+  border-radius: 7px;
+  background: #333333;
+  color: #ffffff;
+  cursor: pointer;
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: 0;
+  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.12);
+}
+
+.self-next-button:disabled {
+  cursor: default;
+  opacity: 0.38;
+}
+
+.self-utility-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: 10px;
 }
 
-.pole {
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  background: var(--field);
-  padding: 14px;
+.self-secondary-button {
+  min-height: 38px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: #ffffff;
+  color: #343434;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 700;
 }
 
-.pole strong {
-  display: block;
-  margin-bottom: 6px;
+.self-secondary-button:disabled {
+  cursor: default;
+  opacity: 0.54;
+}
+
+.self-generation-panel {
+  display: grid;
+  gap: 8px;
+}
+
+.self-job-status {
+  min-height: 18px;
+  color: var(--quiet);
   font-size: 12px;
-}
-
-.pole span {
-  color: var(--ink);
-  font-size: 14px;
-  line-height: 1.65;
-}
-
-.answer-control .segments {
-  width: 100%;
-  grid-template-columns: repeat(5, minmax(44px, 1fr));
-}
-
-.generation-panel {
-  border-top: 1px solid var(--line);
-  padding-top: 14px;
+  font-weight: 700;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  text-align: center;
 }
 
 .action-bar {
@@ -524,6 +715,13 @@ a:focus-visible {
     overflow: hidden;
   }
 
+  body.self-body {
+    height: auto;
+    min-height: 100svh;
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+
   .workspace {
     width: 100vw;
     height: 100svh;
@@ -572,6 +770,100 @@ a:focus-visible {
 
   .status {
     text-align: left;
+  }
+
+  .self-stage {
+    gap: 22px;
+    padding: max(50px, env(safe-area-inset-top)) 30px max(26px, env(safe-area-inset-bottom));
+  }
+
+  .self-question-panel {
+    gap: 36px;
+  }
+
+  .self-question-text {
+    font-size: 24px;
+  }
+
+  .self-scale {
+    column-gap: 14px;
+  }
+
+  .self-scale-circle[data-size="large"] {
+    width: 58px;
+    height: 58px;
+  }
+
+  .self-scale-circle[data-size="medium"] {
+    width: 44px;
+    height: 44px;
+  }
+
+  .self-scale-circle[data-size="small"] {
+    width: 30px;
+    height: 30px;
+  }
+
+  .self-scale-circle::after {
+    inset: 7px;
+  }
+
+  .self-scale-labels {
+    gap: 10px;
+    margin-top: 30px;
+  }
+
+  .self-scale-label strong {
+    font-size: 16px;
+  }
+
+  .self-scale-label small {
+    font-size: 11px;
+  }
+
+  .self-next-button {
+    min-height: 62px;
+  }
+}
+
+@media (max-width: 380px) {
+  .self-stage {
+    padding: max(48px, env(safe-area-inset-top)) 24px max(24px, env(safe-area-inset-bottom));
+  }
+
+  .self-question-text {
+    font-size: 22px;
+  }
+
+  .self-scale {
+    column-gap: 8px;
+  }
+
+  .self-scale-circle[data-size="large"] {
+    width: 52px;
+    height: 52px;
+  }
+
+  .self-scale-circle[data-size="medium"] {
+    width: 40px;
+    height: 40px;
+  }
+
+  .self-scale-circle[data-size="small"] {
+    width: 28px;
+    height: 28px;
+  }
+
+  .self-scale-labels {
+    gap: 8px;
+  }
+
+  .self-scale-label strong {
+    font-size: 15px;
+  }
+
+  .self-scale-label small {
+    font-size: 10px;
   }
 }`;
 
@@ -1161,7 +1453,8 @@ const questionText = document.getElementById("question-text");
 const poleA = document.getElementById("pole-a");
 const poleB = document.getElementById("pole-b");
 const questionMeta = document.getElementById("question-meta");
-const remaining = document.getElementById("remaining");
+const progressLabel = document.getElementById("progress-label");
+const progressFill = document.getElementById("progress-fill");
 const answerForm = document.getElementById("answer-form");
 const answerInputs = Array.from(document.querySelectorAll('input[name="answer"]'));
 const submitAnswer = document.getElementById("submit-answer");
@@ -1172,6 +1465,7 @@ const statusEl = document.getElementById("self-status");
 let currentQuestion = null;
 let currentJobId = "";
 let jobPollTimer = 0;
+let isSubmittingAnswer = false;
 
 function setStatus(text, state = "") {
   statusEl.dataset.state = state;
@@ -1206,16 +1500,17 @@ function renderQuestionState(state) {
     questionText.textContent = "未回答の質問がありません。";
     poleA.textContent = "";
     poleB.textContent = "";
-    questionMeta.textContent = "";
-    submitAnswer.disabled = true;
+    questionMeta.textContent = "質問を追加すると再開できます";
+    app.dataset.empty = "true";
   } else {
     questionText.textContent = currentQuestion.questionText;
     poleA.textContent = currentQuestion.poleA;
     poleB.textContent = currentQuestion.poleB;
     questionMeta.textContent = currentQuestion.id + " / " + currentQuestion.theme + " / " + currentQuestion.coverageRole;
-    submitAnswer.disabled = false;
+    delete app.dataset.empty;
   }
-  remaining.textContent = "未回答 " + state.remaining.total + "問 / 幹 " + state.remaining.trunk + "問 / 枝 " + state.remaining.branch + "問";
+  renderProgress(state);
+  updateAnswerState();
   if (state.activeJob) {
     currentJobId = state.activeJob.id;
     renderJob(state.activeJob);
@@ -1228,8 +1523,30 @@ function selectedAnswer() {
   return selected ? selected.value : "";
 }
 
-answerForm.addEventListener("submit", async (event) => {
-  event.preventDefault();
+function renderProgress(state) {
+  const total = state.progress && Number.isInteger(state.progress.total) ? state.progress.total : 0;
+  const answered = state.progress && Number.isInteger(state.progress.answered) ? state.progress.answered : 0;
+  const currentNumber = currentQuestion ? Math.min(total, answered + 1) : answered;
+  progressLabel.textContent = total > 0 ? "設問 " + currentNumber + "/" + total : "設問 -/-";
+  const ratio = total > 0 ? Math.min(1, currentNumber / total) : 0;
+  progressFill.style.width = Math.round(ratio * 100) + "%";
+}
+
+function updateAnswerState() {
+  submitAnswer.disabled = isSubmittingAnswer || !currentQuestion || !selectedAnswer();
+}
+
+for (const input of answerInputs) {
+  input.addEventListener("change", () => {
+    updateAnswerState();
+    submitSelectedAnswer();
+  });
+}
+
+async function submitSelectedAnswer() {
+  if (isSubmittingAnswer) {
+    return;
+  }
   if (!currentQuestion) {
     setStatus("回答できる質問がありません", "warning");
     return;
@@ -1239,7 +1556,8 @@ answerForm.addEventListener("submit", async (event) => {
     setStatus("回答を選んでください", "warning");
     return;
   }
-  submitAnswer.disabled = true;
+  isSubmittingAnswer = true;
+  updateAnswerState();
   setStatus("回答を保存中...");
   try {
     await fetchJson("/api/self-understanding/answers", {
@@ -1257,8 +1575,14 @@ answerForm.addEventListener("submit", async (event) => {
   } catch (error) {
     setStatus(error instanceof Error ? error.message : "回答保存に失敗しました", "error");
   } finally {
-    submitAnswer.disabled = !currentQuestion;
+    isSubmittingAnswer = false;
+    updateAnswerState();
   }
+}
+
+answerForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  submitSelectedAnswer();
 });
 
 requestGeneration.addEventListener("click", async () => {
@@ -1643,6 +1967,7 @@ async function handleSelfUnderstandingQuestions(env, options) {
   return jsonResponse({
     question: state.remainingQuestions[0] || null,
     remaining: state.remaining,
+    progress: state.progress,
     activeJob: state.activeJob,
   });
 }
@@ -1850,7 +2175,8 @@ async function loadSelfUnderstandingState({ env, readVaultFile }) {
   const questions = parseQuestionBank(bankFile.content);
   const answerRows = parseAnswerLog(logFile.content);
   const answeredIds = new Set(answerRows.map((row) => row.id));
-  const remainingQuestions = questions.filter((question) => question.status === "queued" && !answeredIds.has(question.id));
+  const queuedQuestions = questions.filter((question) => question.status === "queued");
+  const remainingQuestions = queuedQuestions.filter((question) => !answeredIds.has(question.id));
   return {
     questions,
     logFile,
@@ -1860,6 +2186,10 @@ async function loadSelfUnderstandingState({ env, readVaultFile }) {
       total: remainingQuestions.length,
       trunk: remainingQuestions.filter((question) => question.coverageRole === "trunk").length,
       branch: remainingQuestions.filter((question) => question.coverageRole === "branch").length,
+    },
+    progress: {
+      answered: queuedQuestions.filter((question) => answeredIds.has(question.id)).length,
+      total: queuedQuestions.length,
     },
     activeJob: newestActiveJob(parseGenerationJobs(jobsFile.content)),
   };
@@ -2944,66 +3274,74 @@ function renderSelfUnderstandingPage() {
     <link rel="stylesheet" href="/assets/capture.css">
     <script type="module" src="/assets/self-understanding.js"></script>
   </head>
-  <body>
-    <main id="self-understanding-app" class="workspace">
-      <section class="composer" aria-labelledby="self-understanding-title">
-        <div class="capture-form question-shell">
-          <header class="composer-topbar">
-            <h1 id="self-understanding-title">自己理解</h1>
-            <div class="topbar-actions">
-              <a class="diagnostics-button topbar-link" href="/" aria-label="Captureに戻る">Capture</a>
-            </div>
-          </header>
+  <body class="self-body">
+    <main id="self-understanding-app" class="self-screen">
+      <section class="self-stage" aria-labelledby="question-text">
+        <header class="self-progress" aria-label="回答進捗">
+          <span id="progress-label" class="self-progress-label">設問 -/-</span>
+          <div class="self-progress-track" aria-hidden="true">
+            <span id="progress-fill" class="self-progress-fill"></span>
+          </div>
+        </header>
 
-          <section class="question-panel" aria-labelledby="question-title">
-            <div class="question-meta-row">
-              <span id="question-meta" class="question-pill">読み込み中</span>
-              <span id="remaining" class="question-pill">未回答 -</span>
-            </div>
-            <p id="question-text" class="question-text">質問を読み込んでいます...</p>
-            <div class="poles" aria-label="選択肢">
-              <div class="pole">
-                <strong>A</strong>
-                <span id="pole-a"></span>
-              </div>
-              <div class="pole">
-                <strong>B</strong>
-                <span id="pole-b"></span>
-              </div>
-            </div>
-          </section>
+        <section class="self-question-panel">
+          <p id="question-meta" class="self-question-meta">読み込み中</p>
+          <h1 id="question-text" class="self-question-text">質問を読み込んでいます...</h1>
 
-          <form id="answer-form" class="answer-control">
-            <fieldset class="target-control">
-              <legend class="target-label">回答</legend>
-              <div class="segments">
-                <label><input type="radio" name="answer" value="A2"><span>A2</span></label>
-                <label><input type="radio" name="answer" value="A1"><span>A1</span></label>
-                <label><input type="radio" name="answer" value="N0"><span>N0</span></label>
-                <label><input type="radio" name="answer" value="B1"><span>B1</span></label>
-                <label><input type="radio" name="answer" value="B2"><span>B2</span></label>
+          <form id="answer-form" class="self-answer-form">
+            <fieldset class="self-scale-field">
+              <legend class="visually-hidden">回答</legend>
+              <div class="self-scale" aria-label="回答を選択">
+                <label class="self-scale-option" aria-label="Aに強く近い">
+                  <input type="radio" name="answer" value="A2">
+                  <span class="self-scale-circle" data-size="large"></span>
+                </label>
+                <label class="self-scale-option" aria-label="ややA寄り">
+                  <input type="radio" name="answer" value="A1">
+                  <span class="self-scale-circle" data-size="medium"></span>
+                </label>
+                <label class="self-scale-option" aria-label="どちらでもない">
+                  <input type="radio" name="answer" value="N0">
+                  <span class="self-scale-circle" data-size="small"></span>
+                </label>
+                <label class="self-scale-option" aria-label="ややB寄り">
+                  <input type="radio" name="answer" value="B1">
+                  <span class="self-scale-circle" data-size="medium"></span>
+                </label>
+                <label class="self-scale-option" aria-label="Bに強く近い">
+                  <input type="radio" name="answer" value="B2">
+                  <span class="self-scale-circle" data-size="large"></span>
+                </label>
+              </div>
+              <div class="self-scale-labels" aria-label="回答の向き">
+                <span class="self-scale-label">
+                  <strong>Aに近い</strong>
+                  <small id="pole-a"></small>
+                </span>
+                <span class="self-scale-label">
+                  <strong>どちらでもない</strong>
+                </span>
+                <span class="self-scale-label">
+                  <strong>Bに近い</strong>
+                  <small id="pole-b"></small>
+                </span>
               </div>
             </fieldset>
-            <div class="action-bar" aria-label="回答操作">
-              <button id="enable-notifications" class="diagnostics-button" type="button">通知</button>
-              <button id="submit-answer" class="action-button send-button" type="submit" aria-label="回答を保存">↑</button>
-            </div>
           </form>
+        </section>
 
-          <section class="generation-panel" aria-labelledby="generation-title">
-            <div class="composer-footer">
-              <div class="capture-meta">
-                <span id="generation-title">質問生成</span>
-                <span id="job-status">生成ジョブはありません</span>
-              </div>
-            </div>
-            <div class="action-bar" aria-label="質問生成操作">
-              <button id="request-generation" class="diagnostics-button" type="button">質問を追加</button>
-            </div>
-          </section>
-
+        <footer class="self-bottom">
           <p id="self-status" class="status" role="status" aria-live="polite"></p>
-        </div>
+          <button id="submit-answer" class="self-next-button" form="answer-form" type="submit" disabled>次へ</button>
+          <section class="self-generation-panel" aria-labelledby="generation-title">
+            <p id="job-status" class="self-job-status">生成ジョブはありません</p>
+            <div class="self-utility-row">
+              <button id="enable-notifications" class="self-secondary-button" type="button">通知</button>
+              <button id="request-generation" class="self-secondary-button" type="button">質問を追加</button>
+            </div>
+            <span id="generation-title" class="visually-hidden">質問生成</span>
+          </section>
+        </footer>
       </section>
     </main>
   </body>

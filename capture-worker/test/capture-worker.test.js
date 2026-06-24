@@ -950,6 +950,13 @@ describe("createHandler self-understanding flow", () => {
 
     expect(page.status).toBe(200);
     expect(html).toContain('id="self-understanding-app"');
+    expect(html).toContain('class="self-screen"');
+    expect(html).toContain('id="progress-label"');
+    expect(html).toContain('class="self-progress-track"');
+    expect(html).toContain('class="self-scale"');
+    expect(html).toContain('class="self-scale-circle" data-size="large"');
+    expect(html).toContain('class="self-next-button"');
+    expect(html).toContain(">次へ</button>");
     expect(html).toContain("/assets/self-understanding.js");
     expect(html).not.toContain("<textarea");
     expect(html).not.toContain('name="reason"');
@@ -960,6 +967,65 @@ describe("createHandler self-understanding flow", () => {
       coverageRole: "trunk",
     });
     expect(body.remaining.total).toBe(2);
+    expect(body.progress).toEqual({
+      answered: 0,
+      total: 2,
+    });
+  });
+
+  it("serves the self-understanding script with progress and circle scale behavior", async () => {
+    const handler = createHandler({ verifyAccessJwt: vi.fn().mockResolvedValue() });
+    const response = await handler(new Request("https://capture.sota411.me/assets/self-understanding.js"), BASE_ENV);
+    const script = await response.text();
+
+    expect(response.status).toBe(200);
+    expect(() => new Function(script)).not.toThrow();
+    expect(script).toContain('progressLabel.textContent = total > 0 ? "設問 " + currentNumber + "/" + total : "設問 -/-";');
+    expect(script).toContain("progressFill.style.width");
+    expect(script).toContain('input.addEventListener("change"');
+    expect(script).toContain("submitSelectedAnswer();");
+  });
+
+  it("counts progress against queued questions only", async () => {
+    const bank = `# 自己理解質問バンク
+
+## 未回答キュー
+
+| id | status | domain | theme | coverage_role | parent_id | axis | question_text | pole_a | pole_b | question_intent | source_context | created_at |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| SQ-20260624-001 | queued | personality_values | 意思決定 | trunk |  | uncertainty_basis | 不確実な場面で、最初に取りたい動きはどちらに近いですか。 | A | B | intent | context | 2026-06-24 |
+| SQ-20260624-002 | queued | personality_values | 成長環境 | trunk |  | growth_environment | 成長できる環境として、強く惹かれるのはどちらですか。 | A | B | intent | context | 2026-06-24 |
+| SQ-20260624-003 | retired | personality_values | 過去質問 | trunk |  | old_axis | 過去の質問です。 | A | B | intent | context | 2026-06-24 |
+`;
+    const log = `# 自己理解質問ログ
+
+## 回答ログ
+
+| id | asked_at | domain | axis | pole_a | pole_b | answer | question_intent | source_context |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| SQ-20260624-001 | 2026-06-24 | personality_values | uncertainty_basis | A | B | A1 | intent | context |
+| SQ-20260624-003 | 2026-06-24 | personality_values | old_axis | A | B | B1 | intent | context |
+| SQ-19990101-001 | 1999-01-01 | personality_values | archived_axis | A | B | N0 | intent | context |
+`;
+    const store = vaultStore({
+      [QUESTION_BANK_PATH]: { sha: "bank-sha", content: bank },
+      [QUESTION_LOG_PATH]: { sha: "log-sha", content: log },
+    });
+    const handler = createHandler({
+      verifyAccessJwt: vi.fn().mockResolvedValue(),
+      readVaultFile: store.readVaultFile,
+    });
+
+    const response = await handler(new Request("https://capture.sota411.me/api/self-understanding/questions"), BASE_ENV);
+    const body = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(body.question.id).toBe("SQ-20260624-002");
+    expect(body.progress).toEqual({
+      answered: 1,
+      total: 2,
+    });
+    expect(body.remaining.total).toBe(1);
   });
 
   it("writes an answer through POST /api/self-understanding/answers", async () => {
