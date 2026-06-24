@@ -10,10 +10,23 @@ const VAULT_DIR = process.env.CAREER_VAULT_DIR || "/home/sota411/Documents/Obsid
 const QUESTION_BANK_PATH = "02_work/vault_ops/自己理解質問バンク.md";
 const QUESTION_LOG_PATH = "00_self/identity/自己理解質問ログ.md";
 const PROFILE_PATH = "00_self/identity/自己理解プロフィール.md";
+const ASSESSMENT_STATE_PATH = "00_self/identity/自己理解アセスメント状態.md";
 const GENERATION_JOBS_PATH = "02_work/vault_ops/自己理解質問生成ジョブ.md";
 const SUBSCRIPTIONS_PATH = "02_work/vault_ops/自己理解通知購読.md";
 const LOOP_PROMPT_PATH = "02_work/vault_ops/自己理解質問生成_loop.md";
-const ALLOWED_DIFF_PATHS = new Set([QUESTION_BANK_PATH, PROFILE_PATH, GENERATION_JOBS_PATH]);
+const REFERENCE_NOTE_PATHS = [
+  "00_self/identity/価値観_面接軸.md",
+  "01_direction/criteria/企業選びの軸.md",
+  "01_direction/vision/将来像.md",
+  "00_self/feedback/企業FBまとめ.md",
+];
+const PROMPT_CONTEXT_PATHS = [
+  QUESTION_LOG_PATH,
+  PROFILE_PATH,
+  ASSESSMENT_STATE_PATH,
+  ...REFERENCE_NOTE_PATHS,
+];
+const ALLOWED_DIFF_PATHS = new Set([QUESTION_BANK_PATH, PROFILE_PATH, ASSESSMENT_STATE_PATH, GENERATION_JOBS_PATH]);
 const TARGET_TOTAL = 12;
 const TARGET_TRUNK = 8;
 const TARGET_BRANCH = 4;
@@ -58,6 +71,7 @@ async function main() {
     },
     loadJobState,
     updateSelfUnderstandingProfile,
+    updateSelfUnderstandingAssessmentState,
     updateJob,
     generateQuestions,
     appendQuestions,
@@ -76,19 +90,23 @@ export async function runGenerator(deps) {
   const job = jobState.jobs.find((item) => item.status === "queued");
   if (!job) {
     const profileUpdated = deps.updateSelfUnderstandingProfile();
-    if (profileUpdated) {
-      deps.commitAndPush("docs: 自己理解プロフィールを更新");
+    const assessmentStateUpdated = deps.updateSelfUnderstandingAssessmentState();
+    if (profileUpdated || assessmentStateUpdated) {
+      deps.commitAndPush("docs: 自己理解状態を更新");
     }
     deps.log("no queued self-understanding generation job");
-    return { status: "no-job", profileUpdated };
+    return { status: "no-job", profileUpdated, assessmentStateUpdated };
   }
 
   deps.updateJob(job.id, "running", "", "codex exec で質問候補を生成中");
   let generated = [];
   try {
+    deps.updateSelfUnderstandingProfile();
+    deps.updateSelfUnderstandingAssessmentState();
     generated = deps.generateQuestions(job.id);
     deps.appendQuestions(generated);
     deps.updateSelfUnderstandingProfile();
+    deps.updateSelfUnderstandingAssessmentState();
     deps.updateJob(job.id, "completed", `added:${generated.length}`, "質問バンクを補充しました");
   } catch (error) {
     deps.updateJob(job.id, "failed", "error", tableSafeMessage(publicErrorMessage(error)));
@@ -163,16 +181,9 @@ function generationRequest(remaining) {
   return { trunk, branch, total: trunk + branch };
 }
 
-function buildCodexPrompt({ jobId, bank, remaining, request }) {
-  const basePrompt = readVaultFile(LOOP_PROMPT_PATH, "");
-  const contextFiles = [
-    QUESTION_LOG_PATH,
-    PROFILE_PATH,
-    "00_self/identity/価値観_面接軸.md",
-    "01_direction/criteria/企業選びの軸.md",
-    "01_direction/vision/将来像.md",
-    "00_self/feedback/企業FBまとめ.md",
-  ].map((path) => `## ${path}\n\n${readVaultFile(path, "")}`).join("\n\n");
+export function buildCodexPrompt({ jobId, bank, remaining, request, readFile = readVaultFile }) {
+  const basePrompt = readFile(LOOP_PROMPT_PATH, "");
+  const contextFiles = PROMPT_CONTEXT_PATHS.map((path) => `## ${path}\n\n${readFile(path, "")}`).join("\n\n");
   return `${basePrompt}
 
 # 今回の生成ジョブ
@@ -314,6 +325,22 @@ function updateSelfUnderstandingProfile() {
   const current = readVaultFile(PROFILE_PATH, "");
   if (current.trim() !== content.trim()) {
     writeVaultFile(PROFILE_PATH, content);
+    return true;
+  }
+  return false;
+}
+
+function updateSelfUnderstandingAssessmentState() {
+  const bank = parseQuestionBank(readVaultFile(QUESTION_BANK_PATH, QUESTION_BANK_HEADER));
+  const answers = parseAnswerLog(readVaultFile(QUESTION_LOG_PATH, ""));
+  const notes = REFERENCE_NOTE_PATHS.map((path) => ({
+    path,
+    content: readVaultFile(path, ""),
+  }));
+  const content = renderSelfUnderstandingAssessmentState({ bank, answers, notes });
+  const current = readVaultFile(ASSESSMENT_STATE_PATH, "");
+  if (current.trim() !== content.trim()) {
+    writeVaultFile(ASSESSMENT_STATE_PATH, content);
     return true;
   }
   return false;
@@ -576,6 +603,202 @@ ${recentAnswers.map((answer) => `| ${[
 `;
 }
 
+export function renderSelfUnderstandingAssessmentState({ bank, answers, notes }) {
+  const bankById = new Map(bank.map((question) => [question.id, question]));
+  const answeredIds = new Set(answers.map((answer) => answer.id));
+  const remaining = bank.filter((question) => question.status === "queued" && !answeredIds.has(question.id));
+  const axisSummaries = summarizeAnswersByAxis({ answers, bankById });
+  const strongTrends = axisSummaries.filter((summary) => summary.direction !== "mixed" && summary.direction !== "neutral");
+  const unstableAxes = axisSummaries.filter((summary) => summary.n0 > 0 || (summary.aTotal > 0 && summary.bTotal > 0));
+  const answeredAxes = new Set(answers.map((answer) => answer.axis));
+  const bankTrunkAxes = new Set(bank.filter((question) => question.coverage_role === "trunk").map((question) => question.axis));
+  const unexploredTrunks = PROFILE_TRUNK_AXES
+    .filter(([axis]) => !answeredAxes.has(axis))
+    .map(([axis, label]) => ({
+      axis,
+      label,
+      queued: bankTrunkAxes.has(axis),
+    }));
+  const noteRefsByAxis = noteRefsByAnswerAxis({ answers, bankById, notes });
+  const probes = nextProbeRows({ unstableAxes, strongTrends, unexploredTrunks });
+
+  return `# 自己理解アセスメント状態
+
+## 運用方針
+
+- このファイルは回答ログ、質問バンク、既存ノート参照から機械生成する。
+- 仮説は診断ではなく、次のクローズド質問で検証するための作業仮説である。
+- 根拠回答IDを必ず残し、既存ノートとの一致候補または緊張候補を分けて扱う。
+- 次に検証する問いは、質問生成時の優先順位として使う。
+- 手編集ではなく、生成スクリプトで更新する。
+
+## 集計
+
+| metric | value |
+| --- | --- |
+| answered_total | ${assessmentCell(answers.length)} |
+| question_bank_total | ${assessmentCell(bank.length)} |
+| unanswered_total | ${assessmentCell(remaining.length)} |
+| source_updated_through | ${assessmentCell(latestAnsweredDate(answers))} |
+
+## 作業仮説
+
+| hypothesis_id | axis | theme | direction | hypothesis | 根拠回答ID |
+| --- | --- | --- | --- | --- | --- |
+${axisSummaries.map((summary, index) => `| ${[
+    `H-${String(index + 1).padStart(3, "0")}`,
+    summary.axis,
+    summary.theme,
+    summary.direction,
+    axisHypothesis(summary),
+    summary.evidenceIds.join(","),
+  ].map(assessmentCell).join(" | ")} |`).join("\n") || "| no_hypothesis |  |  |  |  |  |"}
+
+## 既存ノートとの一致/緊張
+
+| axis | relation | 根拠回答ID | note_refs | observation |
+| --- | --- | --- | --- | --- |
+${axisSummaries.map((summary) => `| ${[
+    summary.axis,
+    noteRelation(summary, noteRefsByAxis.get(summary.axis) || []),
+    summary.evidenceIds.join(","),
+    (noteRefsByAxis.get(summary.axis) || []).join(","),
+    noteRelationObservation(summary, noteRefsByAxis.get(summary.axis) || []),
+  ].map(assessmentCell).join(" | ")} |`).join("\n") || "| no_relation | 未照合 |  |  | 回答ログがないため既存ノートとの照合対象がない。 |"}
+
+## 次に検証する問い
+
+| priority | axis | next_probe | basis_answer_ids |
+| --- | --- | --- | --- |
+${probes.map((probe, index) => `| ${[
+    index + 1,
+    probe.axis,
+    probe.nextProbe,
+    probe.evidenceIds.join(","),
+  ].map(assessmentCell).join(" | ")} |`).join("\n") || "| 1 | no_probe | 回答ログがないため、未探索の幹質問から開始する。 |  |"}
+
+## 参照ノート
+
+| path | status | chars |
+| --- | --- | --- |
+${notes.map((note) => `| ${[
+    note.path,
+    note.content.trim() ? "loaded" : "empty",
+    note.content.length,
+  ].map(assessmentCell).join(" | ")} |`).join("\n") || "| no_note | empty | 0 |"}
+`;
+}
+
+function noteRefsByAnswerAxis({ answers, bankById, notes }) {
+  const noteRefs = new Map();
+  for (const answer of answers) {
+    const question = bankById.get(answer.id);
+    const refs = [
+      answer.source_context,
+      question ? question.source_context : "",
+    ].flatMap(splitSourceContext)
+      .map((ref) => displayNoteRef(ref, notes))
+      .filter(Boolean);
+    if (!refs.length) {
+      continue;
+    }
+    const current = noteRefs.get(answer.axis) || [];
+    for (const ref of refs) {
+      if (!current.includes(ref)) {
+        current.push(ref);
+      }
+    }
+    noteRefs.set(answer.axis, current);
+  }
+  return noteRefs;
+}
+
+function splitSourceContext(value) {
+  return String(value || "")
+    .split(",")
+    .map((item) => item.trim())
+    .filter(Boolean);
+}
+
+function displayNoteRef(ref, notes) {
+  const exact = notes.find((note) => note.path === ref);
+  const matched = exact || notes.find((note) => note.path.endsWith(`/${ref}`));
+  const normalized = matched ? matched.path : ref;
+  return normalized.split("/").pop();
+}
+
+function noteRelation(summary, refs) {
+  if (!refs.length) {
+    return "未照合";
+  }
+  if (summary.scaleMode === "legacy" || summary.scaleMode === "mixed_scale") {
+    return "旧尺度要再検証";
+  }
+  if (summary.direction === "neutral" || summary.direction === "mixed" || summary.n0 > 0) {
+    return "緊張候補";
+  }
+  return "一致候補";
+}
+
+function noteRelationObservation(summary, refs) {
+  if (!refs.length) {
+    return "参照元ノートが記録されていないため照合を保留する。";
+  }
+  if (summary.scaleMode === "legacy" || summary.scaleMode === "mixed_scale") {
+    return "移行前尺度が含まれるため、賛否尺度の追加質問で確認する。";
+  }
+  if (summary.direction === "neutral" || summary.direction === "mixed" || summary.n0 > 0) {
+    return "参照ノート由来の軸で回答が中立または分岐しており、場面条件を分けて確認する。";
+  }
+  return "参照ノート由来の軸で回答方向が一貫しており、より厳しい条件で確認する。";
+}
+
+function axisHypothesis(summary) {
+  if (summary.scaleMode === "legacy" || summary.scaleMode === "mixed_scale") {
+    return "移行前尺度が含まれるため、賛否尺度で同じ軸を再検証する。";
+  }
+  if (summary.direction === "賛成寄り") {
+    return `${summary.theme}では、設問文の前提に賛成しやすい。`;
+  }
+  if (summary.direction === "反対寄り") {
+    return `${summary.theme}では、設問文の前提に反対しやすい。`;
+  }
+  if (summary.direction === "neutral") {
+    return `${summary.theme}では、場面条件によって判断を保留しやすい。`;
+  }
+  return `${summary.theme}では、条件によって賛成側と反対側の判断が分かれる。`;
+}
+
+function nextProbeRows({ unstableAxes, strongTrends, unexploredTrunks }) {
+  const rows = [];
+  for (const summary of unstableAxes) {
+    rows.push({
+      axis: summary.axis,
+      nextProbe: summary.n0 > 0
+        ? "N0 が出たため、場面条件を分けても同じ判断になるかを検証する。"
+        : "賛成/反対の両側回答があるため、分岐条件を検証する。",
+      evidenceIds: summary.evidenceIds,
+    });
+  }
+  for (const summary of strongTrends) {
+    rows.push({
+      axis: summary.axis,
+      nextProbe: `${summary.direction}の傾向が出ているため、反対側にも合理性がある条件で傾向が保たれるかを検証する。`,
+      evidenceIds: summary.evidenceIds,
+    });
+  }
+  for (const item of unexploredTrunks) {
+    rows.push({
+      axis: item.axis,
+      nextProbe: item.queued
+        ? `${item.label}の幹質問が未回答のため、現在のキューで回答を得る。`
+        : `${item.label}の幹質問がないため、新しい幹質問を追加する。`,
+      evidenceIds: [],
+    });
+  }
+  return rows.slice(0, 8);
+}
+
 function summarizeAnswersByAxis({ answers, bankById }) {
   const summaries = new Map();
   for (const answer of answers) {
@@ -671,6 +894,10 @@ function latestAnsweredDate(answers) {
 }
 
 function profileCell(value) {
+  return assertTableCell(value);
+}
+
+function assessmentCell(value) {
   return assertTableCell(value);
 }
 

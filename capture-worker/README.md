@@ -56,7 +56,7 @@
 
 質問補充は Worker では実行しません。Worker はジョブを Vault に書き込み、PC 側の `career-vault-question-generator.timer` が `codex exec` を呼び出して質問バンクを補充します。生成スクリプトは fail fast を優先し、Vault の worktree が dirty、同期 service が active、`git pull --ff-only` が失敗、許可外ファイルに差分がある、生成 JSON が schema や幹枝 quota を満たさない場合は停止します。
 
-生成スクリプトは queued ジョブがない時でも、回答ログに対して `自己理解プロフィール.md` が古い場合だけプロフィールを更新して commit/push します。質問生成時の allowlist は、質問バンク、生成ジョブ、自己理解プロフィールの3ファイルだけです。
+生成スクリプトは queued ジョブがない時でも、回答ログに対して `自己理解プロフィール.md` または `自己理解アセスメント状態.md` が古い場合だけ更新して commit/push します。質問生成時の allowlist は、質問バンク、生成ジョブ、自己理解プロフィール、自己理解アセスメント状態の4ファイルだけです。
 
 ローカル確認コマンド:
 

@@ -2,7 +2,9 @@ import { SignJWT, exportJWK, generateKeyPair } from "jose";
 import { describe, expect, it, vi } from "vitest";
 import {
   assignQuestionIds,
+  buildCodexPrompt,
   extractJson,
+  renderSelfUnderstandingAssessmentState,
   renderSelfUnderstandingProfile,
   runGenerator,
   tableSafeMessage,
@@ -98,6 +100,7 @@ function nonceFromHtml(html) {
 
 const QUESTION_BANK_PATH = "02_work/vault_ops/自己理解質問バンク.md";
 const QUESTION_LOG_PATH = "00_self/identity/自己理解質問ログ.md";
+const ASSESSMENT_STATE_PATH = "00_self/identity/自己理解アセスメント状態.md";
 const GENERATION_JOBS_PATH = "02_work/vault_ops/自己理解質問生成ジョブ.md";
 const NOTIFICATION_SUBSCRIPTIONS_PATH = "02_work/vault_ops/自己理解通知購読.md";
 
@@ -316,8 +319,88 @@ describe("renderSelfUnderstandingProfile", () => {
   });
 });
 
+describe("renderSelfUnderstandingAssessmentState", () => {
+  it("records hypotheses, evidence ids, note tension, and next probes", () => {
+    const bank = [
+      {
+        id: "SQ-20260624-001",
+        status: "queued",
+        domain: "personality_values",
+        theme: "意思決定",
+        coverage_role: "trunk",
+        parent_id: "",
+        axis: "uncertainty_basis",
+        question_text: "不確実な場面では、まずログや実行結果を見て判断材料を増やしたい。",
+        pole_a: "賛成",
+        pole_b: "反対",
+        question_intent: "事実ベースの価値観が、直感的な仮説形成とどう並ぶかを見る",
+        source_context: "価値観_面接軸.md",
+        created_at: "2026-06-24",
+      },
+      {
+        id: "SQ-20260624-002",
+        status: "queued",
+        domain: "personality_values",
+        theme: "成長環境",
+        coverage_role: "trunk",
+        parent_id: "",
+        axis: "growth_environment",
+        question_text: "成長できる環境として、強い人から深く問われ、判断の甘さをその場で見つけられる環境に惹かれる。",
+        pole_a: "賛成",
+        pole_b: "反対",
+        question_intent: "成長環境への期待を見る",
+        source_context: "企業選びの軸.md",
+        created_at: "2026-06-24",
+      },
+    ];
+    const answers = [
+      {
+        id: "SQ-20260624-001",
+        asked_at: "2026-06-24",
+        domain: "personality_values",
+        axis: "uncertainty_basis",
+        pole_a: "賛成",
+        pole_b: "反対",
+        answer: "A2",
+        question_intent: "事実ベースの価値観が、直感的な仮説形成とどう並ぶかを見る",
+        source_context: "価値観_面接軸.md",
+      },
+      {
+        id: "SQ-20260624-002",
+        asked_at: "2026-06-24",
+        domain: "personality_values",
+        axis: "growth_environment",
+        pole_a: "賛成",
+        pole_b: "反対",
+        answer: "N0",
+        question_intent: "成長環境への期待を見る",
+        source_context: "企業選びの軸.md",
+      },
+    ];
+
+    const state = renderSelfUnderstandingAssessmentState({
+      bank,
+      answers,
+      notes: [
+        { path: "00_self/identity/価値観_面接軸.md", content: "事実と計測をもとに判断する。" },
+        { path: "01_direction/criteria/企業選びの軸.md", content: "強い人から深く問われる環境。" },
+      ],
+    });
+
+    expect(state).toContain("# 自己理解アセスメント状態");
+    expect(state).toContain("## 作業仮説");
+    expect(state).toContain("## 既存ノートとの一致/緊張");
+    expect(state).toContain("## 次に検証する問い");
+    expect(state).toContain("根拠回答ID");
+    expect(state).toContain("| H-002 | uncertainty_basis | 意思決定 | 賛成寄り |");
+    expect(state).toContain("| uncertainty_basis | 一致候補 | SQ-20260624-001 | 価値観_面接軸.md |");
+    expect(state).toContain("| growth_environment | 緊張候補 | SQ-20260624-002 | 企業選びの軸.md |");
+    expect(state).toContain("| 1 | growth_environment | N0 が出たため、場面条件を分けても同じ判断になるかを検証する。 | SQ-20260624-002 |");
+  });
+});
+
 describe("career-vault-question-generator validation", () => {
-  it("updates the profile without generating questions when no job is queued", async () => {
+  it("updates derived understanding files without generating questions when no job is queued", async () => {
     const commitAndPush = vi.fn();
     const result = await runGenerator({
       ensureCleanWorktree: vi.fn(),
@@ -325,6 +408,7 @@ describe("career-vault-question-generator validation", () => {
       syncRepository: vi.fn(),
       loadJobState: vi.fn(() => ({ jobs: [] })),
       updateSelfUnderstandingProfile: vi.fn(() => true),
+      updateSelfUnderstandingAssessmentState: vi.fn(() => true),
       updateJob: vi.fn(),
       generateQuestions: vi.fn(),
       appendQuestions: vi.fn(),
@@ -333,11 +417,11 @@ describe("career-vault-question-generator validation", () => {
       log: vi.fn(),
     });
 
-    expect(result).toEqual({ status: "no-job", profileUpdated: true });
-    expect(commitAndPush).toHaveBeenCalledWith("docs: 自己理解プロフィールを更新");
+    expect(result).toEqual({ status: "no-job", profileUpdated: true, assessmentStateUpdated: true });
+    expect(commitAndPush).toHaveBeenCalledWith("docs: 自己理解状態を更新");
   });
 
-  it("does not commit when no job is queued and the profile is current", async () => {
+  it("does not commit when no job is queued and derived files are current", async () => {
     const commitAndPush = vi.fn();
     const result = await runGenerator({
       ensureCleanWorktree: vi.fn(),
@@ -345,6 +429,7 @@ describe("career-vault-question-generator validation", () => {
       syncRepository: vi.fn(),
       loadJobState: vi.fn(() => ({ jobs: [] })),
       updateSelfUnderstandingProfile: vi.fn(() => false),
+      updateSelfUnderstandingAssessmentState: vi.fn(() => false),
       updateJob: vi.fn(),
       generateQuestions: vi.fn(),
       appendQuestions: vi.fn(),
@@ -353,8 +438,77 @@ describe("career-vault-question-generator validation", () => {
       log: vi.fn(),
     });
 
-    expect(result).toEqual({ status: "no-job", profileUpdated: false });
+    expect(result).toEqual({ status: "no-job", profileUpdated: false, assessmentStateUpdated: false });
     expect(commitAndPush).not.toHaveBeenCalled();
+  });
+
+  it("updates assessment state before and after queued question generation", async () => {
+    const calls = [];
+    const generated = assignQuestionIds([GENERATED_QUESTION], EXISTING_GENERATION_BANK);
+    const result = await runGenerator({
+      ensureCleanWorktree: vi.fn(),
+      ensureSyncServiceInactive: vi.fn(),
+      syncRepository: vi.fn(),
+      loadJobState: vi.fn(() => ({
+        jobs: [{ id: "QG-20260624-abcdef", status: "queued" }],
+      })),
+      updateSelfUnderstandingProfile: vi.fn(() => {
+        calls.push("profile");
+        return true;
+      }),
+      updateSelfUnderstandingAssessmentState: vi.fn(() => {
+        calls.push("assessment");
+        return true;
+      }),
+      updateJob: vi.fn((_jobId, status) => {
+        calls.push(`job:${status}`);
+      }),
+      generateQuestions: vi.fn(() => {
+        calls.push("generate");
+        return generated;
+      }),
+      appendQuestions: vi.fn(() => {
+        calls.push("append");
+      }),
+      commitAndPush: vi.fn(() => {
+        calls.push("commit");
+      }),
+      sendCompletionNotifications: vi.fn(),
+      log: vi.fn(),
+    });
+
+    expect(result).toEqual({ status: "completed", jobId: "QG-20260624-abcdef", addedCount: 1 });
+    expect(calls).toEqual([
+      "job:running",
+      "profile",
+      "assessment",
+      "generate",
+      "append",
+      "profile",
+      "assessment",
+      "job:completed",
+      "commit",
+    ]);
+  });
+
+  it("includes the assessment state file in the codex prompt context", () => {
+    const prompt = buildCodexPrompt({
+      jobId: "QG-20260624-abcdef",
+      bank: EXISTING_GENERATION_BANK,
+      remaining: EXISTING_GENERATION_BANK,
+      request: { trunk: 1, branch: 0, total: 1 },
+      readFile: (path) => {
+        if (path === ASSESSMENT_STATE_PATH) {
+          return "# 自己理解アセスメント状態\n\n状態ファイル本文";
+        }
+        if (path === "02_work/vault_ops/自己理解質問生成_loop.md") {
+          return "# loop";
+        }
+        return "";
+      },
+    });
+
+    expect(prompt).toContain(`## ${ASSESSMENT_STATE_PATH}\n\n# 自己理解アセスメント状態\n\n状態ファイル本文`);
   });
 
   it("keeps generated ids and statuses under script control", () => {
