@@ -199,6 +199,9 @@ ${contextFiles}
 次の JSON 配列だけを返してください。Markdown, 説明文, コードフェンスは禁止です。
 各要素は domain, theme, coverage_role, parent_id, axis, question_text, pole_a, pole_b, question_intent, source_context を持たせてください。
 coverage_role は trunk または branch だけです。
+question_text は、回答者が賛成または反対を選べる単一の意見文にしてください。「どちらですか」「A/B」の比較質問は禁止です。
+pole_a は必ず「賛成」、pole_b は必ず「反対」にしてください。
+A2 は強く賛成、A1 はやや賛成、N0 はどちらでもない、B1 はやや反対、B2 は強く反対を意味します。
 `;
 }
 
@@ -260,6 +263,13 @@ export function validateGeneratedQuestions(questions, request, bank) {
     generatedIds.add(question.id);
     if (question.status !== "queued") {
       throw new Error("status is invalid");
+    }
+    assertAgreeDisagreeQuestionText(question.question_text);
+    if (question.pole_a !== "賛成") {
+      throw new Error("pole_a must be 賛成");
+    }
+    if (question.pole_b !== "反対") {
+      throw new Error("pole_b must be 反対");
     }
     if (!/^\d{4}-\d{2}-\d{2}$/.test(question.created_at)) {
       throw new Error("created_at is invalid");
@@ -490,7 +500,8 @@ export function renderSelfUnderstandingProfile({ bank, answers }) {
 ## 運用方針
 
 - このファイルは回答ログと質問バンクから機械生成する。
-- 回答者の負担を増やさず、完全1タップ回答だけを一次情報にする。
+- 回答者の負担を増やさず、選択して次へ進む回答だけを一次情報にする。
+- 旧A側寄りと旧B側寄りは、賛否尺度へ移行する前の回答を表す。
 - 判断根拠は質問IDで示し、心理診断名や適性職種は断定しない。
 - 手編集ではなく、生成スクリプトで更新する。
 
@@ -538,7 +549,7 @@ ${strongTrends.map((summary) => `| ${[
 | --- | --- | --- |
 ${unstableAxes.map((summary) => `| ${[
     summary.axis,
-    summary.n0 > 0 ? "N0あり" : "A/B両側回答あり",
+    unstableSignal(summary),
     summary.evidenceIds.join(","),
   ].map(profileCell).join(" | ")} |`).join("\n") || "| no_unstable_axis |  |  |"}
 
@@ -583,6 +594,7 @@ function summarizeAnswersByAxis({ answers, bankById }) {
       bTotal: 0,
       n0: 0,
       direction: "neutral",
+      scaleMode: "",
       evidenceIds: [],
     };
     if (!summary.theme && question) {
@@ -596,6 +608,7 @@ function summarizeAnswersByAxis({ answers, bankById }) {
     summary.aTotal = summary.A2 + summary.A1;
     summary.bTotal = summary.B1 + summary.B2;
     summary.n0 = summary.N0;
+    summary.scaleMode = mergeScaleMode(summary.scaleMode, answer);
     summary.direction = answerDirection(summary);
     summary.evidenceIds.push(answer.id);
     summaries.set(axis, summary);
@@ -605,15 +618,48 @@ function summarizeAnswersByAxis({ answers, bankById }) {
 
 function answerDirection(summary) {
   if (summary.aTotal > summary.bTotal && summary.aTotal > summary.N0) {
-    return "A寄り";
+    if (summary.scaleMode === "agree_disagree") {
+      return "賛成寄り";
+    }
+    if (summary.scaleMode === "legacy") {
+      return "旧A側寄り";
+    }
+    return "A2/A1寄り";
   }
   if (summary.bTotal > summary.aTotal && summary.bTotal > summary.N0) {
-    return "B寄り";
+    if (summary.scaleMode === "agree_disagree") {
+      return "反対寄り";
+    }
+    if (summary.scaleMode === "legacy") {
+      return "旧B側寄り";
+    }
+    return "B1/B2寄り";
   }
   if (summary.N0 > 0 && summary.N0 >= summary.aTotal && summary.N0 >= summary.bTotal) {
     return "neutral";
   }
   return "mixed";
+}
+
+function mergeScaleMode(current, answer) {
+  const next = answer.pole_a === "賛成" && answer.pole_b === "反対" ? "agree_disagree" : "legacy";
+  if (!current) {
+    return next;
+  }
+  return current === next ? current : "mixed_scale";
+}
+
+function unstableSignal(summary) {
+  if (summary.n0 > 0) {
+    return "N0あり";
+  }
+  if (summary.scaleMode === "agree_disagree") {
+    return "賛成/反対の両側回答あり";
+  }
+  if (summary.scaleMode === "legacy") {
+    return "旧A/B両側回答あり";
+  }
+  return "尺度混在の両側回答あり";
 }
 
 function latestAnsweredDate(answers) {
@@ -650,6 +696,22 @@ function assertNonEmptyTableCell(value, field = "value") {
     throw new Error(`${field} is required`);
   }
   return text;
+}
+
+function assertAgreeDisagreeQuestionText(value) {
+  const text = String(value);
+  const bannedPatterns = [
+    /どちらですか/u,
+    /どちらに近い/u,
+    /A\/B/u,
+    /A側/u,
+    /B側/u,
+    /(^|[\s　])A:/u,
+    /(^|[\s　])B:/u,
+  ];
+  if (bannedPatterns.some((pattern) => pattern.test(text))) {
+    throw new Error("question_text must be a single agree/disagree statement");
+  }
 }
 
 export function tableSafeMessage(value) {

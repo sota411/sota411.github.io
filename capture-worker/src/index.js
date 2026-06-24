@@ -27,7 +27,7 @@ const SELF_UNDERSTANDING_HEADER = `# 自己理解質問ログ
 ## 運用方針
 
 - 1問1レコードで残す。
-- 回答は \`A2\`, \`A1\`, \`N0\`, \`B1\`, \`B2\` の5段階にする。
+- 回答は \`A2\`, \`A1\`, \`N0\`, \`B1\`, \`B2\` の5段階にする。意味は強く賛成、やや賛成、どちらでもない、やや反対、強く反対とする。
 - LLM は、このログを読んで次の質問を調整する。
 
 ## 回答ログ
@@ -1450,8 +1450,6 @@ restoreShare();`;
 
 const SELF_UNDERSTANDING_JS = `const app = document.getElementById("self-understanding-app");
 const questionText = document.getElementById("question-text");
-const poleA = document.getElementById("pole-a");
-const poleB = document.getElementById("pole-b");
 const questionMeta = document.getElementById("question-meta");
 const progressLabel = document.getElementById("progress-label");
 const progressFill = document.getElementById("progress-fill");
@@ -1498,14 +1496,10 @@ function renderQuestionState(state) {
   currentQuestion = state.question;
   if (!currentQuestion) {
     questionText.textContent = "未回答の質問がありません。";
-    poleA.textContent = "";
-    poleB.textContent = "";
     questionMeta.textContent = "質問を追加すると再開できます";
     app.dataset.empty = "true";
   } else {
     questionText.textContent = currentQuestion.questionText;
-    poleA.textContent = currentQuestion.poleA;
-    poleB.textContent = currentQuestion.poleB;
     questionMeta.textContent = currentQuestion.id + " / " + currentQuestion.theme + " / " + currentQuestion.coverageRole;
     delete app.dataset.empty;
   }
@@ -1537,10 +1531,7 @@ function updateAnswerState() {
 }
 
 for (const input of answerInputs) {
-  input.addEventListener("change", () => {
-    updateAnswerState();
-    submitSelectedAnswer();
-  });
+  input.addEventListener("change", updateAnswerState);
 }
 
 async function submitSelectedAnswer() {
@@ -3292,11 +3283,11 @@ function renderSelfUnderstandingPage() {
             <fieldset class="self-scale-field">
               <legend class="visually-hidden">回答</legend>
               <div class="self-scale" aria-label="回答を選択">
-                <label class="self-scale-option" aria-label="Aに強く近い">
+                <label class="self-scale-option" aria-label="強く賛成">
                   <input type="radio" name="answer" value="A2">
                   <span class="self-scale-circle" data-size="large"></span>
                 </label>
-                <label class="self-scale-option" aria-label="ややA寄り">
+                <label class="self-scale-option" aria-label="やや賛成">
                   <input type="radio" name="answer" value="A1">
                   <span class="self-scale-circle" data-size="medium"></span>
                 </label>
@@ -3304,26 +3295,24 @@ function renderSelfUnderstandingPage() {
                   <input type="radio" name="answer" value="N0">
                   <span class="self-scale-circle" data-size="small"></span>
                 </label>
-                <label class="self-scale-option" aria-label="ややB寄り">
+                <label class="self-scale-option" aria-label="やや反対">
                   <input type="radio" name="answer" value="B1">
                   <span class="self-scale-circle" data-size="medium"></span>
                 </label>
-                <label class="self-scale-option" aria-label="Bに強く近い">
+                <label class="self-scale-option" aria-label="強く反対">
                   <input type="radio" name="answer" value="B2">
                   <span class="self-scale-circle" data-size="large"></span>
                 </label>
               </div>
               <div class="self-scale-labels" aria-label="回答の向き">
                 <span class="self-scale-label">
-                  <strong>Aに近い</strong>
-                  <small id="pole-a"></small>
+                  <strong>賛成</strong>
                 </span>
                 <span class="self-scale-label">
                   <strong>どちらでもない</strong>
                 </span>
                 <span class="self-scale-label">
-                  <strong>Bに近い</strong>
-                  <small id="pole-b"></small>
+                  <strong>反対</strong>
                 </span>
               </div>
             </fieldset>
