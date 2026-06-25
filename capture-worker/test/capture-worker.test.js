@@ -6,6 +6,7 @@ import {
   codexExecArgs,
   extractJson,
   parseCodexExecTimeoutMs,
+  parsePorcelainPath,
   renderSelfUnderstandingAssessmentState,
   renderSelfUnderstandingProfile,
   runGenerator,
@@ -568,15 +569,19 @@ describe("renderSelfUnderstandingAssessmentState", () => {
 
 describe("career-vault-question-generator validation", () => {
   it("uses codex exec arguments supported by the installed CLI", () => {
-    expect(codexExecArgs("/tmp/vault")).toEqual([
+    expect(codexExecArgs("/tmp/vault", "/tmp/last-message.txt")).toEqual([
       "exec",
+      "--ignore-user-config",
+      "--ignore-rules",
       "-C",
       "/tmp/vault",
       "--sandbox",
       "read-only",
+      "--output-last-message",
+      "/tmp/last-message.txt",
       "-",
     ]);
-    expect(codexExecArgs("/tmp/vault")).not.toContain("--ask-for-approval");
+    expect(codexExecArgs("/tmp/vault", "/tmp/last-message.txt")).not.toContain("--ask-for-approval");
   });
 
   it("parses codex exec timeout from a positive integer", () => {
@@ -584,6 +589,12 @@ describe("career-vault-question-generator validation", () => {
     expect(parseCodexExecTimeoutMs("120000")).toBe(120000);
     expect(() => parseCodexExecTimeoutMs("0")).toThrow("CODEX_EXEC_TIMEOUT_MS must be a positive integer");
     expect(() => parseCodexExecTimeoutMs("abc")).toThrow("CODEX_EXEC_TIMEOUT_MS must be a positive integer");
+  });
+
+  it("parses git porcelain paths without dropping leading digits", () => {
+    expect(parsePorcelainPath(" M 00_self/identity/自己理解プロフィール.md")).toBe("00_self/identity/自己理解プロフィール.md");
+    expect(parsePorcelainPath("M  00_self/identity/自己理解プロフィール.md")).toBe("00_self/identity/自己理解プロフィール.md");
+    expect(parsePorcelainPath("R  old.md -> 02_work/vault_ops/自己理解質問バンク.md")).toBe("02_work/vault_ops/自己理解質問バンク.md");
   });
 
   it("updates derived understanding files without generating questions when no job is queued", async () => {

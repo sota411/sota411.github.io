@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import process from "node:process";
 import webPush from "web-push";
@@ -131,29 +132,38 @@ function generateQuestions(jobId) {
   const remaining = bank.filter((question) => question.status === "queued" && !answeredIds.has(question.id));
   const request = generationRequest(remaining);
   const prompt = buildCodexPrompt({ jobId, bank, remaining, request });
-  const result = spawnSync("codex", codexExecArgs(), {
-    input: prompt,
-    encoding: "utf8",
-    maxBuffer: 1024 * 1024 * 8,
-    timeout: CODEX_EXEC_TIMEOUT_MS,
-  });
-  if (result.error) {
-    throw new Error(`codex exec failed: ${result.error.message}`);
+  const outputDir = mkdtempSync(join(tmpdir(), "career-vault-codex-"));
+  const outputPath = join(outputDir, "last-message.txt");
+  try {
+    const result = spawnSync("codex", codexExecArgs(VAULT_DIR, outputPath), {
+      input: prompt,
+      encoding: "utf8",
+      maxBuffer: 1024 * 1024 * 8,
+      timeout: CODEX_EXEC_TIMEOUT_MS,
+    });
+    if (result.error) {
+      throw new Error(`codex exec failed: ${result.error.message}`);
+    }
+    if (result.status !== 0) {
+      throw new Error(`codex exec failed: ${result.stderr || result.stdout}`);
+    }
+    const questions = JSON.parse(extractJson(readFileSync(outputPath, "utf8")));
+    return validateGeneratedQuestions(assignQuestionIds(questions, bank), request, bank);
+  } finally {
+    rmSync(outputDir, { recursive: true, force: true });
   }
-  if (result.status !== 0) {
-    throw new Error(`codex exec failed: ${result.stderr || result.stdout}`);
-  }
-  const questions = JSON.parse(extractJson(result.stdout));
-  return validateGeneratedQuestions(assignQuestionIds(questions, bank), request, bank);
 }
 
-export function codexExecArgs(vaultDir = VAULT_DIR) {
+export function codexExecArgs(vaultDir = VAULT_DIR, outputPath) {
   return [
     "exec",
+    "--ignore-user-config",
+    "--ignore-rules",
     "-C",
     vaultDir,
     "--sandbox",
     "read-only",
+    ...(outputPath ? ["--output-last-message", outputPath] : []),
     "-",
   ];
 }
@@ -411,8 +421,12 @@ function changedWorktreePaths() {
     .trim()
     .split(/\n/)
     .filter(Boolean)
-    .map((line) => line.slice(3).trim())
-    .map((path) => path.includes(" -> ") ? path.split(" -> ").pop() : path);
+    .map(parsePorcelainPath);
+}
+
+export function parsePorcelainPath(line) {
+  const path = line.replace(/^.. /, "").trim();
+  return path.includes(" -> ") ? path.split(" -> ").pop() : path;
 }
 
 async function sendCompletionNotifications(jobId, addedCount) {
