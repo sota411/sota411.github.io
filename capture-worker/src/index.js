@@ -1135,11 +1135,33 @@ a:focus-visible {
 .cluster-scale-marker[data-position="100"] { left: 100%; }
 
 .cluster-scale-labels {
-  display: flex;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: start;
+  gap: 8px;
   color: var(--muted);
   font-size: 12px;
   font-weight: 800;
+}
+
+.cluster-scale-labels span {
+  min-width: 0;
+  line-height: 1.45;
+}
+
+.cluster-scale-labels span:first-child {
+  justify-self: start;
+  text-align: left;
+}
+
+.cluster-scale-labels span:nth-child(2) {
+  justify-self: center;
+  text-align: center;
+}
+
+.cluster-scale-labels span:last-child {
+  justify-self: end;
+  text-align: right;
 }
 
 .cluster-answer-dots {

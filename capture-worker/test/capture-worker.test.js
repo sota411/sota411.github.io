@@ -1429,6 +1429,15 @@ describe("createHandler PWA routes", () => {
     expect(css).toContain("overflow: visible;");
   });
 
+  it("keeps the self-understanding map neutral label centered", async () => {
+    const handler = createHandler({ verifyAccessJwt: vi.fn().mockResolvedValue() });
+    const response = await handler(new Request("https://capture.sota411.me/assets/capture.css"), BASE_ENV);
+    const css = await response.text();
+
+    expect(css).toContain("grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);");
+    expect(css).toMatch(/\.cluster-scale-labels span:nth-child\(2\) \{\s*justify-self: center;\s*text-align: center;\s*\}/);
+  });
+
   it("serves a service worker that rejects oversized share target payloads before storage", async () => {
     const handler = createHandler({ verifyAccessJwt: vi.fn().mockResolvedValue() });
     const response = await handler(new Request("https://capture.sota411.me/service-worker.js"), BASE_ENV);
