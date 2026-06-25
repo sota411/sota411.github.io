@@ -39,6 +39,20 @@ const ACCESS_ENV = {
   ALLOWED_EMAIL: "sota411@example.com",
 };
 
+function extractHeaderBlock(html, marker) {
+  const start = html.indexOf(marker);
+  if (start === -1) {
+    throw new Error(`Missing header marker: ${marker}`);
+  }
+
+  const end = html.indexOf("</header>", start);
+  if (end === -1) {
+    throw new Error(`Missing closing header for marker: ${marker}`);
+  }
+
+  return html.slice(start, end);
+}
+
 async function accessToken({
   aud = ACCESS_ENV.POLICY_AUD,
   email = ACCESS_ENV.ALLOWED_EMAIL,
@@ -963,14 +977,15 @@ describe("createHandler PWA routes", () => {
     const response = await handler(new Request("https://capture.sota411.me/?title=Shared&url=https://example.com"), BASE_ENV);
     const html = await response.text();
     const csp = response.headers.get("content-security-policy");
+    const topbar = extractHeaderBlock(html, '<header class="composer-topbar">');
 
     expect(html).toContain('<link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials">');
     expect(html).toContain('name="route_nonce"');
     expect(html).toContain('id="install-diagnostics"');
     expect(html).toContain('id="install-app"');
-    expect(html).toContain('class="mode-switch"');
-    expect(html).toContain('href="/" aria-current="page"');
-    expect(html).toContain('href="/self-understanding"');
+    expect(topbar).toContain('class="mode-switch"');
+    expect(topbar).toContain('href="/" aria-current="page"');
+    expect(topbar).toContain('href="/self-understanding"');
     expect(html).toContain('<button id="install-app" class="install-button" type="button" aria-label="PWAとしてインストール" hidden>');
     expect(html).toContain("PWA状態を確認");
     expect(html).toContain("PWAとしてインストール");
@@ -1134,12 +1149,13 @@ describe("createHandler self-understanding flow", () => {
     const handler = createHandler({ verifyAccessJwt: vi.fn().mockResolvedValue() });
     const response = await handler(new Request("https://capture.sota411.me/"), BASE_ENV);
     const html = await response.text();
+    const topbar = extractHeaderBlock(html, '<header class="composer-topbar">');
 
     expect(response.status).toBe(200);
-    expect(html).toContain('class="mode-switch"');
-    expect(html).toContain('href="/" aria-current="page"');
-    expect(html).toContain('href="/self-understanding"');
-    expect(html).toContain(">質問</a>");
+    expect(topbar).toContain('class="mode-switch"');
+    expect(topbar).toContain('href="/" aria-current="page"');
+    expect(topbar).toContain('href="/self-understanding"');
+    expect(topbar).toContain(">質問</a>");
     expect(html).not.toContain('target="_blank"');
   });
 
@@ -1154,14 +1170,16 @@ describe("createHandler self-understanding flow", () => {
 
     const page = await handler(new Request("https://capture.sota411.me/self-understanding"), BASE_ENV);
     const html = await page.text();
+    const topbar = extractHeaderBlock(html, '<header class="self-topbar">');
     const questions = await handler(new Request("https://capture.sota411.me/api/self-understanding/questions"), BASE_ENV);
     const body = await questions.json();
 
     expect(page.status).toBe(200);
     expect(html).toContain('id="self-understanding-app"');
-    expect(html).toContain('class="mode-switch self-mode-switch"');
-    expect(html).toContain('href="/"');
-    expect(html).toContain('href="/self-understanding" aria-current="page"');
+    expect(html).toContain('class="self-topbar"');
+    expect(topbar).toContain('class="mode-switch"');
+    expect(topbar).toContain('href="/"');
+    expect(topbar).toContain('href="/self-understanding" aria-current="page"');
     expect(html).toContain('class="self-screen"');
     expect(html).toContain('id="progress-label"');
     expect(html).toContain('class="self-progress-track"');

@@ -140,7 +140,8 @@ body {
   padding: 26px;
 }
 
-.composer-topbar {
+.composer-topbar,
+.self-topbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -148,7 +149,8 @@ body {
   min-height: 36px;
 }
 
-.composer-topbar h1 {
+.composer-topbar h1,
+.self-topbar h1 {
   margin: 0;
   color: var(--ink);
   font-size: 15px;
@@ -425,18 +427,22 @@ a:focus-visible {
 }
 
 .self-screen {
-  width: min(100vw, 560px);
+  width: min(100vw, 1440px);
   min-height: 100svh;
   margin: 0 auto;
+  display: grid;
+  grid-template-columns: minmax(320px, 760px);
+  place-content: center;
+  padding: 26px;
   background: #ffffff;
 }
 
 .self-stage {
-  min-height: 100svh;
+  min-height: calc(100svh - 52px);
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
   gap: 28px;
-  padding: max(52px, env(safe-area-inset-top)) 40px max(28px, env(safe-area-inset-bottom));
+  padding: 27px;
 }
 
 .self-progress {
@@ -444,16 +450,11 @@ a:focus-visible {
   gap: 14px;
 }
 
-.self-progress-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.self-mode-switch .mode-switch-link {
-  min-width: 66px;
-  min-height: 26px;
+.self-progress,
+.self-question-panel,
+.self-bottom {
+  width: min(100%, 560px);
+  margin-inline: auto;
 }
 
 .self-progress-label {
@@ -791,6 +792,15 @@ a:focus-visible {
     overflow-y: auto;
   }
 
+  .self-screen {
+    width: 100vw;
+    height: 100svh;
+    min-height: 0;
+    display: block;
+    padding: 0;
+    overflow: hidden;
+  }
+
   textarea {
     height: 100%;
     min-height: 0;
@@ -814,35 +824,31 @@ a:focus-visible {
     text-align: left;
   }
 
-  .composer-topbar {
-    align-items: start;
-  }
-
   .topbar-actions {
     flex-wrap: wrap;
     justify-content: flex-end;
-  }
-
-  .mode-switch {
-    order: -1;
-    width: 100%;
   }
 
   .mode-switch-link {
     min-width: 0;
   }
 
-  .self-progress-head {
-    align-items: start;
-  }
-
-  .self-mode-switch {
+  .composer-topbar .mode-switch,
+  .self-topbar .mode-switch {
     width: min(168px, 52vw);
   }
 
+  .composer-topbar .mode-switch {
+    flex: 0 0 min(168px, 52vw);
+  }
+
   .self-stage {
+    height: 100svh;
+    min-height: 0;
+    grid-template-rows: auto auto minmax(180px, 1fr) auto;
     gap: 22px;
-    padding: max(50px, env(safe-area-inset-top)) 30px max(26px, env(safe-area-inset-bottom));
+    padding: max(18px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+    overflow-y: auto;
   }
 
   .self-question-panel {
@@ -896,7 +902,7 @@ a:focus-visible {
 
 @media (max-width: 380px) {
   .self-stage {
-    padding: max(48px, env(safe-area-inset-top)) 24px max(24px, env(safe-area-inset-bottom));
+    padding: max(18px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
   }
 
   .self-question-text {
@@ -3254,9 +3260,9 @@ function renderPage({ title = "", text = "", url = "", routeNonce = "", error = 
           <header class="composer-topbar">
             <h1 id="capture-title">Capture</h1>
             <div class="topbar-actions">
-              ${renderModeSwitch("capture")}
               <button id="install-diagnostics" class="diagnostics-button" type="button" aria-label="PWA状態を確認">状態</button>
               <button id="install-app" class="install-button" type="button" aria-label="PWAとしてインストール" hidden>インストール</button>
+              ${renderModeSwitch("capture")}
             </div>
           </header>
 
@@ -3344,11 +3350,13 @@ function renderSelfUnderstandingPage() {
   <body class="self-body">
     <main id="self-understanding-app" class="self-screen">
       <section class="self-stage" aria-labelledby="question-text">
+        <header class="self-topbar">
+          <h1>質問</h1>
+          ${renderModeSwitch("self")}
+        </header>
+
         <header class="self-progress" aria-label="回答進捗">
-          <div class="self-progress-head">
-            <span id="progress-label" class="self-progress-label">設問 -/-</span>
-            ${renderModeSwitch("self", "self-mode-switch")}
-          </div>
+          <span id="progress-label" class="self-progress-label">設問 -/-</span>
           <div class="self-progress-track" aria-hidden="true">
             <span id="progress-fill" class="self-progress-fill"></span>
           </div>
