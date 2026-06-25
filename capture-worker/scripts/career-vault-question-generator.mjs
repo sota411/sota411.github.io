@@ -64,7 +64,6 @@ async function main() {
   process.chdir(VAULT_DIR);
   await runGenerator({
     ensureCleanWorktree,
-    ensureSyncServiceInactive,
     syncRepository: () => {
       run("git", ["fetch", "--prune"]);
       run("git", ["pull", "--ff-only"]);
@@ -83,7 +82,6 @@ async function main() {
 
 export async function runGenerator(deps) {
   deps.ensureCleanWorktree();
-  deps.ensureSyncServiceInactive();
   deps.syncRepository();
 
   const jobState = deps.loadJobState();
@@ -126,31 +124,13 @@ function ensureCleanWorktree() {
   }
 }
 
-function ensureSyncServiceInactive() {
-  const result = spawnSync("systemctl", ["--user", "is-active", "career-vault-sync.service"], {
-    encoding: "utf8",
-  });
-  if (result.status === 0 && result.stdout.trim() === "active") {
-    throw new Error("career-vault-sync.service is active; refusing to generate");
-  }
-}
-
 function generateQuestions(jobId) {
   const bank = parseQuestionBank(readVaultFile(QUESTION_BANK_PATH, QUESTION_BANK_HEADER));
   const answeredIds = new Set(parseAnswerLog(readVaultFile(QUESTION_LOG_PATH, "")).map((item) => item.id));
   const remaining = bank.filter((question) => question.status === "queued" && !answeredIds.has(question.id));
   const request = generationRequest(remaining);
   const prompt = buildCodexPrompt({ jobId, bank, remaining, request });
-  const result = spawnSync("codex", [
-    "exec",
-    "-C",
-    VAULT_DIR,
-    "--sandbox",
-    "read-only",
-    "--ask-for-approval",
-    "never",
-    "-",
-  ], {
+  const result = spawnSync("codex", codexExecArgs(), {
     input: prompt,
     encoding: "utf8",
     maxBuffer: 1024 * 1024 * 8,
@@ -160,6 +140,17 @@ function generateQuestions(jobId) {
   }
   const questions = JSON.parse(extractJson(result.stdout));
   return validateGeneratedQuestions(assignQuestionIds(questions, bank), request, bank);
+}
+
+export function codexExecArgs(vaultDir = VAULT_DIR) {
+  return [
+    "exec",
+    "-C",
+    vaultDir,
+    "--sandbox",
+    "read-only",
+    "-",
+  ];
 }
 
 function generationRequest(remaining) {

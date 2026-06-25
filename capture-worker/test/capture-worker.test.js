@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   assignQuestionIds,
   buildCodexPrompt,
+  codexExecArgs,
   extractJson,
   renderSelfUnderstandingAssessmentState,
   renderSelfUnderstandingProfile,
@@ -565,11 +566,22 @@ describe("renderSelfUnderstandingAssessmentState", () => {
 });
 
 describe("career-vault-question-generator validation", () => {
+  it("uses codex exec arguments supported by the installed CLI", () => {
+    expect(codexExecArgs("/tmp/vault")).toEqual([
+      "exec",
+      "-C",
+      "/tmp/vault",
+      "--sandbox",
+      "read-only",
+      "-",
+    ]);
+    expect(codexExecArgs("/tmp/vault")).not.toContain("--ask-for-approval");
+  });
+
   it("updates derived understanding files without generating questions when no job is queued", async () => {
     const commitAndPush = vi.fn();
     const result = await runGenerator({
       ensureCleanWorktree: vi.fn(),
-      ensureSyncServiceInactive: vi.fn(),
       syncRepository: vi.fn(),
       loadJobState: vi.fn(() => ({ jobs: [] })),
       updateSelfUnderstandingProfile: vi.fn(() => true),
@@ -590,7 +602,6 @@ describe("career-vault-question-generator validation", () => {
     const commitAndPush = vi.fn();
     const result = await runGenerator({
       ensureCleanWorktree: vi.fn(),
-      ensureSyncServiceInactive: vi.fn(),
       syncRepository: vi.fn(),
       loadJobState: vi.fn(() => ({ jobs: [] })),
       updateSelfUnderstandingProfile: vi.fn(() => false),
@@ -612,7 +623,6 @@ describe("career-vault-question-generator validation", () => {
     const generated = assignQuestionIds([GENERATED_QUESTION], EXISTING_GENERATION_BANK);
     const result = await runGenerator({
       ensureCleanWorktree: vi.fn(),
-      ensureSyncServiceInactive: vi.fn(),
       syncRepository: vi.fn(),
       loadJobState: vi.fn(() => ({
         jobs: [{ id: "QG-20260624-abcdef", status: "queued" }],
