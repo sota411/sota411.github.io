@@ -2332,7 +2332,8 @@ function setStatus(text, state = "") {
   statusEl.textContent = text;
 }
 
-async function fetchJson(path, options = {}) {
+async function fetchJsonResult(path, options = {}) {
+  const startedAt = performance.now();
   const response = await fetch(path, {
     credentials: "same-origin",
     ...options,
@@ -2343,15 +2344,45 @@ async function fetchJson(path, options = {}) {
     },
   });
   const body = await response.json();
+  const timing = responseTiming(response, startedAt);
   if (!response.ok) {
     throw new Error(body.error || "Request failed");
   }
-  return body;
+  return { body, timing };
+}
+
+async function fetchJson(path, options = {}) {
+  const result = await fetchJsonResult(path, options);
+  return result.body;
+}
+
+function responseTiming(response, startedAt) {
+  return {
+    totalMs: performance.now() - startedAt,
+    serverMs: serverTimingTotal(response.headers.get("Server-Timing") || ""),
+  };
+}
+
+function serverTimingTotal(header) {
+  const match = header.match(/(?:^|,\\s*)total;dur=([0-9.]+)/);
+  return match ? Number(match[1]) : 0;
+}
+
+function timingStatus(message, timing) {
+  if (!timing) {
+    return message;
+  }
+  const total = Math.round(timing.totalMs);
+  const server = Math.round(timing.serverMs);
+  return server > 0
+    ? message + "（通信 " + total + "ms / サーバー " + server + "ms）"
+    : message + "（通信 " + total + "ms）";
 }
 
 async function loadQuestionState() {
-  const state = await fetchJson("/api/self-understanding/questions", { method: "GET", headers: {} });
-  renderQuestionState(state);
+  const result = await fetchJsonResult("/api/self-understanding/questions", { method: "GET", headers: {} });
+  renderQuestionState(result.body);
+  return result.timing;
 }
 
 function renderQuestionState(state) {
@@ -2412,19 +2443,23 @@ async function submitSelectedAnswer() {
   isSubmittingAnswer = true;
   updateAnswerState();
   setStatus("回答を保存中...");
+  const submittedQuestionId = currentQuestion.id;
   try {
-    await fetchJson("/api/self-understanding/answers", {
+    const result = await fetchJsonResult("/api/self-understanding/answers", {
       method: "POST",
       body: JSON.stringify({
-        questionId: currentQuestion.id,
+        questionId: submittedQuestionId,
         answer,
       }),
     });
+    if (!result.body.questionState) {
+      throw new Error("回答後の質問状態が返っていません");
+    }
     for (const input of answerInputs) {
       input.checked = false;
     }
-    setStatus("回答を保存しました");
-    await loadQuestionState();
+    renderQuestionState(result.body.questionState);
+    setStatus(timingStatus("回答を保存しました", result.timing));
   } catch (error) {
     setStatus(error instanceof Error ? error.message : "回答保存に失敗しました", "error");
   } finally {
@@ -2561,7 +2596,10 @@ let items = [];
 let selectedItem = null;
 let selectedDetail = null;
 let isUpdatingStatus = false;
+let isDetailLoading = false;
+let detailLoadFailed = false;
 let loadSequence = 0;
+let detailLoadSequence = 0;
 
 function selectedValue(inputs) {
   const selected = inputs.find((input) => input.checked);
@@ -2573,7 +2611,8 @@ function setStatus(text, state = "") {
   memoStatus.textContent = text;
 }
 
-async function fetchJson(path, options = {}) {
+async function fetchJsonResult(path, options = {}) {
+  const startedAt = performance.now();
   const response = await fetch(path, {
     credentials: "same-origin",
     ...options,
@@ -2584,10 +2623,39 @@ async function fetchJson(path, options = {}) {
     },
   });
   const body = await response.json();
+  const timing = responseTiming(response, startedAt);
   if (!response.ok) {
     throw new Error(body.error || "Request failed");
   }
-  return body;
+  return { body, timing };
+}
+
+async function fetchJson(path, options = {}) {
+  const result = await fetchJsonResult(path, options);
+  return result.body;
+}
+
+function responseTiming(response, startedAt) {
+  return {
+    totalMs: performance.now() - startedAt,
+    serverMs: serverTimingTotal(response.headers.get("Server-Timing") || ""),
+  };
+}
+
+function serverTimingTotal(header) {
+  const match = header.match(/(?:^|,\\s*)total;dur=([0-9.]+)/);
+  return match ? Number(match[1]) : 0;
+}
+
+function timingStatus(message, timing) {
+  if (!timing) {
+    return message;
+  }
+  const total = Math.round(timing.totalMs);
+  const server = Math.round(timing.serverMs);
+  return server > 0
+    ? message + "（通信 " + total + "ms / サーバー " + server + "ms）"
+    : message + "（通信 " + total + "ms）";
 }
 
 function currentFilterSnapshot() {
@@ -2621,29 +2689,36 @@ async function loadMemos() {
   setStatus("読み込み中...");
   let cursor = "";
   const collected = [];
+  let lastTiming = null;
   do {
-    const result = await fetchJson(buildListPath(snapshot, cursor), { method: "GET", headers: {} });
+    const result = await fetchJsonResult(buildListPath(snapshot, cursor), { method: "GET", headers: {} });
     if (sequence !== loadSequence) {
       return;
     }
-    collected.push(...(result.items || []));
-    cursor = result.nextCursor || "";
+    collected.push(...(result.body.items || []));
+    cursor = result.body.nextCursor || "";
+    lastTiming = result.timing;
+    items = collected.sort(compareMemoItems);
+    renderList(Boolean(cursor));
+    setStatus(cursor
+      ? timingStatus(items.length + "件を表示しました。続きを読み込み中...", result.timing)
+      : timingStatus(items.length + "件を読み込みました", result.timing));
   } while (cursor);
   if (sequence !== loadSequence) {
     return;
   }
   items = collected.sort(compareMemoItems);
-  renderList();
-  setStatus("");
+  renderList(false);
+  setStatus(timingStatus(items.length + "件を読み込みました", lastTiming));
 }
 
-function renderList() {
+function renderList(searchingMore = false) {
   memoCount.textContent = items.length + "件";
   memoList.innerHTML = "";
   if (!items.length) {
     const empty = document.createElement("p");
     empty.className = "empty-state";
-    empty.textContent = "条件に一致するメモはありません。";
+    empty.textContent = searchingMore ? "条件に一致するメモを検索中..." : "条件に一致するメモはありません。";
     memoList.append(empty);
     return;
   }
@@ -2668,18 +2743,39 @@ function renderList() {
 }
 
 async function openDetail(item) {
+  const sequence = ++detailLoadSequence;
   selectedItem = item;
-  setStatus("詳細を読み込み中...");
-  const result = await fetchJson("/api/captures/detail?path=" + encodeURIComponent(item.path), {
-    method: "GET",
-    headers: {},
-  });
-  selectedDetail = result.item;
+  selectedDetail = { ...item, body: "" };
+  isDetailLoading = true;
+  detailLoadFailed = false;
   renderDetail();
   listView.hidden = true;
   detailView.hidden = false;
-  setStatus("");
   window.scrollTo(0, 0);
+  setStatus("詳細を読み込み中...");
+  try {
+    const result = await fetchJsonResult("/api/captures/detail?path=" + encodeURIComponent(item.path), {
+      method: "GET",
+      headers: {},
+    });
+    if (sequence !== detailLoadSequence) {
+      return;
+    }
+    selectedDetail = result.body.item;
+    isDetailLoading = false;
+    detailLoadFailed = false;
+    renderDetail();
+    setStatus(timingStatus("詳細を読み込みました", result.timing));
+  } catch (error) {
+    if (sequence !== detailLoadSequence) {
+      return;
+    }
+    isDetailLoading = false;
+    detailLoadFailed = true;
+    const message = error instanceof Error ? error.message : "詳細を読み込めませんでした";
+    renderDetail();
+    setStatus(message, "error");
+  }
 }
 
 function renderDetail() {
@@ -2690,18 +2786,20 @@ function renderDetail() {
   detailSource.innerHTML = item.sourceUrl
     ? '<a href="' + escapeHtml(item.sourceUrl) + '" rel="noreferrer" target="_blank">' + escapeHtml(item.sourceUrl) + '</a>'
     : escapeHtml(item.sourceHost || item.kind || "自分のメモ");
-  detailBody.textContent = item.body || "";
+  detailBody.textContent = detailLoadFailed
+    ? "本文を読み込めませんでした。一覧に戻って再度開いてください。"
+    : isDetailLoading ? "本文を読み込み中..." : item.body || "";
   syncDetailButtons();
 }
 
 function syncDetailButtons() {
   const status = selectedDetail ? selectedDetail.status : "inbox";
   detailPrimary.textContent = status === "done" ? "未完了に戻す" : "完了にする";
-  detailPrimary.disabled = isUpdatingStatus;
+  detailPrimary.disabled = isUpdatingStatus || isDetailLoading || detailLoadFailed || !selectedDetail;
 }
 
 async function updateSelectedStatus(nextStatus) {
-  if (!selectedDetail || isUpdatingStatus) {
+  if (!selectedDetail || isUpdatingStatus || isDetailLoading) {
     return;
   }
   isUpdatingStatus = true;
@@ -2738,10 +2836,13 @@ async function updateSelectedStatus(nextStatus) {
 }
 
 function closeDetail() {
+  detailLoadSequence += 1;
   detailView.hidden = true;
   listView.hidden = false;
   selectedItem = null;
   selectedDetail = null;
+  isDetailLoading = false;
+  detailLoadFailed = false;
   setStatus("");
   window.scrollTo(0, 0);
 }
@@ -3381,18 +3482,22 @@ async function handleCapture(request, env, options) {
 }
 
 async function handleSelfUnderstandingQuestions(env, options) {
+  const timings = [];
+  const startedAt = performance.now();
+  const stateStartedAt = performance.now();
   const state = await loadSelfUnderstandingState({ env, readVaultFile: options.readVaultFile });
-  return jsonResponse({
-    question: state.remainingQuestions[0] || null,
-    remaining: state.remaining,
-    progress: state.progress,
-    activeJob: state.activeJob,
-  });
+  timings.push(["vault", performance.now() - stateStartedAt]);
+  return jsonResponse(selfUnderstandingQuestionState(state), 200, timingHeaders(timings, startedAt));
 }
 
 async function handleSelfUnderstandingAnswer(request, env, options) {
+  const timings = [];
+  const startedAt = performance.now();
   enforcePostRequest(request, env);
+  const parseStartedAt = performance.now();
   const payload = normalizeSelfUnderstandingAnswerPayload(await readJsonPayload(request));
+  timings.push(["parse", performance.now() - parseStartedAt]);
+  const answerStartedAt = performance.now();
   const result = await appendSelfUnderstandingAnswer({
     env,
     questionId: payload.questionId,
@@ -3400,8 +3505,10 @@ async function handleSelfUnderstandingAnswer(request, env, options) {
     answeredAt: options.now(),
     readVaultFile: options.readVaultFile,
     updateVaultFile: options.updateVaultFile,
+    timings,
   });
-  return jsonResponse({ ok: true, ...result, answer: payload.answer }, 201);
+  timings.push(["answer", performance.now() - answerStartedAt]);
+  return jsonResponse({ ok: true, ...result, answer: payload.answer }, 201, timingHeaders(timings, startedAt));
 }
 
 async function handleQuestionGenerationJobCreate(request, env, options) {
@@ -3485,14 +3592,23 @@ async function handleNotificationSubscription(request, env, options) {
 }
 
 async function handleCaptureList(env, options, searchParams) {
+  const timings = [];
+  const startedAt = performance.now();
+  const filterStartedAt = performance.now();
   const filters = normalizeCaptureListFilters(searchParams);
   const cursor = normalizeCaptureListCursor(searchParams);
+  timings.push(["filter", performance.now() - filterStartedAt]);
+  const treeStartedAt = performance.now();
   const allPaths = await options.listVaultFiles({ env, roots: CAPTURE_LIST_ROOTS });
+  timings.push(["github-tree", performance.now() - treeStartedAt]);
+  const pathStartedAt = performance.now();
   const candidatePaths = allPaths
     .filter((path) => isCaptureMarkdownPath(path))
     .filter((path) => capturePathMatchesFilters(path, filters))
     .sort((left, right) => right.localeCompare(left));
   const paths = candidatePaths.slice(cursor, cursor + MAX_CAPTURE_PAGE_FILES);
+  timings.push(["paths", performance.now() - pathStartedAt]);
+  const contentStartedAt = performance.now();
   const files = await Promise.all(paths.map(async (path) => {
     const file = await options.readVaultFile({ env, path });
     if (!file.exists) {
@@ -3500,6 +3616,7 @@ async function handleCaptureList(env, options, searchParams) {
     }
     return parseCaptureFile({ path, sha: file.sha, content: file.content, includeBody: false });
   }));
+  timings.push(["github-content", performance.now() - contentStartedAt]);
   const items = files
     .filter((item) => captureMatchesFilters(item, filters))
     .sort((left, right) => String(right.capturedAt).localeCompare(String(left.capturedAt)));
@@ -3510,18 +3627,25 @@ async function handleCaptureList(env, options, searchParams) {
     scanned: paths.length,
     nextCursor: nextOffset < candidatePaths.length ? String(nextOffset) : "",
     capped: nextOffset < candidatePaths.length,
-  });
+  }, 200, timingHeaders(timings, startedAt));
 }
 
 async function handleCaptureDetail(env, options, searchParams) {
+  const timings = [];
+  const startedAt = performance.now();
   const path = normalizeCapturePath(searchParams.get("path") || "");
+  const readStartedAt = performance.now();
   const file = await options.readVaultFile({ env, path });
+  timings.push(["github-content", performance.now() - readStartedAt]);
   if (!file.exists) {
     throw new CaptureError(404, "Capture not found");
   }
+  const parseStartedAt = performance.now();
+  const item = parseCaptureFile({ path, sha: file.sha, content: file.content, includeBody: true });
+  timings.push(["parse", performance.now() - parseStartedAt]);
   return jsonResponse({
-    item: parseCaptureFile({ path, sha: file.sha, content: file.content, includeBody: true }),
-  });
+    item,
+  }, 200, timingHeaders(timings, startedAt));
 }
 
 async function handleCaptureStatusUpdate(request, env, options) {
@@ -3727,8 +3851,13 @@ export async function appendSelfUnderstandingAnswer({
   answeredAt,
   readVaultFile,
   updateVaultFile,
+  timings,
 }) {
+  const stateStartedAt = performance.now();
   const state = await loadSelfUnderstandingState({ env, readVaultFile });
+  if (timings) {
+    timings.push(["vault-read", performance.now() - stateStartedAt]);
+  }
   const question = state.questions.find((item) => item.id === questionId && item.status === "queued");
   if (!question) {
     throw new CaptureError(404, "Question not found");
@@ -3751,11 +3880,16 @@ export async function appendSelfUnderstandingAnswer({
     question.questionIntent,
     question.sourceContext,
   ];
+  const renderStartedAt = performance.now();
   const content = appendMarkdownTableRow(
     logFile.exists ? logFile.content : SELF_UNDERSTANDING_HEADER,
     row,
     SELF_UNDERSTANDING_HEADER,
   );
+  if (timings) {
+    timings.push(["render-log", performance.now() - renderStartedAt]);
+  }
+  const writeStartedAt = performance.now();
   const commitSha = await updateVaultFile({
     env,
     path: QUESTION_LOG_PATH,
@@ -3763,9 +3897,26 @@ export async function appendSelfUnderstandingAnswer({
     sha: logFile.sha,
     message: `self-understanding: answer ${question.id}`,
   });
+  if (timings) {
+    timings.push(["github-write", performance.now() - writeStartedAt]);
+  }
+  const nextStateStartedAt = performance.now();
+  const updatedState = buildSelfUnderstandingState({
+    bankFile: state.bankFile,
+    logFile: {
+      exists: true,
+      sha: logFile.sha,
+      content,
+    },
+    jobsFile: state.jobsFile,
+  });
+  if (timings) {
+    timings.push(["next-state", performance.now() - nextStateStartedAt]);
+  }
   return {
     questionId: question.id,
     commitSha,
+    questionState: selfUnderstandingQuestionState(updatedState),
   };
 }
 
@@ -3775,6 +3926,10 @@ async function loadSelfUnderstandingState({ env, readVaultFile }) {
     readVaultFile({ env, path: QUESTION_LOG_PATH }),
     readVaultFile({ env, path: GENERATION_JOBS_PATH }),
   ]);
+  return buildSelfUnderstandingState({ bankFile, logFile, jobsFile });
+}
+
+function buildSelfUnderstandingState({ bankFile, logFile, jobsFile }) {
   const questions = parseQuestionBank(bankFile.content);
   const answerRows = parseAnswerLog(logFile.content);
   const evidenceAnswerRows = answerRows.filter((row) => isAgreeDisagreeAnswer(row));
@@ -3782,8 +3937,10 @@ async function loadSelfUnderstandingState({ env, readVaultFile }) {
   const queuedQuestions = questions.filter((question) => question.status === "queued");
   const remainingQuestions = queuedQuestions.filter((question) => !answeredIds.has(question.id));
   return {
+    bankFile,
     questions,
     logFile,
+    jobsFile,
     answerRows,
     evidenceAnswerRows,
     answeredIds,
@@ -3798,6 +3955,15 @@ async function loadSelfUnderstandingState({ env, readVaultFile }) {
       total: queuedQuestions.length,
     },
     activeJob: newestActiveJob(parseGenerationJobs(jobsFile.content)),
+  };
+}
+
+function selfUnderstandingQuestionState(state) {
+  return {
+    question: state.remainingQuestions[0] || null,
+    remaining: state.remaining,
+    progress: state.progress,
+    activeJob: state.activeJob,
   };
 }
 

@@ -1574,6 +1574,7 @@ describe("createHandler self-understanding flow", () => {
     expect(html).not.toContain("Aに近い");
     expect(html).not.toContain("Bに近い");
     expect(questions.status).toBe(200);
+    expect(questions.headers.get("Server-Timing")).toContain("total;dur=");
     expect(body.question).toMatchObject({
       id: "SQ-20260624-001",
       axis: "uncertainty_basis",
@@ -1598,6 +1599,14 @@ describe("createHandler self-understanding flow", () => {
     expect(script).toContain('input.addEventListener("change", updateAnswerState);');
     expect(script).toContain('answerForm.addEventListener("submit"');
     expect(script).toContain("submitSelectedAnswer();");
+    expect(script).toContain("fetchJsonResult");
+    expect(script).toContain("timingStatus");
+    expect(script).toContain("renderQuestionState(result.body.questionState);");
+    const submitBlock = script.slice(
+      script.indexOf("async function submitSelectedAnswer()"),
+      script.indexOf("answerForm.addEventListener"),
+    );
+    expect(submitBlock).not.toContain("loadQuestionState");
     expect(script).not.toContain('input.addEventListener("change", () =>');
     const changeListenerBlock = script.match(/for \(const input of answerInputs\) \{[\s\S]*?\n\}/u);
     expect(changeListenerBlock[0]).not.toContain("submitSelectedAnswer");
@@ -1672,6 +1681,15 @@ describe("createHandler self-understanding flow", () => {
       answer: "B1",
       commitSha: "commit-sha",
     });
+    expect(body.questionState.question).toMatchObject({
+      id: "SQ-20260624-002",
+      axis: "growth_environment",
+    });
+    expect(body.questionState.progress).toEqual({
+      answered: 1,
+      total: 2,
+    });
+    expect(response.headers.get("Server-Timing")).toContain("github-write;dur=");
     const content = store.files.get(QUESTION_LOG_PATH).content;
     expect(content).toContain("SQ-20260624-001");
     expect(content).toContain("| 賛成 | 反対 | B1 |");
@@ -1799,6 +1817,31 @@ describe("createHandler memo and answer insight views", () => {
     expect(answersHtml).toContain('id="summary-signal-list"');
   });
 
+  it("serves the memo script with progressive loading and timing metrics", async () => {
+    const handler = createHandler({ verifyAccessJwt: vi.fn().mockResolvedValue() });
+    const response = await handler(new Request("https://capture.sota411.me/assets/memos.js"), BASE_ENV);
+    const script = await response.text();
+
+    expect(response.status).toBe(200);
+    expect(() => new Function(script)).not.toThrow();
+    expect(script).toContain("fetchJsonResult");
+    expect(script).toContain("timingStatus");
+    expect(script).toContain("renderList(Boolean(cursor));");
+    expect(script).toContain('empty.textContent = searchingMore ? "条件に一致するメモを検索中..." : "条件に一致するメモはありません。";');
+    expect(script).toContain("let detailLoadFailed = false;");
+    expect(script).toContain('detailBody.textContent = detailLoadFailed');
+    expect(script).toContain('"本文を読み込めませんでした。一覧に戻って再度開いてください。"');
+    expect(script).toContain("detailPrimary.disabled = isUpdatingStatus || isDetailLoading || detailLoadFailed || !selectedDetail;");
+    const detailBlock = script.slice(
+      script.indexOf("async function openDetail(item)"),
+      script.indexOf("function renderDetail()"),
+    );
+    expect(detailBlock).toContain('selectedDetail = { ...item, body: "" };');
+    expect(detailBlock.indexOf("detailView.hidden = false;")).toBeLessThan(detailBlock.indexOf('fetchJsonResult("/api/captures/detail'));
+    expect(detailBlock).toContain("detailLoadFailed = true;");
+    expect(detailBlock).toContain("renderDetail();");
+  });
+
   it("lists capture memos with status, target, and date filters", async () => {
     const store = vaultStore({
       [JOURNAL_CAPTURE_PATH]: { sha: "journal-sha", content: JOURNAL_CAPTURE_MARKDOWN },
@@ -1817,6 +1860,8 @@ describe("createHandler memo and answer insight views", () => {
     const body = await response.json();
 
     expect(response.status).toBe(200);
+    expect(response.headers.get("Server-Timing")).toContain("github-tree;dur=");
+    expect(response.headers.get("Server-Timing")).toContain("github-content;dur=");
     expect(body.items).toHaveLength(1);
     expect(body.items[0]).toMatchObject({
       path: JOURNAL_CAPTURE_PATH,
@@ -1866,6 +1911,7 @@ describe("createHandler memo and answer insight views", () => {
       kind: "URL",
     });
     expect(detail.status).toBe(200);
+    expect(detail.headers.get("Server-Timing")).toContain("github-content;dur=");
     expect(detailBody.item.body).toContain("https://x.com/Syuiro_2/status/2067888881572397430");
     expect(detailBody.item.body).not.toContain("Source:");
   });
