@@ -134,7 +134,7 @@ const GENERATED_QUESTION = {
   coverage_role: "branch",
   parent_id: "SQ-20260624-001",
   axis: "scope_balance",
-  question_text: "自己理解を進める時は、既存の強い傾向をより厳しい条件で確かめたい。",
+  question_text: "自己理解を進める時は、既存の強い傾向を深掘りするよりも、未探索の幹を増やしたい。",
   pole_a: "賛成",
   pole_b: "反対",
   question_intent: "深掘りと探索拡張の優先順位を見る",
@@ -608,6 +608,16 @@ describe("career-vault-question-generator validation", () => {
       "question_text must be a single agree/disagree statement",
     );
     expect(() => validateGeneratedQuestions([
+      { ...valid[0], question_text: "作ったものに納得できる条件として、技術選定や設計判断を説明できることは外せない。" },
+    ], { trunk: 0, branch: 1, total: 1 }, EXISTING_GENERATION_BANK)).toThrow(
+      "question_text must not be one-sided",
+    );
+    expect(() => validateGeneratedQuestions([
+      { ...valid[0], question_text: "新しい技術を学ぶ時は、とても重要な基礎理解である。" },
+    ], { trunk: 0, branch: 1, total: 1 }, EXISTING_GENERATION_BANK)).toThrow(
+      "question_text must not be one-sided",
+    );
+    expect(() => validateGeneratedQuestions([
       { ...valid[0], parent_id: "SQ-20260624-999" },
     ], { trunk: 0, branch: 1, total: 1 }, EXISTING_GENERATION_BANK)).toThrow(
       "branch parent_id must reference an existing question",
@@ -618,6 +628,28 @@ describe("career-vault-question-generator validation", () => {
     expect(() => validateGeneratedQuestions([
       { ...valid[0], pole_b: "B側" },
     ], { trunk: 0, branch: 1, total: 1 }, EXISTING_GENERATION_BANK)).toThrow("pole_b must be 反対");
+    expect(validateGeneratedQuestions([
+      {
+        ...valid[0],
+        question_text: "曖昧な課題では、先に認識合わせをして合意を作り、個人で小さく試す時間は後回しにしたい。",
+      },
+    ], { trunk: 0, branch: 1, total: 1 }, EXISTING_GENERATION_BANK)).toEqual([
+      {
+        ...valid[0],
+        question_text: "曖昧な課題では、先に認識合わせをして合意を作り、個人で小さく試す時間は後回しにしたい。",
+      },
+    ]);
+    expect(validateGeneratedQuestions([
+      {
+        ...valid[0],
+        question_text: "ユーザー価値がとても重要な施策でも、設計上の違和感が強いなら、まずリスクを減らしたい。",
+      },
+    ], { trunk: 0, branch: 1, total: 1 }, EXISTING_GENERATION_BANK)).toEqual([
+      {
+        ...valid[0],
+        question_text: "ユーザー価値がとても重要な施策でも、設計上の違和感が強いなら、まずリスクを減らしたい。",
+      },
+    ]);
   });
 
   it("accepts only a bare JSON array from codex output", () => {

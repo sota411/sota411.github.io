@@ -211,6 +211,9 @@ ${contextFiles}
 各要素は domain, theme, coverage_role, parent_id, axis, question_text, pole_a, pole_b, question_intent, source_context を持たせてください。
 coverage_role は trunk または branch だけです。
 question_text は、回答者が賛成または反対を選べる単一の意見文にしてください。「どちらですか」「A/B」の比較質問は禁止です。
+question_text は、賛成側にも反対側にも合理的な利点と代償があるトレードオフ命題にしてください。
+人によって賛成と反対が自然に割れる問いにしてください。既存ノートの自己像をそのまま肯定するだけの質問は禁止です。
+「外せない」「必要である」「大事である」だけで終わる一方向の肯定文は禁止です。
 pole_a は必ず「賛成」、pole_b は必ず「反対」にしてください。
 A2 は強く賛成、A1 はやや賛成、N0 はどちらでもない、B1 はやや反対、B2 は強く反対を意味します。
 `;
@@ -276,6 +279,7 @@ export function validateGeneratedQuestions(questions, request, bank) {
       throw new Error("status is invalid");
     }
     assertAgreeDisagreeQuestionText(question.question_text);
+    assertNonOneSidedQuestionText(question.question_text);
     if (question.pole_a !== "賛成") {
       throw new Error("pole_a must be 賛成");
     }
@@ -945,6 +949,19 @@ function assertAgreeDisagreeQuestionText(value) {
   ];
   if (bannedPatterns.some((pattern) => pattern.test(text))) {
     throw new Error("question_text must be a single agree/disagree statement");
+  }
+}
+
+function assertNonOneSidedQuestionText(value) {
+  const text = String(value);
+  const oneSidedPatterns = [
+    /外せない[。.!！]?$/u,
+    /必要である[。.!！]?$/u,
+    /大事である[。.!！]?$/u,
+    /とても重要[^。.!！]*である[。.!！]?$/u,
+  ];
+  if (oneSidedPatterns.some((pattern) => pattern.test(text))) {
+    throw new Error("question_text must not be one-sided");
   }
 }
 
