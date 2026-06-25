@@ -236,6 +236,7 @@ body {
 .field-row {
   display: grid;
   gap: 8px;
+  min-width: 0;
 }
 
 .field-row span,
@@ -248,6 +249,7 @@ body {
 input,
 textarea {
   width: 100%;
+  min-width: 0;
   border: 0;
   border-radius: 14px;
   background: var(--field);
@@ -453,6 +455,13 @@ a:focus-visible {
   place-content: center;
   padding: 26px;
   background: #ffffff;
+}
+
+#memos-app.self-screen,
+#answers-app.self-screen {
+  width: min(100%, 1440px);
+  place-content: start center;
+  align-content: start;
 }
 
 .self-stage {
@@ -711,6 +720,7 @@ a:focus-visible {
 .vault-view-stage {
   min-height: calc(100svh - 52px);
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr);
   gap: 34px;
   padding: 27px;
@@ -732,6 +742,7 @@ a:focus-visible {
 }
 
 .view-section {
+  min-width: 0;
   display: grid;
   gap: 14px;
   padding-block: 4px 20px;
@@ -772,6 +783,7 @@ a:focus-visible {
 .memo-filter-grid {
   display: grid;
   gap: 20px;
+  min-width: 0;
 }
 
 .memo-date-row {
@@ -779,6 +791,7 @@ a:focus-visible {
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: end;
   gap: 12px;
+  min-width: 0;
 }
 
 .memo-date-row > span {
@@ -789,11 +802,14 @@ a:focus-visible {
 }
 
 .memo-list {
+  min-width: 0;
   display: grid;
 }
 
 .memo-row {
   width: 100%;
+  min-width: 0;
+  max-width: 100%;
   display: grid;
   gap: 9px;
   border: 0;
@@ -811,20 +827,28 @@ a:focus-visible {
 }
 
 .memo-row-title {
+  min-width: 0;
+  max-width: 100%;
   font-size: 16px;
   font-weight: 850;
   line-height: 1.45;
+  overflow-wrap: anywhere;
 }
 
 .memo-row-excerpt {
+  min-width: 0;
+  max-width: 100%;
   color: #454545;
   font-size: 14px;
   font-weight: 500;
   line-height: 1.65;
+  overflow-wrap: anywhere;
 }
 
 .memo-row-meta,
 .answer-log-meta {
+  min-width: 0;
+  max-width: 100%;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -837,6 +861,7 @@ a:focus-visible {
 .memo-row-meta-left,
 .answer-log-meta-left {
   min-width: 0;
+  flex: 1 1 auto;
   display: inline-flex;
   align-items: center;
   gap: 12px;
@@ -1251,6 +1276,14 @@ a:focus-visible {
     display: block;
     padding: 0;
     overflow: hidden;
+  }
+
+  #memos-app.self-screen,
+  #answers-app.self-screen {
+    width: 100%;
+    height: auto;
+    min-height: 100svh;
+    overflow: visible;
   }
 
   textarea {

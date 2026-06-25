@@ -1266,6 +1266,22 @@ describe("createHandler PWA routes", () => {
     expect(css).toContain("overflow-y: auto;");
   });
 
+  it("allows the memo and answer graphic views to use the page scroll", async () => {
+    const handler = createHandler({ verifyAccessJwt: vi.fn().mockResolvedValue() });
+    const response = await handler(new Request("https://capture.sota411.me/assets/capture.css"), BASE_ENV);
+    const css = await response.text();
+
+    expect(css).toContain("#memos-app.self-screen,\n#answers-app.self-screen");
+    expect(css).toContain("grid-template-columns: minmax(0, 1fr);");
+    expect(css).toContain("min-width: 0;");
+    expect(css).toContain("place-content: start center;");
+    expect(css).toContain("align-content: start;");
+    expect(css).toContain("width: 100%;");
+    expect(css).toContain("height: auto;");
+    expect(css).toContain("min-height: 100svh;");
+    expect(css).toContain("overflow: visible;");
+  });
+
   it("serves a service worker that rejects oversized share target payloads before storage", async () => {
     const handler = createHandler({ verifyAccessJwt: vi.fn().mockResolvedValue() });
     const response = await handler(new Request("https://capture.sota411.me/service-worker.js"), BASE_ENV);
