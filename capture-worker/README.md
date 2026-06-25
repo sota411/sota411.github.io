@@ -54,7 +54,7 @@
 - `GET /api/notifications/config`: Push API 用の VAPID public key だけを返します。
 - `POST /api/notifications/subscriptions`: Push API の購読情報を Vault に保存します。
 
-質問補充は Worker では実行しません。Worker はジョブを Vault に書き込み、PC 側の `career-vault-question-generator.timer` が `codex exec` を呼び出して質問バンクを補充します。生成スクリプトは fail fast を優先し、Vault の worktree が dirty、同期 service が active、`git pull --ff-only` が失敗、許可外ファイルに差分がある、生成 JSON が schema や幹枝 quota を満たさない場合は停止します。
+質問補充は Worker では実行しません。Worker はジョブを Vault に書き込み、PC 側の `career-vault-question-generator.timer` が `codex exec` を呼び出して質問バンクを補充します。生成スクリプトは fail fast を優先し、Vault の worktree が dirty、互換性のある `codex exec` が見つからない、`git pull --ff-only` が失敗、許可外ファイルに差分がある、生成 JSON が schema や幹枝 quota を満たさない場合は停止します。
 
 生成スクリプトは queued ジョブがない時でも、回答ログに対して `自己理解プロフィール.md` または `自己理解アセスメント状態.md` が古い場合だけ更新して commit/push します。質問生成時の allowlist は、質問バンク、生成ジョブ、自己理解プロフィール、自己理解アセスメント状態の4ファイルだけです。
 
@@ -120,6 +120,8 @@ VAPID_PRIVATE_KEY=...
 ```
 
 `CAREER_VAULT_DIR` を設定すると、既定の `/home/sota411/Documents/Obsidian Vault/キャリア設計` 以外の Vault を対象にできます。
+
+質問生成に使う Codex CLI は、実行時に候補ごとの `codex exec --help` を確認し、`--ignore-user-config`, `--ignore-rules`, `--sandbox`, `-C`, `--output-last-message` を持つ候補だけを採用します。既定候補は PATH 上の `codex`, `$HOME/.npm-global/bin/codex`, `$HOME/.local/bin/codex`, `/usr/local/bin/codex`, `/usr/bin/codex` です。候補を追加する場合は `CAREER_VAULT_CODEX_CANDIDATES` に `:` 区切りで指定します。`CODEX_BIN` を指定した場合は、その CLI を優先候補として検証し、非互換なら後続候補へ進みます。
 
 ## 本番確認
 

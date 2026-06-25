@@ -3,14 +3,16 @@ import { describe, expect, it, vi } from "vitest";
 import {
   assignQuestionIds,
   buildCodexPrompt,
-  codexCommand,
+  codexCommandCandidates,
   codexExecArgs,
   extractJson,
+  missingCodexExecFeatures,
   parseCodexExecTimeoutMs,
   parsePorcelainPaths,
   parsePorcelainPath,
   renderSelfUnderstandingAssessmentState,
   renderSelfUnderstandingProfile,
+  resolveCodexExec,
   runGenerator,
   tableSafeMessage,
   validateGeneratedQuestions,
@@ -586,10 +588,91 @@ describe("career-vault-question-generator validation", () => {
     expect(codexExecArgs("/tmp/vault", "/tmp/last-message.txt")).not.toContain("--ask-for-approval");
   });
 
-  it("uses CODEX_BIN when provided", () => {
-    expect(codexCommand("/home/sota411/.npm-global/bin/codex")).toBe("/home/sota411/.npm-global/bin/codex");
-    expect(codexCommand("")).toBe("codex");
-    expect(codexCommand(undefined)).toBe("codex");
+  it("builds codex candidates without pinning one installed path", () => {
+    expect(codexCommandCandidates({ CODEX_BIN: "/custom/bin/codex" })).toEqual([
+      "/custom/bin/codex",
+      "codex",
+      expect.stringMatching(/\/\.npm-global\/bin\/codex$/),
+      expect.stringMatching(/\/\.local\/bin\/codex$/),
+      "/usr/local/bin/codex",
+      "/usr/bin/codex",
+    ]);
+    expect(codexCommandCandidates({ CAREER_VAULT_CODEX_CANDIDATES: "/opt/codex:/usr/bin/codex" })).toEqual([
+      "/opt/codex",
+      "/usr/bin/codex",
+      "codex",
+      expect.stringMatching(/\/\.npm-global\/bin\/codex$/),
+      expect.stringMatching(/\/\.local\/bin\/codex$/),
+      "/usr/local/bin/codex",
+    ]);
+  });
+
+  it("treats CODEX_BIN as a priority candidate instead of a hard pin", () => {
+    const compatibleHelp = [
+      "--ignore-user-config",
+      "--ignore-rules",
+      "-s, --sandbox <SANDBOX_MODE>",
+      "-C, --cd <DIR>",
+      "-o, --output-last-message <FILE>",
+    ].join("\n");
+    const oldHelp = "-s, --sandbox <SANDBOX_MODE>\n-C, --cd <DIR>\n-o, --output-last-message <FILE>\n";
+
+    const resolved = resolveCodexExec({
+      candidates: codexCommandCandidates({
+        CODEX_BIN: "/usr/bin/codex",
+        CAREER_VAULT_CODEX_CANDIDATES: "/home/sota411/.npm-global/bin/codex",
+      }),
+      runHelp: (command) => ({
+        status: 0,
+        stdout: command === "/home/sota411/.npm-global/bin/codex" ? compatibleHelp : oldHelp,
+        stderr: "",
+      }),
+    });
+
+    expect(resolved).toEqual({ command: "/home/sota411/.npm-global/bin/codex" });
+  });
+
+  it("detects old codex exec help that cannot run the automation flags", () => {
+    const oldHelp = "Options:\n  -s, --sandbox <SANDBOX_MODE>\n  -C, --cd <DIR>\n  -o, --output-last-message <FILE>\n";
+    expect(missingCodexExecFeatures(oldHelp)).toEqual(["--ignore-user-config", "--ignore-rules"]);
+  });
+
+  it("selects the first codex exec candidate that supports the required flags", () => {
+    const compatibleHelp = [
+      "--ignore-user-config",
+      "--ignore-rules",
+      "-s, --sandbox <SANDBOX_MODE>",
+      "-C, --cd <DIR>",
+      "-o, --output-last-message <FILE>",
+    ].join("\n");
+    const oldHelp = "-s, --sandbox <SANDBOX_MODE>\n-C, --cd <DIR>\n-o, --output-last-message <FILE>\n";
+    const calls = [];
+
+    const resolved = resolveCodexExec({
+      candidates: ["/usr/bin/codex", "/home/sota411/.npm-global/bin/codex"],
+      runHelp: (command) => {
+        calls.push(command);
+        return {
+          status: 0,
+          stdout: command === "/usr/bin/codex" ? oldHelp : compatibleHelp,
+          stderr: "",
+        };
+      },
+    });
+
+    expect(resolved).toEqual({ command: "/home/sota411/.npm-global/bin/codex" });
+    expect(calls).toEqual(["/usr/bin/codex", "/home/sota411/.npm-global/bin/codex"]);
+  });
+
+  it("fails explicitly when no codex exec candidate is compatible", () => {
+    expect(() => resolveCodexExec({
+      candidates: ["/usr/bin/codex"],
+      runHelp: () => ({
+        status: 0,
+        stdout: "-s, --sandbox <SANDBOX_MODE>\n-C, --cd <DIR>\n-o, --output-last-message <FILE>\n",
+        stderr: "",
+      }),
+    })).toThrow("no compatible codex exec found; checked /usr/bin/codex: missing --ignore-user-config, --ignore-rules");
   });
 
   it("parses codex exec timeout from a positive integer", () => {

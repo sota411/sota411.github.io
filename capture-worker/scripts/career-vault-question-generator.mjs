@@ -2,7 +2,7 @@
 import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import process from "node:process";
 import webPush from "web-push";
@@ -32,6 +32,19 @@ const TARGET_TOTAL = 12;
 const TARGET_TRUNK = 8;
 const TARGET_BRANCH = 4;
 const CODEX_EXEC_TIMEOUT_MS = parseCodexExecTimeoutMs(process.env.CODEX_EXEC_TIMEOUT_MS);
+const CODEX_EXEC_HELP_TIMEOUT_MS = parsePositiveIntegerEnv(
+  process.env.CODEX_EXEC_HELP_TIMEOUT_MS,
+  10000,
+  "CODEX_EXEC_HELP_TIMEOUT_MS",
+);
+const REQUIRED_CODEX_EXEC_FLAGS = ["--ignore-user-config", "--ignore-rules", "--sandbox", "-C", "--output-last-message"];
+const DEFAULT_CODEX_CANDIDATES = [
+  "codex",
+  `${homedir()}/.npm-global/bin/codex`,
+  `${homedir()}/.local/bin/codex`,
+  "/usr/local/bin/codex",
+  "/usr/bin/codex",
+];
 const PROFILE_TRUNK_AXES = [
   ["uncertainty_basis", "意思決定の根拠"],
   ["growth_environment", "成長環境"],
@@ -135,7 +148,8 @@ function generateQuestions(jobId) {
   const outputDir = mkdtempSync(join(tmpdir(), "career-vault-codex-"));
   const outputPath = join(outputDir, "last-message.txt");
   try {
-    const result = spawnSync(codexCommand(), codexExecArgs(VAULT_DIR, outputPath), {
+    const codex = resolveCodexExec();
+    const result = spawnSync(codex.command, codexExecArgs(VAULT_DIR, outputPath), {
       input: prompt,
       encoding: "utf8",
       maxBuffer: 1024 * 1024 * 8,
@@ -168,19 +182,79 @@ export function codexExecArgs(vaultDir = VAULT_DIR, outputPath) {
   ];
 }
 
-export function codexCommand(value = process.env.CODEX_BIN) {
-  return value || "codex";
+export function codexCommandCandidates(env = process.env) {
+  return uniqueStrings([
+    ...(env.CODEX_BIN?.trim() ? [env.CODEX_BIN.trim()] : []),
+    ...splitCodexCandidates(env.CAREER_VAULT_CODEX_CANDIDATES),
+    ...DEFAULT_CODEX_CANDIDATES,
+  ]);
+}
+
+function splitCodexCandidates(value) {
+  return value ? value.split(":").map((item) => item.trim()).filter(Boolean) : [];
+}
+
+function uniqueStrings(values) {
+  return [...new Set(values)];
+}
+
+export function missingCodexExecFeatures(helpText) {
+  return REQUIRED_CODEX_EXEC_FLAGS.filter((flag) => !String(helpText).includes(flag));
+}
+
+export function resolveCodexExec({
+  candidates = codexCommandCandidates(),
+  runHelp = codexExecHelp,
+} = {}) {
+  const failures = [];
+  for (const command of candidates) {
+    const result = runHelp(command);
+    if (result.error) {
+      failures.push(`${command}: ${result.error.message}`);
+      continue;
+    }
+    if (result.status !== 0) {
+      failures.push(`${command}: help exited ${result.status}: ${oneLine(result.stderr || result.stdout)}`);
+      continue;
+    }
+    const helpText = `${result.stdout || ""}\n${result.stderr || ""}`;
+    const missing = missingCodexExecFeatures(helpText);
+    if (missing.length) {
+      failures.push(`${command}: missing ${missing.join(", ")}`);
+      continue;
+    }
+    return { command };
+  }
+  throw new Error(`no compatible codex exec found; checked ${failures.join("; ")}`);
+}
+
+function codexExecHelp(command) {
+  return spawnSync(command, ["exec", "--help"], {
+    encoding: "utf8",
+    timeout: CODEX_EXEC_HELP_TIMEOUT_MS,
+  });
 }
 
 export function parseCodexExecTimeoutMs(value) {
+  return parsePositiveIntegerEnv(value, 600000, "CODEX_EXEC_TIMEOUT_MS");
+}
+
+function parsePositiveIntegerEnv(value, defaultValue, name) {
   if (value === undefined || value === "") {
-    return 600000;
+    return defaultValue;
   }
   const timeoutMs = Number.parseInt(value, 10);
   if (!Number.isSafeInteger(timeoutMs) || timeoutMs <= 0 || String(timeoutMs) !== value) {
-    throw new Error("CODEX_EXEC_TIMEOUT_MS must be a positive integer in milliseconds");
+    throw new Error(`${name} must be a positive integer in milliseconds`);
   }
   return timeoutMs;
+}
+
+function oneLine(value) {
+  return String(value || "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 500);
 }
 
 function generationRequest(remaining) {
