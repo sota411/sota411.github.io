@@ -1112,6 +1112,28 @@ a:focus-visible {
   transform: translateX(-50%);
 }
 
+.cluster-scale-marker[data-position="0"] { left: 0%; }
+.cluster-scale-marker[data-position="5"] { left: 5%; }
+.cluster-scale-marker[data-position="10"] { left: 10%; }
+.cluster-scale-marker[data-position="15"] { left: 15%; }
+.cluster-scale-marker[data-position="20"] { left: 20%; }
+.cluster-scale-marker[data-position="25"] { left: 25%; }
+.cluster-scale-marker[data-position="30"] { left: 30%; }
+.cluster-scale-marker[data-position="35"] { left: 35%; }
+.cluster-scale-marker[data-position="40"] { left: 40%; }
+.cluster-scale-marker[data-position="45"] { left: 45%; }
+.cluster-scale-marker[data-position="50"] { left: 50%; }
+.cluster-scale-marker[data-position="55"] { left: 55%; }
+.cluster-scale-marker[data-position="60"] { left: 60%; }
+.cluster-scale-marker[data-position="65"] { left: 65%; }
+.cluster-scale-marker[data-position="70"] { left: 70%; }
+.cluster-scale-marker[data-position="75"] { left: 75%; }
+.cluster-scale-marker[data-position="80"] { left: 80%; }
+.cluster-scale-marker[data-position="85"] { left: 85%; }
+.cluster-scale-marker[data-position="90"] { left: 90%; }
+.cluster-scale-marker[data-position="95"] { left: 95%; }
+.cluster-scale-marker[data-position="100"] { left: 100%; }
+
 .cluster-scale-labels {
   display: flex;
   justify-content: space-between;
@@ -1182,6 +1204,19 @@ a:focus-visible {
   color: #151515;
   font-size: 12px;
   font-weight: 850;
+  white-space: nowrap;
+}
+
+.cluster-evidence-answer {
+  display: grid;
+  justify-items: end;
+  gap: 2px;
+}
+
+.cluster-evidence-answer small {
+  color: #6b6b68;
+  font-size: 11px;
+  font-weight: 750;
   white-space: nowrap;
 }
 
@@ -1549,6 +1584,10 @@ a:focus-visible {
 
   .cluster-evidence-row {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cluster-evidence-answer {
+    justify-items: start;
   }
 
   .answer-distribution {
@@ -2819,7 +2858,7 @@ function renderSummarySignals(summarySignals, coverage) {
     {
       label: "条件で変わる領域",
       title: namesOrFallback(summarySignals.conditional, "まだ目立つ条件差はありません"),
-      detail: "賛成/反対や保留が混ざるテーマです。",
+      detail: "選んだ意味ラベルや保留が混ざるテーマです。",
     },
     {
       label: "まだ薄い領域",
@@ -2872,17 +2911,20 @@ function renderClusters(clusters) {
 
 function clusterScale(cluster) {
   const percent = clampPercent(cluster.scorePercent);
+  const position = Math.round(percent / 5) * 5;
+  const disagreeLabel = cluster.disagreeMeaningLabel || "反対側";
+  const agreeLabel = cluster.agreeMeaningLabel || "賛成側";
   return '<div>' +
     '<span class="cluster-scale" aria-label="' + escapeHtml(cluster.direction) + '">' +
-      '<span class="cluster-scale-marker" style="left:' + percent + '%"></span>' +
+      '<span class="cluster-scale-marker" data-position="' + position + '"></span>' +
     '</span>' +
-    '<div class="cluster-scale-labels"><span>反対</span><span>中立</span><span>賛成</span></div>' +
+    '<div class="cluster-scale-labels"><span>' + escapeHtml(disagreeLabel) + '</span><span>保留</span><span>' + escapeHtml(agreeLabel) + '</span></div>' +
   '</div>';
 }
 
 function clusterDots(items) {
   return items.map((item) =>
-    '<span class="cluster-answer-dot" data-score="' + escapeHtml(item.score) + '" title="' +
+    '<span class="cluster-answer-dot" data-score="' + escapeHtml(item.semanticScore ?? item.score) + '" title="' +
       escapeHtml(item.answerLabel + " / " + (item.theme || item.axis || item.id)) + '"></span>'
   ).join("");
 }
@@ -2894,7 +2936,10 @@ function clusterEvidenceRows(items) {
   return items.map((item) =>
     '<div class="cluster-evidence-row">' +
       '<span>' + escapeHtml(item.questionText || item.id) + '</span>' +
-      '<strong>' + escapeHtml(item.answerLabel) + '</strong>' +
+      '<span class="cluster-evidence-answer">' +
+        '<strong>' + escapeHtml(item.answerLabel) + '</strong>' +
+        '<small>' + escapeHtml(item.selectedMeaning || "") + '</small>' +
+      '</span>' +
     '</div>'
   ).join("");
 }
@@ -3775,20 +3820,54 @@ function enrichAnswerInsight(answer, question, index) {
   if (!SELF_UNDERSTANDING_ANSWER_VALUES.has(answer.answer)) {
     throw new CaptureError(500, "Answer log contains an invalid answer");
   }
+  if (!question) {
+    throw new CaptureError(500, "Answer references an unknown question");
+  }
+  const selectedMeaning = answerSelectedMeaning(answer.answer, question.agreeMeaning, question.disagreeMeaning);
   return {
     id: answer.id,
     askedAt: answer.askedAt,
-    domain: question ? question.domain : answer.domain,
-    theme: question ? question.theme : answer.axis,
-    axis: question ? question.axis : answer.axis,
-    coverageRole: question ? question.coverageRole : "",
-    parentId: question ? question.parentId : "",
-    questionText: question ? question.questionText : "",
+    domain: question.domain,
+    theme: question.theme,
+    axis: question.axis,
+    coverageRole: question.coverageRole,
+    parentId: question.parentId,
+    questionText: question.questionText,
+    agreeMeaning: question.agreeMeaning,
+    disagreeMeaning: question.disagreeMeaning,
+    selectedMeaning,
+    oppositeMeaning: answerOppositeMeaning(answer.answer, question.agreeMeaning, question.disagreeMeaning),
     answer: answer.answer,
     answerLabel: ANSWER_LABELS[answer.answer],
     score: ANSWER_SCORES[answer.answer],
     order: index,
   };
+}
+
+function answerSelectedMeaning(answer, agreeMeaning, disagreeMeaning) {
+  if (answer === "A2" || answer === "A1") {
+    return agreeMeaning;
+  }
+  if (answer === "B1" || answer === "B2") {
+    return disagreeMeaning;
+  }
+  if (answer === "N0") {
+    return "保留/条件依存";
+  }
+  throw new CaptureError(500, "Answer log contains an invalid answer");
+}
+
+function answerOppositeMeaning(answer, agreeMeaning, disagreeMeaning) {
+  if (answer === "A2" || answer === "A1") {
+    return disagreeMeaning;
+  }
+  if (answer === "B1" || answer === "B2") {
+    return agreeMeaning;
+  }
+  if (answer === "N0") {
+    return "";
+  }
+  throw new CaptureError(500, "Answer log contains an invalid answer");
 }
 
 function summarizeAnswersByAxisForInsights(answers) {
@@ -3806,6 +3885,7 @@ function summarizeAnswersByAxisForInsights(answers) {
           neutral: 0,
           disagree: 0,
         },
+        meaningCounts: {},
         evidenceIds: [],
       });
     }
@@ -3820,10 +3900,12 @@ function summarizeAnswersByAxisForInsights(answers) {
     } else {
       group.counts.neutral += 1;
     }
+    incrementCount(group.meaningCounts, answer.selectedMeaning);
   }
   return [...groups.values()]
     .map((group) => ({
       ...group,
+      meaningCounts: sortedCountObject(group.meaningCounts),
       direction: answerAxisDirection(group),
     }))
     .sort((left, right) => {
@@ -3860,6 +3942,8 @@ function summarizeAnswerClustersForInsights({ answers, questions }) {
         id: key,
         label: rootQuestion ? rootQuestion.theme : answer.theme || answer.axis || "未分類",
         rootAxis: rootQuestion ? rootQuestion.axis : answer.axis || "unknown",
+        rootAgreeMeaning: rootQuestion ? rootQuestion.agreeMeaning : answer.agreeMeaning,
+        rootDisagreeMeaning: rootQuestion ? rootQuestion.disagreeMeaning : answer.disagreeMeaning,
         total: 0,
         score: 0,
         counts: {
@@ -3867,13 +3951,17 @@ function summarizeAnswerClustersForInsights({ answers, questions }) {
           neutral: 0,
           disagree: 0,
         },
+        agreeMeaningCounts: {},
+        disagreeMeaningCounts: {},
+        meaningCounts: {},
         evidenceIds: [],
         items: [],
       });
     }
     const group = groups.get(key);
+    const semanticScore = answerSemanticScore(answer, rootQuestion);
     group.total += 1;
-    group.score += answer.score;
+    group.score += semanticScore;
     group.evidenceIds.push(answer.id);
     if (answer.score > 0) {
       group.counts.agree += 1;
@@ -3882,28 +3970,41 @@ function summarizeAnswerClustersForInsights({ answers, questions }) {
     } else {
       group.counts.neutral += 1;
     }
+    incrementCount(group.meaningCounts, answer.selectedMeaning);
+    incrementCount(group.agreeMeaningCounts, answer.agreeMeaning);
+    incrementCount(group.disagreeMeaningCounts, answer.disagreeMeaning);
     group.items.push({
       id: answer.id,
       theme: answer.theme,
       axis: answer.axis,
       coverageRole: answer.coverageRole,
       questionText: answer.questionText,
+      agreeMeaning: answer.agreeMeaning,
+      disagreeMeaning: answer.disagreeMeaning,
+      selectedMeaning: answer.selectedMeaning,
+      oppositeMeaning: answer.oppositeMeaning,
       answer: answer.answer,
       answerLabel: answer.answerLabel,
       score: answer.score,
+      semanticScore,
       askedAt: answer.askedAt,
     });
   }
   return [...groups.values()]
     .map((group) => {
       const averageScore = group.total > 0 ? group.score / group.total : 0;
+      const dominantMeaning = dominantMeaningLabel(group);
       return {
         ...group,
+        meaningCounts: sortedCountObject(group.meaningCounts),
+        agreeMeaningLabel: group.rootAgreeMeaning || topCountLabel(group.agreeMeaningCounts, "賛成側"),
+        disagreeMeaningLabel: group.rootDisagreeMeaning || topCountLabel(group.disagreeMeaningCounts, "反対側"),
+        dominantMeaning,
         averageScore: Number(averageScore.toFixed(2)),
         scorePercent: scorePercent(averageScore),
-        direction: answerClusterDirection(group),
+        direction: answerClusterDirection(group, dominantMeaning),
         confidence: answerClusterConfidence(group),
-        reading: answerClusterReading(group, averageScore),
+        reading: answerClusterReading(group, averageScore, dominantMeaning),
         items: group.items.sort((left, right) => left.id.localeCompare(right.id)),
       };
     })
@@ -3935,20 +4036,69 @@ function rootQuestionForAnswer(answer, questionsById) {
   return question || null;
 }
 
-function answerClusterDirection(group) {
-  if (group.counts.agree > 0 && group.counts.disagree > 0) {
-    return "条件で変わる";
+function answerSemanticScore(answer, rootQuestion) {
+  if (answer.answer === "N0") {
+    return 0;
   }
-  if (group.counts.neutral > 0 && group.counts.neutral >= group.counts.agree && group.counts.neutral >= group.counts.disagree) {
+  if (!rootQuestion) {
+    return answer.score;
+  }
+  const intensity = Math.abs(answer.score);
+  if (answer.selectedMeaning === rootQuestion.agreeMeaning) {
+    return intensity;
+  }
+  if (answer.selectedMeaning === rootQuestion.disagreeMeaning) {
+    return -intensity;
+  }
+  return answer.score;
+}
+
+function incrementCount(counts, key) {
+  if (!key) {
+    return;
+  }
+  counts[key] = (counts[key] || 0) + 1;
+}
+
+function sortedCountEntries(counts) {
+  return Object.entries(counts).sort((left, right) => {
+    const countDiff = right[1] - left[1];
+    return countDiff !== 0 ? countDiff : left[0].localeCompare(right[0]);
+  });
+}
+
+function sortedCountObject(counts) {
+  return Object.fromEntries(sortedCountEntries(counts));
+}
+
+function topCountLabel(counts, fallback) {
+  const entries = sortedCountEntries(counts);
+  return entries.length ? entries[0][0] : fallback;
+}
+
+function nonNeutralMeaningEntries(group) {
+  return sortedCountEntries(group.meaningCounts).filter(([label]) => label !== "保留/条件依存");
+}
+
+function dominantMeaningLabel(group) {
+  const entries = nonNeutralMeaningEntries(group);
+  return entries.length ? entries[0][0] : topCountLabel(group.meaningCounts, "保留/条件依存");
+}
+
+function topMeaningLabels(group, limit = 2) {
+  return nonNeutralMeaningEntries(group).slice(0, limit).map(([label]) => label);
+}
+
+function answerClusterDirection(group, dominantMeaning) {
+  const nonNeutralEntries = nonNeutralMeaningEntries(group);
+  const neutralCount = group.meaningCounts["保留/条件依存"] || 0;
+  if (!nonNeutralEntries.length || neutralCount >= nonNeutralEntries[0][1]) {
     return "保留が多い";
   }
-  if (group.score > 0) {
-    return "賛成寄り";
+  if (nonNeutralEntries.length === 1 || nonNeutralEntries[0][1] > nonNeutralEntries[1][1]) {
+    return `${dominantMeaning}寄り`;
   }
-  if (group.score < 0) {
-    return "反対寄り";
-  }
-  return "中立寄り";
+  return "条件で変わる";
 }
 
 function answerClusterConfidence(group) {
@@ -3971,27 +4121,31 @@ function confidenceRank(value) {
   return 1;
 }
 
-function answerClusterReading(group, averageScore) {
-  if (group.counts.agree > 0 && group.counts.disagree > 0) {
-    return "条件によって判断が割れています。どの制約で反転するかが次の検証点です。";
+function answerClusterReading(group, averageScore, dominantMeaning) {
+  const direction = answerClusterDirection(group, dominantMeaning);
+  if (direction === "条件で変わる") {
+    const labels = topMeaningLabels(group);
+    return labels.length >= 2
+      ? `「${labels[0]}」と「${labels[1]}」が条件で分かれています。どの制約で反転するかが次の検証点です。`
+      : "条件によって判断が割れています。どの制約で反転するかが次の検証点です。";
   }
-  if (group.counts.neutral > 0) {
+  if (direction === "保留が多い") {
     return "判断保留が含まれています。場面条件を分けると輪郭が出やすい領域です。";
   }
   if (group.total < 2) {
-    return "まだ1問だけの仮説です。関連する枝質問で確かめる必要があります。";
+    return `「${dominantMeaning}」はまだ1問だけの仮説です。関連する枝質問で確かめる必要があります。`;
   }
   if (averageScore >= 1.2) {
-    return "このテーマでは賛成側の判断が強く出ています。";
+    return `このテーマでは「${dominantMeaning}」が強く出ています。`;
   }
   if (averageScore > 0) {
-    return "このテーマではやや賛成側に寄っています。";
+    return `このテーマではやや「${dominantMeaning}」に寄っています。`;
   }
   if (averageScore <= -1.2) {
-    return "このテーマでは反対側の判断が強く出ています。";
+    return `このテーマでは「${dominantMeaning}」が強く出ています。`;
   }
   if (averageScore < 0) {
-    return "このテーマではやや反対側に寄っています。";
+    return `このテーマではやや「${dominantMeaning}」に寄っています。`;
   }
   return "このテーマでは中立に近い判断です。";
 }
@@ -4035,7 +4189,7 @@ function buildSummarySignalsForInsights({ clusters, remainingQuestions }) {
     .slice(0, 4)
     .map((question) => question.theme || question.axis);
   const primary = stable[0]
-    ? `${stable[0].label}: ${stable[0].direction}`
+    ? `${stable[0].label}: ${stable[0].dominantMeaning || stable[0].direction}`
     : conditional[0]
       ? `${conditional[0].label}: ${conditional[0].direction}`
       : thin[0]
@@ -4057,12 +4211,15 @@ function renderInsightTendencies({ answers, clusters, remainingQuestions, summar
   const tendencies = [];
   const strongest = summarySignals.stable[0];
   if (strongest) {
-    tendencies.push(`${strongest.label} は複数回答で ${strongest.direction} が出ています。`);
+    tendencies.push(`${strongest.label} は複数回答で「${strongest.dominantMeaning || strongest.direction}」が出ています。`);
   }
   const mixed = clusters
     .filter((cluster) => cluster.direction === "条件で変わる")
     .slice(0, 2)
-    .map((cluster) => cluster.label);
+    .map((cluster) => {
+      const labels = topMeaningLabels(cluster);
+      return labels.length >= 2 ? `${cluster.label}（${labels.slice(0, 2).join(" / ")}）` : cluster.label;
+    });
   if (mixed.length) {
     tendencies.push(`${mixed.join("、")} は条件によって判断が変わっています。`);
   }
@@ -4091,7 +4248,7 @@ function parseQuestionBank(content) {
   const rows = parseMarkdownRows(content);
   const questions = [];
   for (const columns of rows) {
-    if (columns.length !== 13) {
+    if (columns.length !== 15) {
       continue;
     }
     if (columns[0] === "id" || columns[0] === "---") {
@@ -4116,9 +4273,11 @@ function parseQuestionBank(content) {
       questionText: columns[7],
       poleA: columns[8],
       poleB: columns[9],
-      questionIntent: columns[10],
-      sourceContext: columns[11],
-      createdAt: columns[12],
+      agreeMeaning: columns[10],
+      disagreeMeaning: columns[11],
+      questionIntent: columns[12],
+      sourceContext: columns[13],
+      createdAt: columns[14],
     });
   }
   return questions;

@@ -66,8 +66,8 @@ const QUESTION_BANK_HEADER = `# 自己理解質問バンク
 
 ## 未回答キュー
 
-| id | status | domain | theme | coverage_role | parent_id | axis | question_text | pole_a | pole_b | question_intent | source_context | created_at |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| id | status | domain | theme | coverage_role | parent_id | axis | question_text | pole_a | pole_b | agree_meaning | disagree_meaning | question_intent | source_context | created_at |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 `;
 const GENERATION_JOBS_HEADER = `# 自己理解質問生成ジョブ
 
@@ -303,13 +303,15 @@ ${contextFiles}
 # 出力形式
 
 次の JSON 配列だけを返してください。Markdown, 説明文, コードフェンスは禁止です。
-各要素は domain, theme, coverage_role, parent_id, axis, question_text, pole_a, pole_b, question_intent, source_context を持たせてください。
+各要素は domain, theme, coverage_role, parent_id, axis, question_text, pole_a, pole_b, agree_meaning, disagree_meaning, question_intent, source_context を持たせてください。
 coverage_role は trunk または branch だけです。
 question_text は、回答者が賛成または反対を選べる単一の意見文にしてください。「どちらですか」「A/B」の比較質問は禁止です。
 question_text は、賛成側にも反対側にも合理的な利点と代償があるトレードオフ命題にしてください。
 人によって賛成と反対が自然に割れる問いにしてください。既存ノートの自己像をそのまま肯定するだけの質問は禁止です。
 「外せない」「必要である」「大事である」だけで終わる一方向の肯定文は禁止です。
 pole_a は必ず「賛成」、pole_b は必ず「反対」にしてください。
+agree_meaning は賛成した時に選んだ価値観を、disagree_meaning は反対した時に選んだ価値観を、短い名詞句で書いてください。
+agree_meaning と disagree_meaning に「賛成」「反対」「A側」「B側」「どちらでもない」などの回答操作名を入れることは禁止です。
 A2 は強く賛成、A1 はやや賛成、N0 はどちらでもない、B1 はやや反対、B2 は強く反対を意味します。
 `;
 }
@@ -350,6 +352,8 @@ export function validateGeneratedQuestions(questions, request, bank) {
     "question_text",
     "pole_a",
     "pole_b",
+    "agree_meaning",
+    "disagree_meaning",
     "question_intent",
     "source_context",
     "created_at",
@@ -381,6 +385,8 @@ export function validateGeneratedQuestions(questions, request, bank) {
     if (question.pole_b !== "反対") {
       throw new Error("pole_b must be 反対");
     }
+    assertMeaningLabel(question.agree_meaning, "agree_meaning");
+    assertMeaningLabel(question.disagree_meaning, "disagree_meaning");
     if (!/^\d{4}-\d{2}-\d{2}$/.test(question.created_at)) {
       throw new Error("created_at is invalid");
     }
@@ -410,6 +416,8 @@ function appendQuestions(questions) {
     question.question_text,
     question.pole_a,
     question.pole_b,
+    question.agree_meaning,
+    question.disagree_meaning,
     question.question_intent,
     question.source_context,
     question.created_at,
@@ -539,7 +547,7 @@ async function sendCompletionNotifications(jobId, addedCount) {
 
 function parseQuestionBank(content) {
   return parseMarkdownRows(content)
-    .filter((columns) => columns.length === 13)
+    .filter((columns) => columns.length === 15)
     .filter((columns) => columns[0] !== "id")
     .map((columns) => ({
       id: columns[0],
@@ -552,9 +560,11 @@ function parseQuestionBank(content) {
       question_text: columns[7],
       pole_a: columns[8],
       pole_b: columns[9],
-      question_intent: columns[10],
-      source_context: columns[11],
-      created_at: columns[12],
+      agree_meaning: columns[10],
+      disagree_meaning: columns[11],
+      question_intent: columns[12],
+      source_context: columns[13],
+      created_at: columns[14],
     }));
 }
 
@@ -669,14 +679,15 @@ ${axisSummaries.map((summary) => `| ${[
 
 ## 強い傾向
 
-| axis | direction | total | evidence_ids |
-| --- | --- | --- | --- |
+| axis | direction | semantic_direction | total | evidence_ids |
+| --- | --- | --- | --- | --- |
 ${strongTrends.map((summary) => `| ${[
     summary.axis,
     summary.direction,
+    summary.semanticDirection,
     summary.total,
     summary.evidenceIds.join(","),
-  ].map(profileCell).join(" | ")} |`).join("\n") || "| no_strong_trend |  | 0 |  |"}
+  ].map(profileCell).join(" | ")} |`).join("\n") || "| no_strong_trend |  |  | 0 |  |"}
 
 ## 揺れている軸
 
@@ -867,14 +878,14 @@ function axisHypothesis(summary) {
   if (summary.scaleMode === "legacy" || summary.scaleMode === "mixed_scale") {
     return "移行前尺度が含まれるため、賛否尺度で同じ軸を再検証する。";
   }
-  if (summary.direction === "賛成寄り") {
-    return `${summary.theme}では、設問文の前提に賛成しやすい。`;
+  if (summary.semanticDirection === "条件で変わる") {
+    return `${summary.theme}では、条件によって選ぶ価値観が分かれる。`;
   }
-  if (summary.direction === "反対寄り") {
-    return `${summary.theme}では、設問文の前提に反対しやすい。`;
-  }
-  if (summary.direction === "neutral") {
+  if (summary.semanticDirection === "保留/条件依存") {
     return `${summary.theme}では、場面条件によって判断を保留しやすい。`;
+  }
+  if (summary.semanticDirection) {
+    return `${summary.theme}では「${summary.semanticDirection}」を選びやすい。`;
   }
   return `${summary.theme}では、条件によって賛成側と反対側の判断が分かれる。`;
 }
@@ -886,14 +897,14 @@ function nextProbeRows({ unstableAxes, strongTrends, unexploredTrunks }) {
       axis: summary.axis,
       nextProbe: summary.n0 > 0
         ? "N0 が出たため、場面条件を分けても同じ判断になるかを検証する。"
-        : "賛成/反対の両側回答があるため、分岐条件を検証する。",
+        : "選んだ意味ラベルが分かれているため、分岐条件を検証する。",
       evidenceIds: summary.evidenceIds,
     });
   }
   for (const summary of strongTrends) {
     rows.push({
       axis: summary.axis,
-      nextProbe: `${summary.direction}の傾向が出ているため、反対側にも合理性がある条件で傾向が保たれるかを検証する。`,
+      nextProbe: `${summary.semanticDirection || summary.direction}の傾向が出ているため、反対側にも合理性がある条件で傾向が保たれるかを検証する。`,
       evidenceIds: summary.evidenceIds,
     });
   }
@@ -927,6 +938,8 @@ function summarizeAnswersByAxis({ answers, bankById }) {
       bTotal: 0,
       n0: 0,
       direction: "neutral",
+      semanticDirection: "保留/条件依存",
+      meaningCounts: {},
       scaleMode: "",
       evidenceIds: [],
     };
@@ -943,10 +956,47 @@ function summarizeAnswersByAxis({ answers, bankById }) {
     summary.n0 = summary.N0;
     summary.scaleMode = mergeScaleMode(summary.scaleMode, answer);
     summary.direction = answerDirection(summary);
+    incrementCount(summary.meaningCounts, answerMeaning(answer, question));
+    summary.semanticDirection = semanticDirection(summary);
     summary.evidenceIds.push(answer.id);
     summaries.set(axis, summary);
   }
   return [...summaries.values()].sort((left, right) => left.axis.localeCompare(right.axis));
+}
+
+function answerMeaning(answer, question) {
+  if (!question) {
+    throw new Error(`answer references an unknown question: ${answer.id}`);
+  }
+  if (answer.answer === "A2" || answer.answer === "A1") {
+    return assertNonEmptyTableCell(question.agree_meaning, "agree_meaning");
+  }
+  if (answer.answer === "B1" || answer.answer === "B2") {
+    return assertNonEmptyTableCell(question.disagree_meaning, "disagree_meaning");
+  }
+  if (answer.answer === "N0") {
+    return "保留/条件依存";
+  }
+  throw new Error(`answer is invalid in log: ${answer.answer}`);
+}
+
+function incrementCount(counts, key) {
+  counts[key] = (counts[key] || 0) + 1;
+}
+
+function semanticDirection(summary) {
+  if (summary.aTotal > 0 && summary.bTotal > 0) {
+    return "条件で変わる";
+  }
+  if (summary.N0 > 0 && summary.N0 >= summary.aTotal && summary.N0 >= summary.bTotal) {
+    return "保留/条件依存";
+  }
+  return Object.entries(summary.meaningCounts)
+    .sort((left, right) => {
+      const countDiff = right[1] - left[1];
+      return countDiff !== 0 ? countDiff : left[0].localeCompare(right[0]);
+    })
+    .map(([label]) => label)[0] || "保留/条件依存";
 }
 
 function isAgreeDisagreeAnswer(answer) {
@@ -991,7 +1041,7 @@ function unstableSignal(summary) {
     return "N0あり";
   }
   if (summary.scaleMode === "agree_disagree") {
-    return "賛成/反対の両側回答あり";
+    return "意味ラベルの両側回答あり";
   }
   if (summary.scaleMode === "legacy") {
     return "旧A/B両側回答あり";
@@ -1066,6 +1116,25 @@ function assertNonOneSidedQuestionText(value) {
   if (oneSidedPatterns.some((pattern) => pattern.test(text))) {
     throw new Error("question_text must not be one-sided");
   }
+}
+
+function assertMeaningLabel(value, field) {
+  const text = assertNonEmptyTableCell(value, field);
+  const bannedPatterns = [
+    /^賛成$/u,
+    /^反対$/u,
+    /^中立$/u,
+    /^A側$/u,
+    /^B側$/u,
+    /^どちらでもない$/u,
+    /^保留$/u,
+    /^agree$/iu,
+    /^disagree$/iu,
+  ];
+  if (bannedPatterns.some((pattern) => pattern.test(text))) {
+    throw new Error(`${field} must describe a semantic value`);
+  }
+  return text;
 }
 
 export function tableSafeMessage(value) {
