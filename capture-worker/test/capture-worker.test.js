@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   assignQuestionIds,
   buildCodexPrompt,
+  codexCommand,
   codexExecArgs,
   extractJson,
   parseCodexExecTimeoutMs,
@@ -583,6 +584,12 @@ describe("career-vault-question-generator validation", () => {
       "-",
     ]);
     expect(codexExecArgs("/tmp/vault", "/tmp/last-message.txt")).not.toContain("--ask-for-approval");
+  });
+
+  it("uses CODEX_BIN when provided", () => {
+    expect(codexCommand("/home/sota411/.npm-global/bin/codex")).toBe("/home/sota411/.npm-global/bin/codex");
+    expect(codexCommand("")).toBe("codex");
+    expect(codexCommand(undefined)).toBe("codex");
   });
 
   it("parses codex exec timeout from a positive integer", () => {

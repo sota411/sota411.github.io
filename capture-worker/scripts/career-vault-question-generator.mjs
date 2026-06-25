@@ -135,7 +135,7 @@ function generateQuestions(jobId) {
   const outputDir = mkdtempSync(join(tmpdir(), "career-vault-codex-"));
   const outputPath = join(outputDir, "last-message.txt");
   try {
-    const result = spawnSync("codex", codexExecArgs(VAULT_DIR, outputPath), {
+    const result = spawnSync(codexCommand(), codexExecArgs(VAULT_DIR, outputPath), {
       input: prompt,
       encoding: "utf8",
       maxBuffer: 1024 * 1024 * 8,
@@ -166,6 +166,10 @@ export function codexExecArgs(vaultDir = VAULT_DIR, outputPath) {
     ...(outputPath ? ["--output-last-message", outputPath] : []),
     "-",
   ];
+}
+
+export function codexCommand(value = process.env.CODEX_BIN) {
+  return value || "codex";
 }
 
 export function parseCodexExecTimeoutMs(value) {
