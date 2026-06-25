@@ -20,8 +20,24 @@ const QUESTION_BANK_PATH = "02_work/vault_ops/自己理解質問バンク.md";
 const QUESTION_LOG_PATH = "00_self/identity/自己理解質問ログ.md";
 const GENERATION_JOBS_PATH = "02_work/vault_ops/自己理解質問生成ジョブ.md";
 const NOTIFICATION_SUBSCRIPTIONS_PATH = "02_work/vault_ops/自己理解通知購読.md";
+const CAPTURE_LIST_ROOTS = ["03_journal/inbox/", "04_knowledge/inbox/"];
+const MAX_CAPTURE_PAGE_FILES = 40;
 const SELF_UNDERSTANDING_ANSWER_VALUES = new Set(["A2", "A1", "N0", "B1", "B2"]);
 const GENERATION_ACTIVE_STATUSES = new Set(["queued", "running"]);
+const ANSWER_LABELS = {
+  A2: "強く賛成",
+  A1: "やや賛成",
+  N0: "どちらでもない",
+  B1: "やや反対",
+  B2: "強く反対",
+};
+const ANSWER_SCORES = {
+  A2: 2,
+  A1: 1,
+  N0: 0,
+  B1: -1,
+  B2: -2,
+};
 const SELF_UNDERSTANDING_HEADER = `# 自己理解質問ログ
 
 ## 運用方針
@@ -165,7 +181,7 @@ body {
 
 .mode-switch {
   display: inline-grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 3px;
   border: 1px solid var(--line);
   border-radius: 999px;
@@ -174,7 +190,7 @@ body {
 }
 
 .mode-switch-link {
-  min-width: 74px;
+  min-width: 62px;
   min-height: 28px;
   display: inline-grid;
   place-items: center;
@@ -324,6 +340,8 @@ a:focus-visible {
 
 .segments input {
   position: absolute;
+  width: 1px;
+  height: 1px;
   opacity: 0;
   pointer-events: none;
 }
@@ -690,6 +708,440 @@ a:focus-visible {
   text-align: center;
 }
 
+.vault-view-stage {
+  min-height: calc(100svh - 52px);
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 34px;
+  padding: 27px;
+}
+
+.vault-content,
+.memo-detail-view,
+.answer-content {
+  width: min(100%, 720px);
+  margin-inline: auto;
+}
+
+.vault-content,
+.memo-list-view,
+.memo-detail-view,
+.answer-content {
+  display: grid;
+  gap: 26px;
+}
+
+.view-section {
+  display: grid;
+  gap: 14px;
+  padding-block: 4px 20px;
+  border-bottom: 1px solid var(--line);
+}
+
+.view-section:last-child {
+  border-bottom: 0;
+}
+
+.view-section-header,
+.memo-list-header,
+.answer-section-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.view-section h2,
+.memo-list-header h2,
+.answer-section-header h2 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 18px;
+  font-weight: 850;
+  letter-spacing: 0;
+}
+
+.view-section-header span,
+.memo-list-header span,
+.answer-section-header span {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.memo-filter-grid {
+  display: grid;
+  gap: 20px;
+}
+
+.memo-date-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: end;
+  gap: 12px;
+}
+
+.memo-date-row > span {
+  padding-bottom: 13px;
+  color: var(--muted);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.memo-list {
+  display: grid;
+}
+
+.memo-row {
+  width: 100%;
+  display: grid;
+  gap: 9px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: transparent;
+  padding: 18px 0;
+  color: var(--ink);
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+}
+
+.memo-row:first-child {
+  padding-top: 4px;
+}
+
+.memo-row-title {
+  font-size: 16px;
+  font-weight: 850;
+  line-height: 1.45;
+}
+
+.memo-row-excerpt {
+  color: #454545;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.65;
+}
+
+.memo-row-meta,
+.answer-log-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.memo-row-meta-left,
+.answer-log-meta-left {
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  overflow: hidden;
+}
+
+.pill {
+  display: inline-grid;
+  place-items: center;
+  min-height: 27px;
+  border-radius: 7px;
+  background: #eeeeec;
+  color: #242424;
+  padding: 0 10px;
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.pill[data-tone="dark"] {
+  background: #222222;
+  color: #ffffff;
+}
+
+.memo-detail-back {
+  width: fit-content;
+  min-height: 38px;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.memo-detail-title {
+  margin: 0;
+  color: #1d1d1f;
+  font-size: 24px;
+  font-weight: 850;
+  line-height: 1.5;
+}
+
+.memo-detail-meta {
+  display: grid;
+  gap: 22px;
+  color: #1f1f1f;
+}
+
+.memo-detail-meta span {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.memo-detail-meta a {
+  color: var(--ink);
+  overflow-wrap: anywhere;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+
+.memo-detail-body {
+  margin: 0;
+  border-top: 1px solid var(--line);
+  padding-top: 24px;
+  color: #242424;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.85;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.memo-detail-actions {
+  position: sticky;
+  bottom: 0;
+  display: grid;
+  gap: 10px;
+  margin-top: 16px;
+  padding-block: 16px max(16px, env(safe-area-inset-bottom));
+  background: linear-gradient(to top, #ffffff 76%, rgba(255, 255, 255, 0));
+}
+
+.memo-primary-button,
+.memo-secondary-button {
+  width: 100%;
+  min-height: 56px;
+  border-radius: 7px;
+  cursor: pointer;
+  font-size: 17px;
+  font-weight: 850;
+}
+
+.memo-primary-button {
+  border: 0;
+  background: #242424;
+  color: #ffffff;
+}
+
+.memo-secondary-button {
+  border: 1px solid var(--line-strong);
+  background: #ffffff;
+  color: #242424;
+}
+
+.answer-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-bottom: 1px solid var(--line);
+}
+
+.answer-summary-item {
+  display: grid;
+  gap: 9px;
+  border-right: 1px solid var(--line);
+  padding: 0 22px 24px;
+}
+
+.answer-summary-item:first-child {
+  padding-left: 0;
+}
+
+.answer-summary-item:last-child {
+  border-right: 0;
+}
+
+.answer-summary-item span {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.answer-summary-item strong {
+  color: #111111;
+  font-size: 28px;
+  font-weight: 850;
+  line-height: 1.1;
+}
+
+.answer-summary-item small {
+  color: #333333;
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.45;
+}
+
+.answer-distribution {
+  display: grid;
+  grid-template-columns: 230px minmax(0, 1fr);
+  align-items: center;
+  gap: 32px;
+}
+
+.answer-donut {
+  position: relative;
+  width: 198px;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: transparent;
+}
+
+.answer-donut::before {
+  content: attr(data-center);
+  position: absolute;
+  inset: 55px;
+  width: 88px;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #ffffff;
+  color: #111111;
+  font-size: 15px;
+  font-weight: 850;
+  white-space: pre-line;
+  text-align: center;
+}
+
+.answer-donut svg {
+  width: 198px;
+  height: 198px;
+  transform: rotate(-90deg);
+}
+
+.answer-legend {
+  display: grid;
+  gap: 14px;
+}
+
+.answer-legend-row {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  color: #242424;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.answer-swatch {
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+  background: #eeeeec;
+}
+
+.answer-swatch[data-answer="A2"] {
+  background: #262626;
+}
+
+.answer-swatch[data-answer="A1"] {
+  background: #8f8f8d;
+}
+
+.answer-swatch[data-answer="N0"] {
+  background: #c4c4c2;
+}
+
+.answer-swatch[data-answer="B1"] {
+  background: #d8d8d6;
+}
+
+.answer-swatch[data-answer="B2"] {
+  background: #eeeeec;
+}
+
+.axis-list,
+.answer-log-list,
+.insight-list {
+  display: grid;
+  gap: 14px;
+}
+
+.axis-row {
+  display: grid;
+  grid-template-columns: minmax(130px, 210px) 30px minmax(150px, 1fr);
+  align-items: center;
+  gap: 16px;
+}
+
+.axis-name {
+  color: #242424;
+  font-size: 14px;
+  font-weight: 750;
+  line-height: 1.45;
+}
+
+.axis-count {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 750;
+  text-align: right;
+}
+
+.axis-bar {
+  height: 14px;
+  display: block;
+  overflow: hidden;
+  border-radius: 0;
+  background: #ededeb;
+}
+
+.answer-log-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px solid var(--line);
+  padding: 11px 0;
+  color: #242424;
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.answer-log-question {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.insight-list {
+  margin: 0;
+  padding-left: 20px;
+  color: #242424;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.75;
+}
+
+.empty-state {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 22px;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.65;
+}
+
 .action-bar {
   display: flex;
   align-items: center;
@@ -835,11 +1287,11 @@ a:focus-visible {
 
   .composer-topbar .mode-switch,
   .self-topbar .mode-switch {
-    width: min(168px, 52vw);
+    width: min(280px, 72vw);
   }
 
   .composer-topbar .mode-switch {
-    flex: 0 0 min(168px, 52vw);
+    flex: 0 0 min(280px, 72vw);
   }
 
   .self-stage {
@@ -849,6 +1301,54 @@ a:focus-visible {
     gap: 22px;
     padding: max(18px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
     overflow-y: auto;
+  }
+
+  .vault-view-stage {
+    min-height: 100svh;
+    gap: 28px;
+    padding: max(18px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+  }
+
+  .memo-date-row {
+    gap: 8px;
+  }
+
+  .answer-summary-grid {
+    grid-template-columns: 1fr;
+    border-bottom: 0;
+  }
+
+  .answer-summary-item {
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+    padding: 0 0 18px;
+  }
+
+  .answer-distribution {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    gap: 22px;
+  }
+
+  .answer-legend {
+    width: 100%;
+  }
+
+  .axis-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .axis-count {
+    text-align: left;
+  }
+
+  .answer-log-row {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  .answer-log-row time {
+    display: none;
   }
 
   .self-question-panel {
@@ -1750,6 +2250,489 @@ loadQuestionState().catch((error) => {
   setStatus(error instanceof Error ? error.message : "質問を読み込めませんでした", "error");
 });`;
 
+const MEMOS_JS = `const app = document.getElementById("memos-app");
+const listView = document.getElementById("memo-list-view");
+const detailView = document.getElementById("memo-detail-view");
+const memoList = document.getElementById("memo-list");
+const memoCount = document.getElementById("memo-count");
+const memoStatus = document.getElementById("memo-status");
+const detailTitle = document.getElementById("memo-detail-title");
+const detailDate = document.getElementById("memo-detail-date");
+const detailTarget = document.getElementById("memo-detail-target");
+const detailSource = document.getElementById("memo-detail-source");
+const detailBody = document.getElementById("memo-detail-body");
+const detailPrimary = document.getElementById("memo-detail-primary");
+const detailBack = document.getElementById("memo-detail-back");
+const filters = {
+  status: Array.from(document.querySelectorAll('input[name="memo_status"]')),
+  target: Array.from(document.querySelectorAll('input[name="memo_target"]')),
+  dateFrom: document.getElementById("memo-date-from"),
+  dateTo: document.getElementById("memo-date-to"),
+};
+let items = [];
+let selectedItem = null;
+let selectedDetail = null;
+let isUpdatingStatus = false;
+let loadSequence = 0;
+
+function selectedValue(inputs) {
+  const selected = inputs.find((input) => input.checked);
+  return selected ? selected.value : "all";
+}
+
+function setStatus(text, state = "") {
+  memoStatus.dataset.state = state;
+  memoStatus.textContent = text;
+}
+
+async function fetchJson(path, options = {}) {
+  const response = await fetch(path, {
+    credentials: "same-origin",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      "X-Capture-Request": "1",
+      ...(options.headers || {}),
+    },
+  });
+  const body = await response.json();
+  if (!response.ok) {
+    throw new Error(body.error || "Request failed");
+  }
+  return body;
+}
+
+function currentFilterSnapshot() {
+  return {
+    status: selectedValue(filters.status),
+    target: selectedValue(filters.target),
+    dateFrom: filters.dateFrom.value,
+    dateTo: filters.dateTo.value,
+  };
+}
+
+function buildListPath(snapshot, cursor = "") {
+  const params = new URLSearchParams();
+  params.set("status", snapshot.status);
+  params.set("target", snapshot.target);
+  if (snapshot.dateFrom) {
+    params.set("date_from", snapshot.dateFrom);
+  }
+  if (snapshot.dateTo) {
+    params.set("date_to", snapshot.dateTo);
+  }
+  if (cursor) {
+    params.set("cursor", cursor);
+  }
+  return "/api/captures?" + params.toString();
+}
+
+async function loadMemos() {
+  const sequence = ++loadSequence;
+  const snapshot = currentFilterSnapshot();
+  setStatus("読み込み中...");
+  let cursor = "";
+  const collected = [];
+  do {
+    const result = await fetchJson(buildListPath(snapshot, cursor), { method: "GET", headers: {} });
+    if (sequence !== loadSequence) {
+      return;
+    }
+    collected.push(...(result.items || []));
+    cursor = result.nextCursor || "";
+  } while (cursor);
+  if (sequence !== loadSequence) {
+    return;
+  }
+  items = collected.sort(compareMemoItems);
+  renderList();
+  setStatus("");
+}
+
+function renderList() {
+  memoCount.textContent = items.length + "件";
+  memoList.innerHTML = "";
+  if (!items.length) {
+    const empty = document.createElement("p");
+    empty.className = "empty-state";
+    empty.textContent = "条件に一致するメモはありません。";
+    memoList.append(empty);
+    return;
+  }
+  for (const item of items) {
+    const row = document.createElement("button");
+    row.className = "memo-row";
+    row.type = "button";
+    row.dataset.path = item.path;
+    row.innerHTML =
+      '<span class="memo-row-title">' + escapeHtml(item.title) + '</span>' +
+      '<span class="memo-row-excerpt">' + escapeHtml(item.excerpt || "") + '</span>' +
+      '<span class="memo-row-meta">' +
+        '<span class="memo-row-meta-left">' +
+          '<time datetime="' + escapeHtml(item.capturedAt || "") + '">' + escapeHtml(item.date || "") + '</time>' +
+          '<span>' + escapeHtml(item.sourceHost || item.kind || "自分のメモ") + '</span>' +
+        '</span>' +
+        '<span class="pill"' + (item.status === "done" ? ' data-tone="dark"' : "") + '>' + escapeHtml(statusLabel(item.status)) + '</span>' +
+      '</span>';
+    row.addEventListener("click", () => openDetail(item));
+    memoList.append(row);
+  }
+}
+
+async function openDetail(item) {
+  selectedItem = item;
+  setStatus("詳細を読み込み中...");
+  const result = await fetchJson("/api/captures/detail?path=" + encodeURIComponent(item.path), {
+    method: "GET",
+    headers: {},
+  });
+  selectedDetail = result.item;
+  renderDetail();
+  listView.hidden = true;
+  detailView.hidden = false;
+  setStatus("");
+  window.scrollTo(0, 0);
+}
+
+function renderDetail() {
+  const item = selectedDetail;
+  detailTitle.textContent = item.title;
+  detailDate.textContent = item.date || item.capturedAt || "";
+  detailTarget.textContent = item.target === "knowledge" ? "Knowledge" : "Journal";
+  detailSource.innerHTML = item.sourceUrl
+    ? '<a href="' + escapeHtml(item.sourceUrl) + '" rel="noreferrer" target="_blank">' + escapeHtml(item.sourceUrl) + '</a>'
+    : escapeHtml(item.sourceHost || item.kind || "自分のメモ");
+  detailBody.textContent = item.body || "";
+  syncDetailButtons();
+}
+
+function syncDetailButtons() {
+  const status = selectedDetail ? selectedDetail.status : "inbox";
+  detailPrimary.textContent = status === "done" ? "未完了に戻す" : "完了にする";
+  detailPrimary.disabled = isUpdatingStatus;
+}
+
+async function updateSelectedStatus(nextStatus) {
+  if (!selectedDetail || isUpdatingStatus) {
+    return;
+  }
+  isUpdatingStatus = true;
+  syncDetailButtons();
+  setStatus("状態を更新中...");
+  try {
+    await fetchJson("/api/captures/status", {
+      method: "POST",
+      body: JSON.stringify({
+        path: selectedDetail.path,
+        status: nextStatus,
+      }),
+    });
+    selectedDetail.status = nextStatus;
+    if (selectedItem) {
+      selectedItem.status = nextStatus;
+    }
+    const snapshot = currentFilterSnapshot();
+    const updatedItem = selectedItem || selectedDetail;
+    items = items.filter((item) => item.path !== selectedDetail.path);
+    if (captureItemMatchesSnapshot(updatedItem, snapshot)) {
+      items.push(updatedItem);
+      items.sort(compareMemoItems);
+    }
+    syncDetailButtons();
+    renderList();
+    setStatus(nextStatus === "done" ? "完了にしました" : "未完了に戻しました");
+  } catch (error) {
+    setStatus(error instanceof Error ? error.message : "状態を更新できませんでした", "error");
+  } finally {
+    isUpdatingStatus = false;
+    syncDetailButtons();
+  }
+}
+
+function closeDetail() {
+  detailView.hidden = true;
+  listView.hidden = false;
+  selectedItem = null;
+  selectedDetail = null;
+  setStatus("");
+  window.scrollTo(0, 0);
+}
+
+function statusLabel(status) {
+  if (status === "done") {
+    return "完了";
+  }
+  return "未完了";
+}
+
+function captureItemMatchesSnapshot(item, snapshot) {
+  if (snapshot.status !== "all" && item.status !== snapshot.status) {
+    return false;
+  }
+  if (snapshot.target !== "all" && item.target !== snapshot.target) {
+    return false;
+  }
+  if (snapshot.dateFrom && item.date < snapshot.dateFrom) {
+    return false;
+  }
+  if (snapshot.dateTo && item.date > snapshot.dateTo) {
+    return false;
+  }
+  return true;
+}
+
+function compareMemoItems(left, right) {
+  return String(right.capturedAt || "").localeCompare(String(left.capturedAt || ""));
+}
+
+function escapeHtml(value) {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+for (const input of [...filters.status, ...filters.target]) {
+  input.addEventListener("change", () => {
+    loadMemos().catch((error) => setStatus(error instanceof Error ? error.message : "メモを読み込めませんでした", "error"));
+  });
+}
+filters.dateFrom.addEventListener("change", () => {
+  loadMemos().catch((error) => setStatus(error instanceof Error ? error.message : "メモを読み込めませんでした", "error"));
+});
+filters.dateTo.addEventListener("change", () => {
+  loadMemos().catch((error) => setStatus(error instanceof Error ? error.message : "メモを読み込めませんでした", "error"));
+});
+detailBack.addEventListener("click", closeDetail);
+detailPrimary.addEventListener("click", () => {
+  updateSelectedStatus(selectedDetail && selectedDetail.status === "done" ? "inbox" : "done");
+});
+
+loadMemos().catch((error) => setStatus(error instanceof Error ? error.message : "メモを読み込めませんでした", "error"));`;
+
+const ANSWERS_JS = `const app = document.getElementById("answers-app");
+const answerStatus = document.getElementById("answer-status");
+const answeredMetric = document.getElementById("answered-metric");
+const remainingMetric = document.getElementById("remaining-metric");
+const tendencyMetric = document.getElementById("tendency-metric");
+const distributionDonut = document.getElementById("answer-donut");
+const distributionLegend = document.getElementById("answer-legend");
+const axisList = document.getElementById("axis-list");
+const answerLogList = document.getElementById("answer-log-list");
+const insightList = document.getElementById("insight-list");
+const updatedAt = document.getElementById("answers-updated-at");
+const colors = {
+  A2: "#262626",
+  A1: "#8f8f8d",
+  N0: "#c4c4c2",
+  B1: "#d8d8d6",
+  B2: "#eeeeec",
+};
+const labels = {
+  A2: "強く賛成",
+  A1: "やや賛成",
+  N0: "どちらでもない",
+  B1: "やや反対",
+  B2: "強く反対",
+};
+
+function setStatus(text, state = "") {
+  answerStatus.dataset.state = state;
+  answerStatus.textContent = text;
+}
+
+async function fetchJson(path) {
+  const response = await fetch(path, {
+    credentials: "same-origin",
+    headers: {
+      "X-Capture-Request": "1",
+    },
+  });
+  const body = await response.json();
+  if (!response.ok) {
+    throw new Error(body.error || "Request failed");
+  }
+  return body;
+}
+
+async function loadInsights() {
+  setStatus("読み込み中...");
+  const insights = await fetchJson("/api/self-understanding/insights");
+  renderInsights(insights);
+  setStatus("");
+}
+
+function renderInsights(insights) {
+  const total = insights.totals.answered || 0;
+  const queuedTotal = insights.totals.totalQuestions || 0;
+  answeredMetric.innerHTML = '<strong>' + total + '</strong><small>/ ' + queuedTotal + '問</small>';
+  remainingMetric.innerHTML = '<strong>' + insights.totals.remaining + '</strong><small>問</small>';
+  tendencyMetric.textContent = insights.strongestTendency || "未回答";
+  updatedAt.textContent = insights.updatedAt ? "最終更新: " + insights.updatedAt : "";
+  renderDistribution(insights.distribution, total);
+  renderAxes(insights.axisSummaries || []);
+  renderAnswerLog(insights.recentAnswers || []);
+  renderInsightList(insights.tendencies || []);
+}
+
+function renderDistribution(distribution, total) {
+  const order = ["A2", "A1", "N0", "B1", "B2"];
+  distributionDonut.innerHTML = "";
+  distributionDonut.append(createDonutSvg(distribution, total, order));
+  distributionDonut.dataset.center = total + "\\n回答";
+  distributionLegend.innerHTML = "";
+  for (const key of order) {
+    const count = distribution[key] || 0;
+    const percent = total > 0 ? Math.round(count / total * 100) : 0;
+    const row = document.createElement("div");
+    row.className = "answer-legend-row";
+    row.innerHTML =
+      '<span class="answer-swatch" data-answer="' + key + '"></span>' +
+      '<span>' + labels[key] + '</span>' +
+      '<strong>' + count + ' (' + percent + '%)</strong>';
+    distributionLegend.append(row);
+  }
+}
+
+function createDonutSvg(distribution, total, order) {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 120 120");
+  svg.setAttribute("aria-hidden", "true");
+  const radius = 42;
+  const circumference = 2 * Math.PI * radius;
+  const base = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+  base.setAttribute("cx", "60");
+  base.setAttribute("cy", "60");
+  base.setAttribute("r", String(radius));
+  base.setAttribute("fill", "none");
+  base.setAttribute("stroke", "#e6e6e4");
+  base.setAttribute("stroke-width", "18");
+  svg.append(base);
+  if (total <= 0) {
+    return svg;
+  }
+  let offset = 0;
+  for (const key of order) {
+    const count = distribution[key] || 0;
+    if (!count) {
+      continue;
+    }
+    const length = count / total * circumference;
+    const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+    circle.setAttribute("cx", "60");
+    circle.setAttribute("cy", "60");
+    circle.setAttribute("r", String(radius));
+    circle.setAttribute("fill", "none");
+    circle.setAttribute("stroke", colors[key]);
+    circle.setAttribute("stroke-width", "18");
+    circle.setAttribute("stroke-dasharray", length.toFixed(2) + " " + (circumference - length).toFixed(2));
+    circle.setAttribute("stroke-dashoffset", (-offset).toFixed(2));
+    svg.append(circle);
+    offset += length;
+  }
+  return svg;
+}
+
+function renderAxes(axes) {
+  axisList.innerHTML = "";
+  if (!axes.length) {
+    axisList.innerHTML = '<p class="empty-state">まだ軸別傾向を出せる回答がありません。</p>';
+    return;
+  }
+  for (const axis of axes) {
+    const total = axis.total || 1;
+    const disagreeWidth = Math.round((axis.counts.disagree || 0) / total * 100);
+    const neutralWidth = Math.round((axis.counts.neutral || 0) / total * 100);
+    const agreeWidth = Math.max(0, 100 - disagreeWidth - neutralWidth);
+    const row = document.createElement("div");
+    row.className = "axis-row";
+    const svg = axisBarSvg({ disagreeWidth, neutralWidth, agreeWidth });
+    row.innerHTML =
+      '<span class="axis-name">' + escapeHtml(axis.label) + '</span>' +
+      '<span class="axis-count">' + axis.total + '</span>';
+    const holder = document.createElement("span");
+    holder.className = "axis-bar";
+    holder.setAttribute("aria-label", axis.direction);
+    holder.append(svg);
+    row.append(holder);
+    axisList.append(row);
+  }
+}
+
+function axisBarSvg({ disagreeWidth, neutralWidth, agreeWidth }) {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 100 14");
+  svg.setAttribute("preserveAspectRatio", "none");
+  svg.setAttribute("width", "100%");
+  svg.setAttribute("height", "14");
+  let x = 0;
+  for (const segment of [
+    { width: disagreeWidth, color: "#e4e4e2" },
+    { width: neutralWidth, color: "#cfcfcd" },
+    { width: agreeWidth, color: "#242424" },
+  ]) {
+    if (segment.width <= 0) {
+      continue;
+    }
+    const rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+    rect.setAttribute("x", String(x));
+    rect.setAttribute("y", "0");
+    rect.setAttribute("width", String(segment.width));
+    rect.setAttribute("height", "14");
+    rect.setAttribute("fill", segment.color);
+    svg.append(rect);
+    x += segment.width;
+  }
+  return svg;
+}
+
+function renderAnswerLog(answers) {
+  answerLogList.innerHTML = "";
+  if (!answers.length) {
+    answerLogList.innerHTML = '<p class="empty-state">まだ回答ログがありません。質問画面から回答するとここに表示されます。</p>';
+    return;
+  }
+  for (const answer of answers) {
+    const row = document.createElement("div");
+    row.className = "answer-log-row";
+    row.innerHTML =
+      '<span class="pill">' + escapeHtml(answer.theme || answer.axis) + '</span>' +
+      '<span class="answer-log-question">' + escapeHtml(answer.questionText || answer.id) + '</span>' +
+      '<strong>' + escapeHtml(answer.answerLabel) + '</strong>' +
+      '<time datetime="' + escapeHtml(answer.askedAt) + '">' + escapeHtml(shortDate(answer.askedAt)) + '</time>';
+    answerLogList.append(row);
+  }
+}
+
+function renderInsightList(tendencies) {
+  insightList.innerHTML = "";
+  const rows = tendencies.length ? tendencies : ["回答が増えると、ここに傾向が表示されます。"];
+  for (const text of rows) {
+    const item = document.createElement("li");
+    item.textContent = text;
+    insightList.append(item);
+  }
+}
+
+function shortDate(value) {
+  if (!value) {
+    return "";
+  }
+  const parts = value.split("-");
+  return parts.length === 3 ? parts[1] + "/" + parts[2] : value;
+}
+
+function escapeHtml(value) {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+loadInsights().catch((error) => setStatus(error instanceof Error ? error.message : "回答傾向を読み込めませんでした", "error"));`;
+
 const SERVICE_WORKER_JS = `const DB_NAME = "career-vault-capture";
 const STORE_NAME = "shares";
 const SHARE_TTL_MS = 10 * 60 * 1000;
@@ -1853,6 +2836,7 @@ export function createHandler(options = {}) {
   const fetchUrlTitle = options.fetchUrlTitle || fetchUrlTitleFromUrl;
   const readVaultFile = options.readVaultFile || readVaultFileFromGitHub;
   const updateVaultFile = options.updateVaultFile || updateVaultFileOnGitHub;
+  const listVaultFiles = options.listVaultFiles || listVaultFilesFromGitHub;
   const now = options.now || (() => new Date());
   const createId = options.createId || createRandomId;
   const createNonce = options.createNonce || createNonceValue;
@@ -1889,11 +2873,29 @@ export function createHandler(options = {}) {
       if (request.method === "GET" && url.pathname === "/self-understanding") {
         return htmlResponse(renderSelfUnderstandingPage());
       }
+      if (request.method === "GET" && url.pathname === "/memos") {
+        return htmlResponse(renderMemosPage());
+      }
+      if (request.method === "GET" && url.pathname === "/answers") {
+        return htmlResponse(renderAnswersPage());
+      }
+      if (request.method === "GET" && url.pathname === "/api/captures") {
+        return await handleCaptureList(env, { listVaultFiles, readVaultFile }, url.searchParams);
+      }
+      if (request.method === "GET" && url.pathname === "/api/captures/detail") {
+        return await handleCaptureDetail(env, { readVaultFile }, url.searchParams);
+      }
+      if (request.method === "POST" && url.pathname === "/api/captures/status") {
+        return await handleCaptureStatusUpdate(request, env, { readVaultFile, updateVaultFile });
+      }
       if (request.method === "GET" && url.pathname === "/api/self-understanding/questions") {
         return await handleSelfUnderstandingQuestions(env, { readVaultFile });
       }
       if (request.method === "POST" && url.pathname === "/api/self-understanding/answers") {
         return await handleSelfUnderstandingAnswer(request, env, { readVaultFile, updateVaultFile, now });
+      }
+      if (request.method === "GET" && url.pathname === "/api/self-understanding/insights") {
+        return await handleSelfUnderstandingInsights(env, { readVaultFile, now });
       }
       if (request.method === "POST" && url.pathname === "/api/self-understanding/generation-jobs") {
         return await handleQuestionGenerationJobCreate(request, env, { readVaultFile, updateVaultFile, now, createId });
@@ -1939,6 +2941,12 @@ function publicPwaAssetResponse(request, url) {
   }
   if (url.pathname === "/assets/self-understanding.js") {
     return textResponse(SELF_UNDERSTANDING_JS, "text/javascript; charset=utf-8");
+  }
+  if (url.pathname === "/assets/memos.js") {
+    return textResponse(MEMOS_JS, "text/javascript; charset=utf-8");
+  }
+  if (url.pathname === "/assets/answers.js") {
+    return textResponse(ANSWERS_JS, "text/javascript; charset=utf-8");
   }
   if (url.pathname === "/favicon.svg") {
     return textResponse(FAVICON_SVG, "image/svg+xml; charset=utf-8");
@@ -2131,6 +3139,191 @@ async function handleNotificationSubscription(request, env, options) {
   return jsonResponse({ ok: true, commitSha }, 201);
 }
 
+async function handleCaptureList(env, options, searchParams) {
+  const filters = normalizeCaptureListFilters(searchParams);
+  const cursor = normalizeCaptureListCursor(searchParams);
+  const allPaths = await options.listVaultFiles({ env, roots: CAPTURE_LIST_ROOTS });
+  const candidatePaths = allPaths
+    .filter((path) => isCaptureMarkdownPath(path))
+    .filter((path) => capturePathMatchesFilters(path, filters))
+    .sort((left, right) => right.localeCompare(left));
+  const paths = candidatePaths.slice(cursor, cursor + MAX_CAPTURE_PAGE_FILES);
+  const files = await Promise.all(paths.map(async (path) => {
+    const file = await options.readVaultFile({ env, path });
+    if (!file.exists) {
+      throw new CaptureError(502, "Capture file disappeared");
+    }
+    return parseCaptureFile({ path, sha: file.sha, content: file.content, includeBody: false });
+  }));
+  const items = files
+    .filter((item) => captureMatchesFilters(item, filters))
+    .sort((left, right) => String(right.capturedAt).localeCompare(String(left.capturedAt)));
+  const nextOffset = cursor + paths.length;
+  return jsonResponse({
+    items,
+    total: items.length,
+    scanned: paths.length,
+    nextCursor: nextOffset < candidatePaths.length ? String(nextOffset) : "",
+    capped: nextOffset < candidatePaths.length,
+  });
+}
+
+async function handleCaptureDetail(env, options, searchParams) {
+  const path = normalizeCapturePath(searchParams.get("path") || "");
+  const file = await options.readVaultFile({ env, path });
+  if (!file.exists) {
+    throw new CaptureError(404, "Capture not found");
+  }
+  return jsonResponse({
+    item: parseCaptureFile({ path, sha: file.sha, content: file.content, includeBody: true }),
+  });
+}
+
+async function handleCaptureStatusUpdate(request, env, options) {
+  enforcePostRequest(request, env);
+  const payload = normalizeCaptureStatusPayload(await readJsonPayload(request));
+  const file = await options.readVaultFile({ env, path: payload.path });
+  if (!file.exists) {
+    throw new CaptureError(404, "Capture not found");
+  }
+  parseCaptureFile({ path: payload.path, sha: file.sha, content: file.content, includeBody: false });
+  const content = replaceCaptureFrontmatterStatus(file.content, payload.status);
+  const commitSha = await options.updateVaultFile({
+    env,
+    path: payload.path,
+    content,
+    sha: file.sha,
+    message: payload.status === "done" ? `capture: mark done ${payload.path}` : `capture: reopen ${payload.path}`,
+  });
+  return jsonResponse({ ok: true, path: payload.path, status: payload.status, commitSha });
+}
+
+async function handleSelfUnderstandingInsights(env, options) {
+  const state = await loadSelfUnderstandingState({ env, readVaultFile: options.readVaultFile });
+  return jsonResponse(buildSelfUnderstandingInsights(state, options.now()));
+}
+
+function normalizeCaptureListFilters(searchParams) {
+  const status = searchParams.get("status") || "all";
+  const target = searchParams.get("target") || "all";
+  const dateFrom = searchParams.get("date_from") || "";
+  const dateTo = searchParams.get("date_to") || "";
+  if (!["all", "inbox", "done"].includes(status)) {
+    throw new CaptureError(400, "status is invalid");
+  }
+  if (!["all", "journal", "knowledge"].includes(target)) {
+    throw new CaptureError(400, "target is invalid");
+  }
+  if (dateFrom && !isIsoDate(dateFrom)) {
+    throw new CaptureError(400, "date_from is invalid");
+  }
+  if (dateTo && !isIsoDate(dateTo)) {
+    throw new CaptureError(400, "date_to is invalid");
+  }
+  if (dateFrom && dateTo && dateFrom > dateTo) {
+    throw new CaptureError(400, "date range is invalid");
+  }
+  return { status, target, dateFrom, dateTo };
+}
+
+function normalizeCaptureListCursor(searchParams) {
+  const value = searchParams.get("cursor") || "0";
+  if (!/^\d+$/.test(value)) {
+    throw new CaptureError(400, "cursor is invalid");
+  }
+  const cursor = Number(value);
+  if (!Number.isSafeInteger(cursor)) {
+    throw new CaptureError(400, "cursor is invalid");
+  }
+  return cursor;
+}
+
+function normalizeCaptureStatusPayload(payload) {
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+    throw new CaptureError(400, "Request body must be an object");
+  }
+  const allowedFields = new Set(["path", "status"]);
+  for (const field of Object.keys(payload)) {
+    if (!allowedFields.has(field)) {
+      throw new CaptureError(400, `${field} is not supported`);
+    }
+  }
+  const path = normalizeCapturePath(optionalString(payload.path, "path"));
+  const status = optionalString(payload.status, "status").trim();
+  if (status !== "inbox" && status !== "done") {
+    throw new CaptureError(400, "status is invalid");
+  }
+  return { path, status };
+}
+
+function normalizeCapturePath(value) {
+  const path = String(value || "").trim();
+  if (!path) {
+    throw new CaptureError(400, "path is required");
+  }
+  if (path.includes("..") || path.startsWith("/") || path.includes("\\")) {
+    throw new CaptureError(400, "path is invalid");
+  }
+  if (!isCaptureMarkdownPath(path)) {
+    throw new CaptureError(400, "path is not a capture");
+  }
+  return path;
+}
+
+function isCaptureMarkdownPath(path) {
+  return path.endsWith(".md") && CAPTURE_LIST_ROOTS.some((root) => path.startsWith(root));
+}
+
+function capturePathMatchesFilters(path, filters) {
+  const target = captureTargetFromPath(path);
+  if (filters.target !== "all" && target !== filters.target) {
+    return false;
+  }
+  const date = captureDateFromPath(path);
+  if (date && filters.dateFrom && date < filters.dateFrom) {
+    return false;
+  }
+  if (date && filters.dateTo && date > filters.dateTo) {
+    return false;
+  }
+  return true;
+}
+
+function captureTargetFromPath(path) {
+  if (path.startsWith("03_journal/inbox/")) {
+    return "journal";
+  }
+  if (path.startsWith("04_knowledge/inbox/")) {
+    return "knowledge";
+  }
+  throw new CaptureError(500, "Capture path target is invalid");
+}
+
+function captureDateFromPath(path) {
+  const match = path.match(/\d{4}-\d{2}-\d{2}/);
+  return match ? match[0] : "";
+}
+
+function captureMatchesFilters(item, filters) {
+  if (filters.status !== "all" && item.status !== filters.status) {
+    return false;
+  }
+  if (filters.target !== "all" && item.target !== filters.target) {
+    return false;
+  }
+  if (filters.dateFrom && item.date < filters.dateFrom) {
+    return false;
+  }
+  if (filters.dateTo && item.date > filters.dateTo) {
+    return false;
+  }
+  return true;
+}
+
+function isIsoDate(value) {
+  return /^\d{4}-\d{2}-\d{2}$/.test(value);
+}
+
 export function normalizeSelfUnderstandingAnswerPayload(payload) {
   if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
     throw new CaptureError(400, "Request body must be an object");
@@ -2239,12 +3432,15 @@ async function loadSelfUnderstandingState({ env, readVaultFile }) {
   ]);
   const questions = parseQuestionBank(bankFile.content);
   const answerRows = parseAnswerLog(logFile.content);
-  const answeredIds = new Set(answerRows.map((row) => row.id));
+  const evidenceAnswerRows = answerRows.filter((row) => isAgreeDisagreeAnswer(row));
+  const answeredIds = new Set(evidenceAnswerRows.map((row) => row.id));
   const queuedQuestions = questions.filter((question) => question.status === "queued");
   const remainingQuestions = queuedQuestions.filter((question) => !answeredIds.has(question.id));
   return {
     questions,
     logFile,
+    answerRows,
+    evidenceAnswerRows,
     answeredIds,
     remainingQuestions,
     remaining: {
@@ -2258,6 +3454,147 @@ async function loadSelfUnderstandingState({ env, readVaultFile }) {
     },
     activeJob: newestActiveJob(parseGenerationJobs(jobsFile.content)),
   };
+}
+
+function buildSelfUnderstandingInsights(state, now) {
+  const questionsById = new Map(state.questions.map((question) => [question.id, question]));
+  const evidenceAnswerRows = state.evidenceAnswerRows || state.answerRows.filter((row) => isAgreeDisagreeAnswer(row));
+  const answers = evidenceAnswerRows.map((answer, index) => enrichAnswerInsight(answer, questionsById.get(answer.id), index));
+  const distribution = { A2: 0, A1: 0, N0: 0, B1: 0, B2: 0 };
+  for (const answer of answers) {
+    distribution[answer.answer] += 1;
+  }
+  const axisSummaries = summarizeAnswersByAxisForInsights(answers);
+  const strongest = axisSummaries.find((axis) => axis.total > 0 && axis.direction !== "中立寄り") || axisSummaries[0] || null;
+  return {
+    totals: {
+      answered: answers.length,
+      totalQuestions: state.progress.total,
+      remaining: state.remaining.total,
+      trunkRemaining: state.remaining.trunk,
+      branchRemaining: state.remaining.branch,
+    },
+    distribution,
+    axisSummaries,
+    strongestTendency: strongest ? `${strongest.label}: ${strongest.direction}` : "未回答",
+    recentAnswers: answers.slice().reverse().slice(0, 20),
+    tendencies: renderInsightTendencies({
+      answers,
+      axisSummaries,
+      remainingQuestions: state.remainingQuestions,
+    }),
+    updatedAt: formatTokyoDateTime(now),
+  };
+}
+
+function enrichAnswerInsight(answer, question, index) {
+  if (!SELF_UNDERSTANDING_ANSWER_VALUES.has(answer.answer)) {
+    throw new CaptureError(500, "Answer log contains an invalid answer");
+  }
+  return {
+    id: answer.id,
+    askedAt: answer.askedAt,
+    domain: question ? question.domain : answer.domain,
+    theme: question ? question.theme : answer.axis,
+    axis: question ? question.axis : answer.axis,
+    coverageRole: question ? question.coverageRole : "",
+    questionText: question ? question.questionText : "",
+    answer: answer.answer,
+    answerLabel: ANSWER_LABELS[answer.answer],
+    score: ANSWER_SCORES[answer.answer],
+    order: index,
+  };
+}
+
+function summarizeAnswersByAxisForInsights(answers) {
+  const groups = new Map();
+  for (const answer of answers) {
+    const key = answer.axis || "unknown";
+    if (!groups.has(key)) {
+      groups.set(key, {
+        axis: key,
+        label: answer.theme || key,
+        total: 0,
+        score: 0,
+        counts: {
+          agree: 0,
+          neutral: 0,
+          disagree: 0,
+        },
+        evidenceIds: [],
+      });
+    }
+    const group = groups.get(key);
+    group.total += 1;
+    group.score += answer.score;
+    group.evidenceIds.push(answer.id);
+    if (answer.score > 0) {
+      group.counts.agree += 1;
+    } else if (answer.score < 0) {
+      group.counts.disagree += 1;
+    } else {
+      group.counts.neutral += 1;
+    }
+  }
+  return [...groups.values()]
+    .map((group) => ({
+      ...group,
+      direction: answerAxisDirection(group),
+    }))
+    .sort((left, right) => {
+      const scoreDiff = Math.abs(right.score) - Math.abs(left.score);
+      if (scoreDiff !== 0) {
+        return scoreDiff;
+      }
+      const totalDiff = right.total - left.total;
+      return totalDiff !== 0 ? totalDiff : left.label.localeCompare(right.label);
+    });
+}
+
+function answerAxisDirection(group) {
+  if (group.counts.agree > group.counts.disagree && group.counts.agree >= group.counts.neutral) {
+    return "賛成寄り";
+  }
+  if (group.counts.disagree > group.counts.agree && group.counts.disagree >= group.counts.neutral) {
+    return "反対寄り";
+  }
+  if (group.counts.neutral >= group.counts.agree && group.counts.neutral >= group.counts.disagree) {
+    return "中立寄り";
+  }
+  return "混在";
+}
+
+function renderInsightTendencies({ answers, axisSummaries, remainingQuestions }) {
+  if (!answers.length) {
+    return ["まだ回答がないため、傾向は未判定です。"];
+  }
+  const tendencies = [];
+  const strongest = axisSummaries[0];
+  if (strongest) {
+    tendencies.push(`${strongest.label} は ${strongest.direction} が最も強く出ています。`);
+  }
+  const mixed = axisSummaries
+    .filter((axis) => axis.counts.agree > 0 && axis.counts.disagree > 0)
+    .slice(0, 2)
+    .map((axis) => axis.label);
+  if (mixed.length) {
+    tendencies.push(`${mixed.join("、")} は賛成と反対が混在しており、条件差を検証する価値があります。`);
+  }
+  const neutral = axisSummaries
+    .filter((axis) => axis.direction === "中立寄り")
+    .slice(0, 2)
+    .map((axis) => axis.label);
+  if (neutral.length) {
+    tendencies.push(`${neutral.join("、")} は中立回答が多く、追加質問で輪郭を出します。`);
+  }
+  const remainingTrunks = remainingQuestions
+    .filter((question) => question.coverageRole === "trunk")
+    .slice(0, 3)
+    .map((question) => question.theme || question.axis);
+  if (remainingTrunks.length) {
+    tendencies.push(`未回答の幹は ${remainingTrunks.join("、")} です。`);
+  }
+  return tendencies;
 }
 
 function parseQuestionBank(content) {
@@ -2320,6 +3657,10 @@ function parseAnswerLog(content) {
     });
   }
   return answers;
+}
+
+function isAgreeDisagreeAnswer(answer) {
+  return answer.poleA === "賛成" && answer.poleB === "反対";
 }
 
 function parseGenerationJobs(content) {
@@ -2629,6 +3970,142 @@ function renderMarkdown(capture, createdAt) {
   return `${lines.join("\n")}\n`;
 }
 
+function parseCaptureFile({ path, sha, content, includeBody }) {
+  const parsed = parseCaptureFrontmatter(content);
+  const frontmatter = parsed.frontmatter;
+  if (frontmatter.type !== "capture") {
+    throw new CaptureError(500, "Capture file type is invalid");
+  }
+  if (frontmatter.target !== "journal" && frontmatter.target !== "knowledge") {
+    throw new CaptureError(500, "Capture target is invalid");
+  }
+  if (frontmatter.status !== "inbox" && frontmatter.status !== "done") {
+    throw new CaptureError(500, "Capture status is invalid");
+  }
+  const title = requiredFrontmatterString(frontmatter, "title");
+  const capturedAt = requiredFrontmatterString(frontmatter, "captured_at");
+  const sourceUrl = String(frontmatter.source_url || "");
+  const tags = Array.isArray(frontmatter.tags) ? frontmatter.tags : [];
+  const item = {
+    path,
+    sha,
+    target: frontmatter.target,
+    status: frontmatter.status,
+    completed: frontmatter.status === "done",
+    capturedAt,
+    date: capturedAt.slice(0, 10),
+    source: String(frontmatter.source || ""),
+    sourceUrl,
+    sourceHost: String(frontmatter.source_host || ""),
+    title,
+    titleShort: String(frontmatter.title_short || title),
+    kind: tags.includes("url") ? "URL" : "メモ",
+    excerpt: captureExcerpt(parsed.body),
+  };
+  if (includeBody) {
+    item.body = captureBody(parsed.body);
+  }
+  return item;
+}
+
+function parseCaptureFrontmatter(content) {
+  const match = String(content).match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?/);
+  if (!match) {
+    throw new CaptureError(500, "Capture frontmatter is missing");
+  }
+  return {
+    frontmatter: parseSimpleYamlFrontmatter(match[1]),
+    body: String(content).slice(match[0].length),
+  };
+}
+
+function parseSimpleYamlFrontmatter(source) {
+  const result = {};
+  let currentArrayKey = "";
+  for (const line of source.split(/\r?\n/)) {
+    if (!line.trim()) {
+      continue;
+    }
+    const arrayItem = line.match(/^\s+-\s*(.*)$/);
+    if (arrayItem) {
+      if (!currentArrayKey) {
+        throw new CaptureError(500, "Capture frontmatter array is invalid");
+      }
+      result[currentArrayKey].push(parseYamlScalar(arrayItem[1]));
+      continue;
+    }
+    const pair = line.match(/^([A-Za-z0-9_]+):(?:\s*(.*))?$/);
+    if (!pair) {
+      throw new CaptureError(500, "Capture frontmatter is invalid");
+    }
+    currentArrayKey = "";
+    const key = pair[1];
+    const value = pair[2] || "";
+    if (value === "") {
+      result[key] = [];
+      currentArrayKey = key;
+    } else {
+      result[key] = parseYamlScalar(value);
+    }
+  }
+  return result;
+}
+
+function parseYamlScalar(value) {
+  const text = String(value || "").trim();
+  if (text.startsWith('"') && text.endsWith('"')) {
+    try {
+      return JSON.parse(text);
+    } catch (_error) {
+      throw new CaptureError(500, "Capture frontmatter string is invalid");
+    }
+  }
+  return text;
+}
+
+function requiredFrontmatterString(frontmatter, key) {
+  const value = frontmatter[key];
+  if (typeof value !== "string" || !value.trim()) {
+    throw new CaptureError(500, `Capture ${key} is missing`);
+  }
+  return value;
+}
+
+function captureBody(body) {
+  const lines = String(body || "").split(/\r?\n/);
+  while (lines.length && !lines[0].trim()) {
+    lines.shift();
+  }
+  if (lines[0] && lines[0].startsWith("# ")) {
+    lines.shift();
+  }
+  while (lines.length && !lines[0].trim()) {
+    lines.shift();
+  }
+  return lines
+    .filter((line) => !/^Source: <https?:\/\/[^>]+>$/.test(line.trim()))
+    .join("\n")
+    .trim();
+}
+
+function captureExcerpt(body) {
+  const text = captureBody(body).replace(/\s+/g, " ").trim();
+  return Array.from(text).slice(0, 92).join("") + (Array.from(text).length > 92 ? "..." : "");
+}
+
+function replaceCaptureFrontmatterStatus(content, nextStatus) {
+  const source = String(content);
+  const match = source.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?/);
+  if (!match) {
+    throw new CaptureError(500, "Capture frontmatter is missing");
+  }
+  if (!/^status:\s*(inbox|done)\s*$/m.test(match[1])) {
+    throw new CaptureError(500, "Capture status is missing");
+  }
+  const updatedFrontmatter = match[1].replace(/^status:\s*(inbox|done)\s*$/m, `status: ${nextStatus}`);
+  return source.slice(0, match.index) + "---\n" + updatedFrontmatter + "\n---\n" + source.slice(match[0].length);
+}
+
 export async function fetchUrlTitleFromUrl(url) {
   let currentUrl;
   try {
@@ -2921,6 +4398,11 @@ function formatTokyoParts(date) {
   };
 }
 
+function formatTokyoDateTime(date) {
+  const parts = formatTokyoParts(date);
+  return `${parts.year}/${parts.month}/${parts.day} ${parts.hour}:${parts.minute}`;
+}
+
 export async function writeCaptureToGitHub({ env, path, content }) {
   requireEnv(env, [
     "GITHUB_TOKEN",
@@ -3057,6 +4539,38 @@ export async function updateVaultFileOnGitHub({ env, path, content, sha, message
     throw new CaptureError(502, "GitHub response is missing commit SHA");
   }
   return result.commit.sha;
+}
+
+export async function listVaultFilesFromGitHub({ env, roots }) {
+  requireEnv(env, [
+    "GITHUB_TOKEN",
+    "GITHUB_OWNER",
+    "GITHUB_REPO",
+    "GITHUB_BRANCH",
+  ]);
+  const apiUrl = `https://api.github.com/repos/${encodeURIComponent(env.GITHUB_OWNER)}/${encodeURIComponent(env.GITHUB_REPO)}/git/trees/${encodeURIComponent(env.GITHUB_BRANCH)}?recursive=1`;
+  const response = await fetch(apiUrl, {
+    method: "GET",
+    headers: githubHeaders(env),
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    console.error("github tree read failed", {
+      status: response.status,
+      message: typeof result.message === "string" ? result.message : "unknown",
+    });
+    throw new CaptureError(502, "GitHub tree read failed");
+  }
+  if (result.truncated === true) {
+    throw new CaptureError(502, "GitHub tree response is truncated");
+  }
+  if (!Array.isArray(result.tree)) {
+    throw new CaptureError(502, "GitHub tree response is invalid");
+  }
+  return result.tree
+    .filter((item) => item && item.type === "blob" && typeof item.path === "string")
+    .map((item) => item.path)
+    .filter((path) => roots.some((root) => path.startsWith(root)));
 }
 
 function githubContentsApiUrl(env, path) {
@@ -3330,6 +4844,8 @@ function renderModeSwitch(active, extraClass = "") {
   return `<nav class="${classes}" aria-label="画面切替">
                 <a class="mode-switch-link" href="/"${active === "capture" ? ' aria-current="page"' : ""}>Capture</a>
                 <a class="mode-switch-link" href="/self-understanding"${active === "self" ? ' aria-current="page"' : ""}>質問</a>
+                <a class="mode-switch-link" href="/memos"${active === "memos" ? ' aria-current="page"' : ""}>Memo</a>
+                <a class="mode-switch-link" href="/answers"${active === "answers" ? ' aria-current="page"' : ""}>回答</a>
               </nav>`;
 }
 
@@ -3418,6 +4934,174 @@ function renderSelfUnderstandingPage() {
             <span id="generation-title" class="visually-hidden">質問生成</span>
           </section>
         </footer>
+      </section>
+    </main>
+  </body>
+</html>`;
+}
+
+function renderMemosPage() {
+  return `<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Memo</title>
+    <link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials">
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="/icons/icon-192.png">
+    <meta name="theme-color" content="#111111">
+    <link rel="stylesheet" href="/assets/capture.css">
+    <script type="module" src="/assets/memos.js"></script>
+  </head>
+  <body class="self-body">
+    <main id="memos-app" class="self-screen">
+      <section class="vault-view-stage" aria-labelledby="memo-page-title">
+        <header class="self-topbar">
+          <h1 id="memo-page-title">Memo</h1>
+          ${renderModeSwitch("memos")}
+        </header>
+
+        <section id="memo-list-view" class="vault-content memo-list-view">
+          <section class="view-section" aria-labelledby="memo-filter-title">
+            <div class="view-section-header">
+              <h2 id="memo-filter-title">ステータス</h2>
+            </div>
+            <div class="memo-filter-grid">
+              <fieldset class="target-control">
+                <legend class="visually-hidden">ステータス</legend>
+                <div class="segments">
+                  <label><input type="radio" name="memo_status" value="all" checked><span>すべて</span></label>
+                  <label><input type="radio" name="memo_status" value="inbox"><span>未完了</span></label>
+                  <label><input type="radio" name="memo_status" value="done"><span>完了</span></label>
+                </div>
+              </fieldset>
+
+              <fieldset class="target-control">
+                <legend class="target-label">期間</legend>
+                <div class="memo-date-row">
+                  <label class="field-row">
+                    <span>開始日</span>
+                    <input id="memo-date-from" type="date" aria-label="開始日">
+                  </label>
+                  <span>〜</span>
+                  <label class="field-row">
+                    <span>終了日</span>
+                    <input id="memo-date-to" type="date" aria-label="終了日">
+                  </label>
+                </div>
+              </fieldset>
+
+              <fieldset class="target-control">
+                <legend class="target-label">保存先</legend>
+                <div class="segments">
+                  <label><input type="radio" name="memo_target" value="all" checked><span>すべて</span></label>
+                  <label><input type="radio" name="memo_target" value="journal"><span>Journal</span></label>
+                  <label><input type="radio" name="memo_target" value="knowledge"><span>Knowledge</span></label>
+                </div>
+              </fieldset>
+            </div>
+          </section>
+
+          <section class="view-section" aria-labelledby="memo-list-title">
+            <div class="memo-list-header">
+              <h2 id="memo-list-title">Memo 一覧</h2>
+              <span id="memo-count">0件</span>
+            </div>
+            <div id="memo-list" class="memo-list"></div>
+          </section>
+        </section>
+
+        <section id="memo-detail-view" class="memo-detail-view" aria-labelledby="memo-detail-title" hidden>
+          <button id="memo-detail-back" class="memo-detail-back" type="button">‹ 一覧に戻る</button>
+          <h2 id="memo-detail-title" class="memo-detail-title"></h2>
+          <div class="memo-detail-meta">
+            <p><span>キャプチャ日</span><time id="memo-detail-date"></time></p>
+            <p><span>保存先</span><strong id="memo-detail-target"></strong></p>
+            <p><span>ソースURL</span><span id="memo-detail-source"></span></p>
+          </div>
+          <pre id="memo-detail-body" class="memo-detail-body"></pre>
+          <div class="memo-detail-actions">
+            <button id="memo-detail-primary" class="memo-primary-button" type="button">完了にする</button>
+          </div>
+        </section>
+
+        <p id="memo-status" class="status" role="status" aria-live="polite"></p>
+      </section>
+    </main>
+  </body>
+</html>`;
+}
+
+function renderAnswersPage() {
+  return `<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>回答</title>
+    <link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials">
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="/icons/icon-192.png">
+    <meta name="theme-color" content="#111111">
+    <link rel="stylesheet" href="/assets/capture.css">
+    <script type="module" src="/assets/answers.js"></script>
+  </head>
+  <body class="self-body">
+    <main id="answers-app" class="self-screen">
+      <section class="vault-view-stage" aria-labelledby="answers-page-title">
+        <header class="self-topbar">
+          <h1 id="answers-page-title">回答</h1>
+          ${renderModeSwitch("answers")}
+        </header>
+
+        <section class="answer-content">
+          <section class="view-section" aria-labelledby="answer-summary-title">
+            <div class="view-section-header">
+              <h2 id="answer-summary-title">サマリー</h2>
+              <span id="answers-updated-at"></span>
+            </div>
+            <div class="answer-summary-grid">
+              <p id="answered-metric" class="answer-summary-item"><span>回答済み</span><strong>0</strong></p>
+              <p id="remaining-metric" class="answer-summary-item"><span>残りの質問</span><strong>0</strong></p>
+              <p class="answer-summary-item"><span>最も強い傾向</span><small id="tendency-metric">未回答</small></p>
+            </div>
+          </section>
+
+          <section class="view-section" aria-labelledby="distribution-title">
+            <div class="answer-section-header">
+              <h2 id="distribution-title">回答分布（全体）</h2>
+            </div>
+            <div class="answer-distribution">
+              <div id="answer-donut" class="answer-donut" data-center="0&#10;回答" aria-label="回答分布"></div>
+              <div id="answer-legend" class="answer-legend"></div>
+            </div>
+          </section>
+
+          <section class="view-section" aria-labelledby="axis-title">
+            <div class="answer-section-header">
+              <h2 id="axis-title">軸別の傾向</h2>
+              <span>回答数</span>
+            </div>
+            <div id="axis-list" class="axis-list"></div>
+          </section>
+
+          <section class="view-section" aria-labelledby="answer-log-title">
+            <div class="answer-section-header">
+              <h2 id="answer-log-title">最近の回答ログ</h2>
+            </div>
+            <div id="answer-log-list" class="answer-log-list"></div>
+          </section>
+
+          <section class="view-section" aria-labelledby="insight-title">
+            <div class="answer-section-header">
+              <h2 id="insight-title">インサイト</h2>
+            </div>
+            <ul id="insight-list" class="insight-list"></ul>
+          </section>
+        </section>
+
+        <p id="answer-status" class="status" role="status" aria-live="polite"></p>
       </section>
     </main>
   </body>

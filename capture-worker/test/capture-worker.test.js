@@ -141,6 +141,86 @@ const GENERATED_QUESTION = {
   source_context: "自己理解質問ログ運用_要件定義.md",
 };
 
+const JOURNAL_CAPTURE_PATH = "03_journal/inbox/2026/06/2026-06-25_メモ_判断材料_e62ffc.md";
+const KNOWLEDGE_CAPTURE_PATH = "04_knowledge/inbox/2026/06/2026-06-23_記事_Qiita_3c3142.md";
+const JOURNAL_CAPTURE_MARKDOWN = `---
+type: capture
+target: journal
+status: inbox
+captured_at: "2026-06-25T03:40:40.547Z"
+source: "web"
+title: "意思決定は感覚よりもデータを重視する"
+title_short: "意思決定は感覚よりもデータを重視する"
+tags:
+  - capture
+  - memo
+---
+
+# 意思決定は感覚よりもデータを重視する
+
+普段の判断で、なんとなくの感覚だけで決めるよりも、事実や数字を集めてから決めたほうが納得感が高い。
+`;
+const KNOWLEDGE_CAPTURE_MARKDOWN = `---
+type: capture
+target: knowledge
+status: done
+captured_at: "2026-06-23T12:00:00.000Z"
+source: "android"
+source_url: "https://qiita.com/example/items/1"
+source_host: "qiita.com"
+title: "ループエンジニアリング入門"
+title_short: "ループエンジニアリング入門"
+tags:
+  - capture
+  - url
+---
+
+# ループエンジニアリング入門
+
+https://qiita.com/example/items/1
+
+Source: <https://qiita.com/example/items/1>
+`;
+
+function generatedCaptureMarkdown({
+  target,
+  status = "inbox",
+  capturedAt,
+  title,
+  url = "",
+}) {
+  const sourceLines = url
+    ? `source_url: "${url}"
+source_host: "example.com"
+`
+    : "";
+  const tag = url ? "url" : "memo";
+  return `---
+type: capture
+target: ${target}
+status: ${status}
+captured_at: "${capturedAt}"
+source: "test"
+${sourceLines}title: "${title}"
+title_short: "${title}"
+tags:
+  - capture
+  - ${tag}
+---
+
+# ${title}
+
+${title} の本文です。
+`;
+}
+
+function generatedCapturePath({ target, index, date = "2026-06-25" }) {
+  const padded = String(index).padStart(3, "0");
+  const root = target === "knowledge" ? "04_knowledge/inbox" : "03_journal/inbox";
+  const kind = target === "knowledge" ? "記事" : "メモ";
+  return `${root}/2026/06/${date}_${kind}_generated_${padded}.md`;
+}
+
 const EXISTING_GENERATION_BANK = [
   {
     id: "SQ-20260624-001",
@@ -162,6 +242,7 @@ const EXISTING_GENERATION_BANK = [
 function vaultStore(initialFiles = {}) {
   const files = new Map(Object.entries(initialFiles));
   return {
+    listVaultFiles: vi.fn(async ({ roots }) => [...files.keys()].filter((path) => roots.some((root) => path.startsWith(root)))),
     readVaultFile: vi.fn(async ({ path }) => {
       const file = files.get(path);
       if (!file) {
@@ -704,7 +785,7 @@ describe("appendSelfUnderstandingAnswer", () => {
 
 | id | asked_at | domain | axis | pole_a | pole_b | answer | question_intent | source_context |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| SQ-20260624-001 | 2026-06-24 | personality_values | uncertainty_basis | A | B | A1 | intent | context |
+| SQ-20260624-001 | 2026-06-24 | personality_values | uncertainty_basis | 賛成 | 反対 | A1 | intent | context |
 `;
     const store = vaultStore({
       [QUESTION_BANK_PATH]: { sha: "bank-sha", content: QUESTION_BANK_MARKDOWN },
@@ -1070,6 +1151,8 @@ describe("createHandler PWA routes", () => {
     expect(topbar).toContain('class="mode-switch"');
     expect(topbar).toContain('href="/" aria-current="page"');
     expect(topbar).toContain('href="/self-understanding"');
+    expect(topbar).toContain('href="/memos"');
+    expect(topbar).toContain('href="/answers"');
     expect(html).toContain('<button id="install-app" class="install-button" type="button" aria-label="PWAとしてインストール" hidden>');
     expect(html).toContain("PWA状態を確認");
     expect(html).toContain("PWAとしてインストール");
@@ -1091,6 +1174,8 @@ describe("createHandler PWA routes", () => {
       "/assets/capture.css",
       "/assets/capture.js",
       "/assets/self-understanding.js",
+      "/assets/memos.js",
+      "/assets/answers.js",
       "/favicon.svg",
       "/icons/icon-192.png",
       "/icons/icon-512.png",
@@ -1110,6 +1195,21 @@ describe("createHandler PWA routes", () => {
 
     expect(() => new Function(script)).not.toThrow();
     expect(script).toContain('navigator.serviceWorker.register("/service-worker.js")');
+  });
+
+  it("serves memo and answer page scripts as parseable static assets", async () => {
+    const handler = createHandler({ verifyAccessJwt: vi.fn().mockResolvedValue() });
+    const memos = await handler(new Request("https://capture.sota411.me/assets/memos.js"), BASE_ENV);
+    const answers = await handler(new Request("https://capture.sota411.me/assets/answers.js"), BASE_ENV);
+    const memosScript = await memos.text();
+    const answersScript = await answers.text();
+
+    expect(memos.status).toBe(200);
+    expect(answers.status).toBe(200);
+    expect(() => new Function(memosScript)).not.toThrow();
+    expect(() => new Function(answersScript)).not.toThrow();
+    expect(memosScript).toContain("/api/captures/status");
+    expect(answersScript).toContain("/api/self-understanding/insights");
   });
 
   it("keeps the capture page protected by Cloudflare Access", async () => {
@@ -1239,6 +1339,8 @@ describe("createHandler self-understanding flow", () => {
     expect(topbar).toContain('class="mode-switch"');
     expect(topbar).toContain('href="/" aria-current="page"');
     expect(topbar).toContain('href="/self-understanding"');
+    expect(topbar).toContain('href="/memos"');
+    expect(topbar).toContain('href="/answers"');
     expect(topbar).toContain(">質問</a>");
     expect(html).not.toContain('target="_blank"');
   });
@@ -1264,6 +1366,8 @@ describe("createHandler self-understanding flow", () => {
     expect(topbar).toContain('class="mode-switch"');
     expect(topbar).toContain('href="/"');
     expect(topbar).toContain('href="/self-understanding" aria-current="page"');
+    expect(topbar).toContain('href="/memos"');
+    expect(topbar).toContain('href="/answers"');
     expect(html).toContain('class="self-screen"');
     expect(html).toContain('id="progress-label"');
     expect(html).toContain('class="self-progress-track"');
@@ -1477,6 +1581,326 @@ describe("createHandler self-understanding flow", () => {
     expect(subscriptionContent).toContain("https://push.example/subscription/1");
     expect(subscriptionContent).toContain("| active |");
     expect(subscriptionContent).not.toContain("vitest-browser");
+  });
+});
+
+describe("createHandler memo and answer insight views", () => {
+  it("serves memo and answer pages with the shared four-way navigation", async () => {
+    const handler = createHandler({ verifyAccessJwt: vi.fn().mockResolvedValue() });
+    const memos = await handler(new Request("https://capture.sota411.me/memos"), BASE_ENV);
+    const answers = await handler(new Request("https://capture.sota411.me/answers"), BASE_ENV);
+    const memosHtml = await memos.text();
+    const answersHtml = await answers.text();
+    const memoTopbar = extractHeaderBlock(memosHtml, '<header class="self-topbar">');
+    const answersTopbar = extractHeaderBlock(answersHtml, '<header class="self-topbar">');
+
+    expect(memos.status).toBe(200);
+    expect(answers.status).toBe(200);
+    expect(memoTopbar).toContain('href="/memos" aria-current="page"');
+    expect(memoTopbar).toContain('href="/answers"');
+    expect(answersTopbar).toContain('href="/memos"');
+    expect(answersTopbar).toContain('href="/answers" aria-current="page"');
+    expect(memosHtml).toContain("/assets/memos.js");
+    expect(answersHtml).toContain("/assets/answers.js");
+  });
+
+  it("lists capture memos with status, target, and date filters", async () => {
+    const store = vaultStore({
+      [JOURNAL_CAPTURE_PATH]: { sha: "journal-sha", content: JOURNAL_CAPTURE_MARKDOWN },
+      [KNOWLEDGE_CAPTURE_PATH]: { sha: "knowledge-sha", content: KNOWLEDGE_CAPTURE_MARKDOWN },
+    });
+    const handler = createHandler({
+      verifyAccessJwt: vi.fn().mockResolvedValue(),
+      listVaultFiles: store.listVaultFiles,
+      readVaultFile: store.readVaultFile,
+    });
+
+    const response = await handler(
+      new Request("https://capture.sota411.me/api/captures?status=inbox&target=journal&date_from=2026-06-25&date_to=2026-06-25"),
+      BASE_ENV,
+    );
+    const body = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(body.items).toHaveLength(1);
+    expect(body.items[0]).toMatchObject({
+      path: JOURNAL_CAPTURE_PATH,
+      target: "journal",
+      status: "inbox",
+      title: "意思決定は感覚よりもデータを重視する",
+      kind: "メモ",
+      date: "2026-06-25",
+    });
+    expect(body.items[0].excerpt).toContain("事実や数字を集めてから");
+    expect(store.listVaultFiles).toHaveBeenCalledWith({
+      env: BASE_ENV,
+      roots: ["03_journal/inbox/", "04_knowledge/inbox/"],
+    });
+  });
+
+  it("paginates capture list reads to stay within the Worker subrequest budget", async () => {
+    const initialFiles = {};
+    for (let index = 1; index <= 45; index += 1) {
+      const path = generatedCapturePath({ target: "journal", index });
+      initialFiles[path] = {
+        sha: `journal-sha-${index}`,
+        content: generatedCaptureMarkdown({
+          target: "journal",
+          capturedAt: `2026-06-25T00:${String(index).padStart(2, "0")}:00.000Z`,
+          title: `ジャーナルメモ ${index}`,
+        }),
+      };
+    }
+    const store = vaultStore(initialFiles);
+    const handler = createHandler({
+      verifyAccessJwt: vi.fn().mockResolvedValue(),
+      listVaultFiles: store.listVaultFiles,
+      readVaultFile: store.readVaultFile,
+    });
+
+    const firstPage = await handler(new Request("https://capture.sota411.me/api/captures"), BASE_ENV);
+    const firstBody = await firstPage.json();
+    const secondPage = await handler(new Request("https://capture.sota411.me/api/captures?cursor=40"), BASE_ENV);
+    const secondBody = await secondPage.json();
+
+    expect(firstPage.status).toBe(200);
+    expect(firstBody.items).toHaveLength(40);
+    expect(firstBody).toMatchObject({
+      scanned: 40,
+      nextCursor: "40",
+      capped: true,
+    });
+    expect(secondPage.status).toBe(200);
+    expect(secondBody.items).toHaveLength(5);
+    expect(secondBody).toMatchObject({
+      scanned: 5,
+      nextCursor: "",
+      capped: false,
+    });
+    expect(store.readVaultFile).toHaveBeenCalledTimes(45);
+  });
+
+  it("keeps status-filtered captures reachable across paginated pages", async () => {
+    const initialFiles = {};
+    for (let index = 1; index <= 40; index += 1) {
+      const path = generatedCapturePath({ target: "journal", index: index + 40 });
+      initialFiles[path] = {
+        sha: `done-sha-${index}`,
+        content: generatedCaptureMarkdown({
+          target: "journal",
+          status: "done",
+          capturedAt: `2026-06-25T02:${String(index).padStart(2, "0")}:00.000Z`,
+          title: `完了済みメモ ${index}`,
+        }),
+      };
+    }
+    for (let index = 1; index <= 5; index += 1) {
+      const path = generatedCapturePath({ target: "journal", index });
+      initialFiles[path] = {
+        sha: `inbox-sha-${index}`,
+        content: generatedCaptureMarkdown({
+          target: "journal",
+          status: "inbox",
+          capturedAt: `2026-06-25T01:${String(index).padStart(2, "0")}:00.000Z`,
+          title: `未完了メモ ${index}`,
+        }),
+      };
+    }
+    const store = vaultStore(initialFiles);
+    const handler = createHandler({
+      verifyAccessJwt: vi.fn().mockResolvedValue(),
+      listVaultFiles: store.listVaultFiles,
+      readVaultFile: store.readVaultFile,
+    });
+
+    const firstPage = await handler(new Request("https://capture.sota411.me/api/captures?status=inbox"), BASE_ENV);
+    const firstBody = await firstPage.json();
+    const secondPage = await handler(new Request("https://capture.sota411.me/api/captures?status=inbox&cursor=40"), BASE_ENV);
+    const secondBody = await secondPage.json();
+
+    expect(firstPage.status).toBe(200);
+    expect(firstBody.items).toHaveLength(0);
+    expect(firstBody).toMatchObject({
+      scanned: 40,
+      nextCursor: "40",
+      capped: true,
+    });
+    expect(secondPage.status).toBe(200);
+    expect(secondBody.items).toHaveLength(5);
+    expect(secondBody.items.every((item) => item.status === "inbox")).toBe(true);
+    expect(secondBody).toMatchObject({
+      scanned: 5,
+      nextCursor: "",
+      capped: false,
+    });
+  });
+
+  it("pre-filters capture paths before applying the per-request page limit", async () => {
+    const initialFiles = {
+      [JOURNAL_CAPTURE_PATH]: { sha: "journal-sha", content: JOURNAL_CAPTURE_MARKDOWN },
+    };
+    for (let index = 1; index <= 45; index += 1) {
+      const path = generatedCapturePath({ target: "knowledge", index });
+      initialFiles[path] = {
+        sha: `knowledge-sha-${index}`,
+        content: generatedCaptureMarkdown({
+          target: "knowledge",
+          status: "done",
+          capturedAt: `2026-06-25T01:${String(index).padStart(2, "0")}:00.000Z`,
+          title: `ナレッジメモ ${index}`,
+          url: `https://example.com/${index}`,
+        }),
+      };
+    }
+    const store = vaultStore(initialFiles);
+    const handler = createHandler({
+      verifyAccessJwt: vi.fn().mockResolvedValue(),
+      listVaultFiles: store.listVaultFiles,
+      readVaultFile: store.readVaultFile,
+    });
+
+    const response = await handler(
+      new Request("https://capture.sota411.me/api/captures?target=journal&date_from=2026-06-25&date_to=2026-06-25"),
+      BASE_ENV,
+    );
+    const body = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(body.items).toHaveLength(1);
+    expect(body.items[0].path).toBe(JOURNAL_CAPTURE_PATH);
+    expect(body).toMatchObject({
+      scanned: 1,
+      nextCursor: "",
+      capped: false,
+    });
+    expect(store.readVaultFile).toHaveBeenCalledTimes(1);
+    expect(store.readVaultFile).toHaveBeenCalledWith({
+      env: BASE_ENV,
+      path: JOURNAL_CAPTURE_PATH,
+    });
+  });
+
+  it("returns capture details and toggles completion status", async () => {
+    const store = vaultStore({
+      [JOURNAL_CAPTURE_PATH]: { sha: "journal-sha", content: JOURNAL_CAPTURE_MARKDOWN },
+    });
+    const handler = createHandler({
+      verifyAccessJwt: vi.fn().mockResolvedValue(),
+      readVaultFile: store.readVaultFile,
+      updateVaultFile: store.updateVaultFile,
+    });
+
+    const detail = await handler(
+      new Request(`https://capture.sota411.me/api/captures/detail?path=${encodeURIComponent(JOURNAL_CAPTURE_PATH)}`),
+      BASE_ENV,
+    );
+    const detailBody = await detail.json();
+    const updated = await handler(
+      jsonRequest("/api/captures/status", {
+        path: JOURNAL_CAPTURE_PATH,
+        status: "done",
+      }),
+      BASE_ENV,
+    );
+    const updatedBody = await updated.json();
+
+    expect(detail.status).toBe(200);
+    expect(detailBody.item.body).toContain("納得感が高い");
+    expect(detailBody.item.body).not.toContain("# 意思決定");
+    expect(updated.status).toBe(200);
+    expect(updatedBody).toMatchObject({ ok: true, path: JOURNAL_CAPTURE_PATH, status: "done" });
+    expect(store.files.get(JOURNAL_CAPTURE_PATH).content).toContain("status: done");
+    expect(store.updateVaultFile).toHaveBeenCalledWith(expect.objectContaining({
+      path: JOURNAL_CAPTURE_PATH,
+      message: `capture: mark done ${JOURNAL_CAPTURE_PATH}`,
+    }));
+  });
+
+  it("rejects invalid capture status updates", async () => {
+    const store = vaultStore({
+      [JOURNAL_CAPTURE_PATH]: { sha: "journal-sha", content: JOURNAL_CAPTURE_MARKDOWN },
+    });
+    const handler = createHandler({
+      verifyAccessJwt: vi.fn().mockResolvedValue(),
+      readVaultFile: store.readVaultFile,
+      updateVaultFile: store.updateVaultFile,
+    });
+
+    const badStatus = await handler(
+      jsonRequest("/api/captures/status", {
+        path: JOURNAL_CAPTURE_PATH,
+        status: "archived",
+      }),
+      BASE_ENV,
+    );
+    const badPath = await handler(
+      jsonRequest("/api/captures/status", {
+        path: "00_self/identity/自己理解質問ログ.md",
+        status: "done",
+      }),
+      BASE_ENV,
+    );
+
+    expect(badStatus.status).toBe(400);
+    expect((await badStatus.json()).error).toBe("status is invalid");
+    expect(badPath.status).toBe(400);
+    expect((await badPath.json()).error).toBe("path is not a capture");
+    expect(store.updateVaultFile).not.toHaveBeenCalled();
+  });
+
+  it("summarizes answer distribution, axis tendencies, and recent logs", async () => {
+    const log = `# 自己理解質問ログ
+
+## 回答ログ
+
+| id | asked_at | domain | axis | pole_a | pole_b | answer | question_intent | source_context |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| SQ-20260624-001 | 2026-06-24 | personality_values | uncertainty_basis | 賛成 | 反対 | A2 | intent | context |
+| SQ-20260624-002 | 2026-06-25 | personality_values | growth_environment | 賛成 | 反対 | B1 | intent | context |
+| SQ-19990101-001 | 1999-01-01 | personality_values | old_axis | A | B | A2 | legacy | legacy_context |
+`;
+    const store = vaultStore({
+      [QUESTION_BANK_PATH]: { sha: "bank-sha", content: QUESTION_BANK_MARKDOWN },
+      [QUESTION_LOG_PATH]: { sha: "log-sha", content: log },
+    });
+    const handler = createHandler({
+      verifyAccessJwt: vi.fn().mockResolvedValue(),
+      readVaultFile: store.readVaultFile,
+      now: () => new Date("2026-06-25T03:00:00.000Z"),
+    });
+
+    const response = await handler(new Request("https://capture.sota411.me/api/self-understanding/insights"), BASE_ENV);
+    const body = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(body.totals).toMatchObject({
+      answered: 2,
+      totalQuestions: 2,
+      remaining: 0,
+    });
+    expect(body.distribution).toMatchObject({ A2: 1, A1: 0, N0: 0, B1: 1, B2: 0 });
+    expect(body.axisSummaries).toEqual(expect.arrayContaining([
+      expect.objectContaining({
+        axis: "uncertainty_basis",
+        label: "意思決定",
+        direction: "賛成寄り",
+        evidenceIds: ["SQ-20260624-001"],
+      }),
+      expect.objectContaining({
+        axis: "growth_environment",
+        label: "成長環境",
+        direction: "反対寄り",
+        evidenceIds: ["SQ-20260624-002"],
+      }),
+    ]));
+    expect(body.recentAnswers[0]).toMatchObject({
+      id: "SQ-20260624-002",
+      answerLabel: "やや反対",
+      questionText: "成長できる環境として、強い人から深く問われ、判断の甘さをその場で見つけられる環境に惹かれる。",
+    });
+    expect(body.recentAnswers.map((answer) => answer.id)).not.toContain("SQ-19990101-001");
+    expect(body.tendencies.join("\n")).toContain("最も強く出ています");
+    expect(body.updatedAt).toBe("2026/06/25 12:00");
   });
 });
 
