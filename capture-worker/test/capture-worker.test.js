@@ -293,7 +293,7 @@ describe("renderSelfUnderstandingProfile", () => {
     expect(profile).not.toContain("reason");
   });
 
-  it("keeps legacy bipolar answers separate from agree/disagree labels", () => {
+  it("does not use reset legacy bipolar answers as profile evidence", () => {
     const bank = [
       {
         id: "SQ-20260624-002",
@@ -327,9 +327,13 @@ describe("renderSelfUnderstandingProfile", () => {
 
     const profile = renderSelfUnderstandingProfile({ bank, answers });
 
-    expect(profile).toContain("旧A側寄りと旧B側寄りは、賛否尺度へ移行する前の回答を表す。");
-    expect(profile).toContain("| growth_environment | 旧B側寄り | 1 | SQ-20260624-002 |");
-    expect(profile).not.toContain("| growth_environment | 反対寄り | 1 | SQ-20260624-002 |");
+    expect(profile).toContain("リセット前の旧A/B回答は、プロフィールの根拠として扱わない。");
+    expect(profile).toContain("| answered_total | 0 |");
+    expect(profile).toContain("| unanswered_total | 1 |");
+    expect(profile).toContain("| no_answers |  | 0 | 0 | 0 | 0 | 0 | 0 |  |");
+    expect(profile).not.toContain("SQ-20260624-002");
+    expect(profile).not.toContain("旧B側寄り");
+    expect(profile).not.toContain("反対寄り");
   });
 });
 
@@ -410,6 +414,54 @@ describe("renderSelfUnderstandingAssessmentState", () => {
     expect(state).toContain("| uncertainty_basis | 一致候補 | SQ-20260624-001 | 価値観_面接軸.md |");
     expect(state).toContain("| growth_environment | 緊張候補 | SQ-20260624-002 | 企業選びの軸.md |");
     expect(state).toContain("| 1 | growth_environment | N0 が出たため、場面条件を分けても同じ判断になるかを検証する。 | SQ-20260624-002 |");
+  });
+
+  it("does not use reset legacy bipolar answers as assessment evidence", () => {
+    const bank = [
+      {
+        id: "SQ-20260624-002",
+        status: "queued",
+        domain: "personality_values",
+        theme: "成長環境",
+        coverage_role: "trunk",
+        parent_id: "",
+        axis: "growth_environment",
+        question_text: "成長できる環境として、強く惹かれるのはどちらですか。",
+        pole_a: "強い人から深く問われ、判断の甘さをその場で見つけたい",
+        pole_b: "自分で試す余白が大きく、失敗も含めて前に進めたい",
+        question_intent: "成長環境への期待を見る",
+        source_context: "企業選びの軸.md",
+        created_at: "2026-06-24",
+      },
+    ];
+    const answers = [
+      {
+        id: "SQ-20260624-002",
+        asked_at: "2026-06-25",
+        domain: "personality_values",
+        axis: "growth_environment",
+        pole_a: "強い人から深く問われ、判断の甘さをその場で見つけたい",
+        pole_b: "自分で試す余白が大きく、失敗も含めて前に進めたい",
+        answer: "B2",
+        question_intent: "成長環境への期待を見る",
+        source_context: "企業選びの軸.md",
+      },
+    ];
+
+    const state = renderSelfUnderstandingAssessmentState({
+      bank,
+      answers,
+      notes: [{ path: "01_direction/criteria/企業選びの軸.md", content: "強い人から深く問われる環境。" }],
+    });
+
+    expect(state).toContain("リセット前の旧A/B回答は、仮説や既存ノート照合の根拠として扱わない。");
+    expect(state).toContain("| answered_total | 0 |");
+    expect(state).toContain("| unanswered_total | 1 |");
+    expect(state).toContain("| no_hypothesis |  |  |  |  |  |");
+    expect(state).toContain("| no_relation | 未照合 |  |  | 回答ログがないため既存ノートとの照合対象がない。 |");
+    expect(state).toContain("| 2 | growth_environment | 成長環境の幹質問が未回答のため、現在のキューで回答を得る。 |  |");
+    expect(state).not.toContain("SQ-20260624-002");
+    expect(state).not.toContain("旧B側寄り");
   });
 });
 

@@ -505,13 +505,14 @@ function parseMarkdownRows(content) {
 }
 
 export function renderSelfUnderstandingProfile({ bank, answers }) {
+  const evidenceAnswers = answers.filter(isAgreeDisagreeAnswer);
   const bankById = new Map(bank.map((question) => [question.id, question]));
-  const answeredIds = new Set(answers.map((answer) => answer.id));
+  const answeredIds = new Set(evidenceAnswers.map((answer) => answer.id));
   const remaining = bank.filter((question) => question.status === "queued" && !answeredIds.has(question.id));
-  const axisSummaries = summarizeAnswersByAxis({ answers, bankById });
+  const axisSummaries = summarizeAnswersByAxis({ answers: evidenceAnswers, bankById });
   const strongTrends = axisSummaries.filter((summary) => summary.direction !== "mixed" && summary.direction !== "neutral");
   const unstableAxes = axisSummaries.filter((summary) => summary.n0 > 0 || (summary.aTotal > 0 && summary.bTotal > 0));
-  const answeredAxes = new Set(answers.map((answer) => answer.axis));
+  const answeredAxes = new Set(evidenceAnswers.map((answer) => answer.axis));
   const bankTrunkAxes = new Set(bank.filter((question) => question.coverage_role === "trunk").map((question) => question.axis));
   const unexploredTrunks = PROFILE_TRUNK_AXES
     .filter(([axis]) => !answeredAxes.has(axis))
@@ -520,7 +521,7 @@ export function renderSelfUnderstandingProfile({ bank, answers }) {
       label,
       queued: bankTrunkAxes.has(axis) ? "queued" : "missing",
     }));
-  const recentAnswers = answers.slice(-10).reverse();
+  const recentAnswers = evidenceAnswers.slice(-10).reverse();
 
   return `# 自己理解プロフィール
 
@@ -528,7 +529,7 @@ export function renderSelfUnderstandingProfile({ bank, answers }) {
 
 - このファイルは回答ログと質問バンクから機械生成する。
 - 回答者の負担を増やさず、選択して次へ進む回答だけを一次情報にする。
-- 旧A側寄りと旧B側寄りは、賛否尺度へ移行する前の回答を表す。
+- リセット前の旧A/B回答は、プロフィールの根拠として扱わない。
 - 判断根拠は質問IDで示し、心理診断名や適性職種は断定しない。
 - 手編集ではなく、生成スクリプトで更新する。
 
@@ -536,12 +537,12 @@ export function renderSelfUnderstandingProfile({ bank, answers }) {
 
 | metric | value |
 | --- | --- |
-| answered_total | ${answers.length} |
+| answered_total | ${evidenceAnswers.length} |
 | question_bank_total | ${bank.length} |
 | unanswered_total | ${remaining.length} |
 | unanswered_trunk | ${remaining.filter((question) => question.coverage_role === "trunk").length} |
 | unanswered_branch | ${remaining.filter((question) => question.coverage_role === "branch").length} |
-| source_updated_through | ${profileCell(latestAnsweredDate(answers))} |
+| source_updated_through | ${profileCell(latestAnsweredDate(evidenceAnswers))} |
 
 ## 軸別分布
 
@@ -604,13 +605,14 @@ ${recentAnswers.map((answer) => `| ${[
 }
 
 export function renderSelfUnderstandingAssessmentState({ bank, answers, notes }) {
+  const evidenceAnswers = answers.filter(isAgreeDisagreeAnswer);
   const bankById = new Map(bank.map((question) => [question.id, question]));
-  const answeredIds = new Set(answers.map((answer) => answer.id));
+  const answeredIds = new Set(evidenceAnswers.map((answer) => answer.id));
   const remaining = bank.filter((question) => question.status === "queued" && !answeredIds.has(question.id));
-  const axisSummaries = summarizeAnswersByAxis({ answers, bankById });
+  const axisSummaries = summarizeAnswersByAxis({ answers: evidenceAnswers, bankById });
   const strongTrends = axisSummaries.filter((summary) => summary.direction !== "mixed" && summary.direction !== "neutral");
   const unstableAxes = axisSummaries.filter((summary) => summary.n0 > 0 || (summary.aTotal > 0 && summary.bTotal > 0));
-  const answeredAxes = new Set(answers.map((answer) => answer.axis));
+  const answeredAxes = new Set(evidenceAnswers.map((answer) => answer.axis));
   const bankTrunkAxes = new Set(bank.filter((question) => question.coverage_role === "trunk").map((question) => question.axis));
   const unexploredTrunks = PROFILE_TRUNK_AXES
     .filter(([axis]) => !answeredAxes.has(axis))
@@ -619,7 +621,7 @@ export function renderSelfUnderstandingAssessmentState({ bank, answers, notes })
       label,
       queued: bankTrunkAxes.has(axis),
     }));
-  const noteRefsByAxis = noteRefsByAnswerAxis({ answers, bankById, notes });
+  const noteRefsByAxis = noteRefsByAnswerAxis({ answers: evidenceAnswers, bankById, notes });
   const probes = nextProbeRows({ unstableAxes, strongTrends, unexploredTrunks });
 
   return `# 自己理解アセスメント状態
@@ -629,6 +631,7 @@ export function renderSelfUnderstandingAssessmentState({ bank, answers, notes })
 - このファイルは回答ログ、質問バンク、既存ノート参照から機械生成する。
 - 仮説は診断ではなく、次のクローズド質問で検証するための作業仮説である。
 - 根拠回答IDを必ず残し、既存ノートとの一致候補または緊張候補を分けて扱う。
+- リセット前の旧A/B回答は、仮説や既存ノート照合の根拠として扱わない。
 - 次に検証する問いは、質問生成時の優先順位として使う。
 - 手編集ではなく、生成スクリプトで更新する。
 
@@ -636,10 +639,10 @@ export function renderSelfUnderstandingAssessmentState({ bank, answers, notes })
 
 | metric | value |
 | --- | --- |
-| answered_total | ${assessmentCell(answers.length)} |
+| answered_total | ${assessmentCell(evidenceAnswers.length)} |
 | question_bank_total | ${assessmentCell(bank.length)} |
 | unanswered_total | ${assessmentCell(remaining.length)} |
-| source_updated_through | ${assessmentCell(latestAnsweredDate(answers))} |
+| source_updated_through | ${assessmentCell(latestAnsweredDate(evidenceAnswers))} |
 
 ## 作業仮説
 
@@ -837,6 +840,10 @@ function summarizeAnswersByAxis({ answers, bankById }) {
     summaries.set(axis, summary);
   }
   return [...summaries.values()].sort((left, right) => left.axis.localeCompare(right.axis));
+}
+
+function isAgreeDisagreeAnswer(answer) {
+  return answer.pole_a === "賛成" && answer.pole_b === "反対";
 }
 
 function answerDirection(summary) {
