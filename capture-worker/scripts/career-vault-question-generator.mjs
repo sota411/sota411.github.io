@@ -30,6 +30,7 @@ const ALLOWED_DIFF_PATHS = new Set([QUESTION_BANK_PATH, PROFILE_PATH, ASSESSMENT
 const TARGET_TOTAL = 12;
 const TARGET_TRUNK = 8;
 const TARGET_BRANCH = 4;
+const CODEX_EXEC_TIMEOUT_MS = parseCodexExecTimeoutMs(process.env.CODEX_EXEC_TIMEOUT_MS);
 const PROFILE_TRUNK_AXES = [
   ["uncertainty_basis", "意思決定の根拠"],
   ["growth_environment", "成長環境"],
@@ -134,7 +135,11 @@ function generateQuestions(jobId) {
     input: prompt,
     encoding: "utf8",
     maxBuffer: 1024 * 1024 * 8,
+    timeout: CODEX_EXEC_TIMEOUT_MS,
   });
+  if (result.error) {
+    throw new Error(`codex exec failed: ${result.error.message}`);
+  }
   if (result.status !== 0) {
     throw new Error(`codex exec failed: ${result.stderr || result.stdout}`);
   }
@@ -151,6 +156,17 @@ export function codexExecArgs(vaultDir = VAULT_DIR) {
     "read-only",
     "-",
   ];
+}
+
+export function parseCodexExecTimeoutMs(value) {
+  if (value === undefined || value === "") {
+    return 600000;
+  }
+  const timeoutMs = Number.parseInt(value, 10);
+  if (!Number.isSafeInteger(timeoutMs) || timeoutMs <= 0 || String(timeoutMs) !== value) {
+    throw new Error("CODEX_EXEC_TIMEOUT_MS must be a positive integer in milliseconds");
+  }
+  return timeoutMs;
 }
 
 function generationRequest(remaining) {

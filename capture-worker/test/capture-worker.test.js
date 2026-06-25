@@ -5,6 +5,7 @@ import {
   buildCodexPrompt,
   codexExecArgs,
   extractJson,
+  parseCodexExecTimeoutMs,
   renderSelfUnderstandingAssessmentState,
   renderSelfUnderstandingProfile,
   runGenerator,
@@ -576,6 +577,13 @@ describe("career-vault-question-generator validation", () => {
       "-",
     ]);
     expect(codexExecArgs("/tmp/vault")).not.toContain("--ask-for-approval");
+  });
+
+  it("parses codex exec timeout from a positive integer", () => {
+    expect(parseCodexExecTimeoutMs(undefined)).toBe(600000);
+    expect(parseCodexExecTimeoutMs("120000")).toBe(120000);
+    expect(() => parseCodexExecTimeoutMs("0")).toThrow("CODEX_EXEC_TIMEOUT_MS must be a positive integer");
+    expect(() => parseCodexExecTimeoutMs("abc")).toThrow("CODEX_EXEC_TIMEOUT_MS must be a positive integer");
   });
 
   it("updates derived understanding files without generating questions when no job is queued", async () => {
