@@ -417,8 +417,12 @@ function commitAndPush(message) {
 }
 
 function changedWorktreePaths() {
-  return capture("git", ["-c", "core.quotepath=false", "status", "--porcelain=v1", "--untracked-files=all"])
-    .trim()
+  return parsePorcelainPaths(capture("git", ["-c", "core.quotepath=false", "status", "--porcelain=v1", "--untracked-files=all"]));
+}
+
+export function parsePorcelainPaths(output) {
+  return output
+    .replace(/\n$/, "")
     .split(/\n/)
     .filter(Boolean)
     .map(parsePorcelainPath);

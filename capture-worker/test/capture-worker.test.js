@@ -6,6 +6,7 @@ import {
   codexExecArgs,
   extractJson,
   parseCodexExecTimeoutMs,
+  parsePorcelainPaths,
   parsePorcelainPath,
   renderSelfUnderstandingAssessmentState,
   renderSelfUnderstandingProfile,
@@ -595,6 +596,10 @@ describe("career-vault-question-generator validation", () => {
     expect(parsePorcelainPath(" M 00_self/identity/自己理解プロフィール.md")).toBe("00_self/identity/自己理解プロフィール.md");
     expect(parsePorcelainPath("M  00_self/identity/自己理解プロフィール.md")).toBe("00_self/identity/自己理解プロフィール.md");
     expect(parsePorcelainPath("R  old.md -> 02_work/vault_ops/自己理解質問バンク.md")).toBe("02_work/vault_ops/自己理解質問バンク.md");
+    expect(parsePorcelainPaths(" M 00_self/identity/自己理解アセスメント状態.md\n M 00_self/identity/自己理解プロフィール.md\n")).toEqual([
+      "00_self/identity/自己理解アセスメント状態.md",
+      "00_self/identity/自己理解プロフィール.md",
+    ]);
   });
 
   it("updates derived understanding files without generating questions when no job is queued", async () => {
