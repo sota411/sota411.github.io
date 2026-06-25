@@ -181,6 +181,24 @@ https://qiita.com/example/items/1
 
 Source: <https://qiita.com/example/items/1>
 `;
+const LEGACY_KNOWLEDGE_CAPTURE_PATH = "04_knowledge/inbox/2026/06/20260620-014656-redtea-on-x-legacy-capture.md";
+const LEGACY_KNOWLEDGE_CAPTURE_MARKDOWN = `---
+created: "2026-06-19T16:46:56.125Z"
+source: "web"
+title: "redtea on X: legacy capture"
+url: "https://x.com/Syuiro_2/status/2067888881572397430"
+status: inbox
+tags:
+  - capture
+  - url
+---
+
+# redtea on X: legacy capture
+
+https://x.com/Syuiro_2/status/2067888881572397430
+
+Source: <https://x.com/Syuiro_2/status/2067888881572397430>
+`;
 
 function generatedCaptureMarkdown({
   target,
@@ -1636,6 +1654,43 @@ describe("createHandler memo and answer insight views", () => {
       env: BASE_ENV,
       roots: ["03_journal/inbox/", "04_knowledge/inbox/"],
     });
+  });
+
+  it("reads legacy capture files without type, target, captured_at, or source_url frontmatter", async () => {
+    const store = vaultStore({
+      [LEGACY_KNOWLEDGE_CAPTURE_PATH]: {
+        sha: "legacy-knowledge-sha",
+        content: LEGACY_KNOWLEDGE_CAPTURE_MARKDOWN,
+      },
+    });
+    const handler = createHandler({
+      verifyAccessJwt: vi.fn().mockResolvedValue(),
+      listVaultFiles: store.listVaultFiles,
+      readVaultFile: store.readVaultFile,
+    });
+
+    const list = await handler(new Request("https://capture.sota411.me/api/captures?target=knowledge"), BASE_ENV);
+    const listBody = await list.json();
+    const detail = await handler(
+      new Request(`https://capture.sota411.me/api/captures/detail?path=${encodeURIComponent(LEGACY_KNOWLEDGE_CAPTURE_PATH)}`),
+      BASE_ENV,
+    );
+    const detailBody = await detail.json();
+
+    expect(list.status).toBe(200);
+    expect(listBody.items).toHaveLength(1);
+    expect(listBody.items[0]).toMatchObject({
+      path: LEGACY_KNOWLEDGE_CAPTURE_PATH,
+      target: "knowledge",
+      status: "inbox",
+      capturedAt: "2026-06-19T16:46:56.125Z",
+      sourceUrl: "https://x.com/Syuiro_2/status/2067888881572397430",
+      sourceHost: "x.com",
+      kind: "URL",
+    });
+    expect(detail.status).toBe(200);
+    expect(detailBody.item.body).toContain("https://x.com/Syuiro_2/status/2067888881572397430");
+    expect(detailBody.item.body).not.toContain("Source:");
   });
 
   it("paginates capture list reads to stay within the Worker subrequest budget", async () => {

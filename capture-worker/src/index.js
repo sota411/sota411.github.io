@@ -3973,30 +3973,35 @@ function renderMarkdown(capture, createdAt) {
 function parseCaptureFile({ path, sha, content, includeBody }) {
   const parsed = parseCaptureFrontmatter(content);
   const frontmatter = parsed.frontmatter;
-  if (frontmatter.type !== "capture") {
+  const tags = Array.isArray(frontmatter.tags) ? frontmatter.tags : [];
+  if (frontmatter.type && frontmatter.type !== "capture") {
     throw new CaptureError(500, "Capture file type is invalid");
   }
-  if (frontmatter.target !== "journal" && frontmatter.target !== "knowledge") {
+  if (!frontmatter.type && !tags.includes("capture")) {
+    throw new CaptureError(500, "Capture file type is invalid");
+  }
+  const target = frontmatter.target || captureTargetFromPath(path);
+  if (target !== "journal" && target !== "knowledge") {
     throw new CaptureError(500, "Capture target is invalid");
   }
   if (frontmatter.status !== "inbox" && frontmatter.status !== "done") {
     throw new CaptureError(500, "Capture status is invalid");
   }
   const title = requiredFrontmatterString(frontmatter, "title");
-  const capturedAt = requiredFrontmatterString(frontmatter, "captured_at");
-  const sourceUrl = String(frontmatter.source_url || "");
-  const tags = Array.isArray(frontmatter.tags) ? frontmatter.tags : [];
+  const capturedAt = captureCapturedAt(frontmatter, path);
+  const sourceUrl = String(frontmatter.source_url || frontmatter.url || "");
+  const sourceHost = String(frontmatter.source_host || captureSourceHost(sourceUrl));
   const item = {
     path,
     sha,
-    target: frontmatter.target,
+    target,
     status: frontmatter.status,
     completed: frontmatter.status === "done",
     capturedAt,
     date: capturedAt.slice(0, 10),
     source: String(frontmatter.source || ""),
     sourceUrl,
-    sourceHost: String(frontmatter.source_host || ""),
+    sourceHost,
     title,
     titleShort: String(frontmatter.title_short || title),
     kind: tags.includes("url") ? "URL" : "メモ",
@@ -4069,6 +4074,33 @@ function requiredFrontmatterString(frontmatter, key) {
     throw new CaptureError(500, `Capture ${key} is missing`);
   }
   return value;
+}
+
+function captureCapturedAt(frontmatter, path) {
+  const value = String(frontmatter.captured_at || frontmatter.created || "").trim();
+  if (value) {
+    return value;
+  }
+  const isoDate = captureDateFromPath(path);
+  if (isoDate) {
+    return `${isoDate}T00:00:00.000Z`;
+  }
+  const legacyDate = path.match(/(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})(\d{2})/);
+  if (legacyDate) {
+    return `${legacyDate[1]}-${legacyDate[2]}-${legacyDate[3]}T${legacyDate[4]}:${legacyDate[5]}:${legacyDate[6]}.000Z`;
+  }
+  throw new CaptureError(500, "Capture captured_at is missing");
+}
+
+function captureSourceHost(sourceUrl) {
+  if (!sourceUrl) {
+    return "";
+  }
+  try {
+    return new URL(sourceUrl).hostname;
+  } catch (_error) {
+    return "";
+  }
 }
 
 function captureBody(body) {
