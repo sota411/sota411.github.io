@@ -970,28 +970,33 @@ a:focus-visible {
   color: #242424;
 }
 
-.answer-summary-grid {
+.answer-summary-grid,
+.summary-signal-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   border-bottom: 1px solid var(--line);
 }
 
-.answer-summary-item {
+.answer-summary-item,
+.summary-signal-card {
   display: grid;
   gap: 9px;
   border-right: 1px solid var(--line);
   padding: 0 22px 24px;
 }
 
-.answer-summary-item:first-child {
+.answer-summary-item:first-child,
+.summary-signal-card:first-child {
   padding-left: 0;
 }
 
-.answer-summary-item:last-child {
+.answer-summary-item:last-child,
+.summary-signal-card:last-child {
   border-right: 0;
 }
 
-.answer-summary-item span {
+.answer-summary-item span,
+.summary-signal-card span {
   color: var(--muted);
   font-size: 13px;
   font-weight: 800;
@@ -1009,6 +1014,175 @@ a:focus-visible {
   font-size: 15px;
   font-weight: 800;
   line-height: 1.45;
+}
+
+.summary-signal-card strong {
+  color: #111111;
+  font-size: 18px;
+  font-weight: 850;
+  line-height: 1.45;
+}
+
+.summary-signal-card small {
+  color: #555555;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.55;
+}
+
+.profile-cluster-list {
+  display: grid;
+  gap: 16px;
+}
+
+.profile-cluster {
+  display: grid;
+  gap: 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 18px;
+  background: #ffffff;
+}
+
+.profile-cluster-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.profile-cluster-title {
+  margin: 0;
+  color: #171717;
+  font-size: 18px;
+  font-weight: 850;
+  line-height: 1.45;
+}
+
+.profile-cluster-confidence {
+  flex: 0 0 auto;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  padding: 5px 9px;
+  color: #444444;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.profile-cluster-reading {
+  margin: 0;
+  color: #333333;
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.65;
+}
+
+.cluster-scale {
+  position: relative;
+  height: 18px;
+  display: block;
+}
+
+.cluster-scale::before {
+  content: "";
+  position: absolute;
+  inset: 7px 0;
+  background: linear-gradient(90deg, #eeeeec 0%, #cfcfcd 50%, #242424 100%);
+}
+
+.cluster-scale::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  left: 50%;
+  width: 1px;
+  background: rgba(0, 0, 0, 0.24);
+}
+
+.cluster-scale-marker {
+  position: absolute;
+  top: 0;
+  width: 12px;
+  height: 18px;
+  border: 2px solid #111111;
+  border-radius: 999px;
+  background: #ffffff;
+  transform: translateX(-50%);
+}
+
+.cluster-scale-labels {
+  display: flex;
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.cluster-answer-dots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.cluster-answer-dot {
+  width: 18px;
+  height: 18px;
+  border: 2px solid #242424;
+  border-radius: 50%;
+  background: #ffffff;
+}
+
+.cluster-answer-dot[data-score="2"],
+.cluster-answer-dot[data-score="1"] {
+  background: #242424;
+}
+
+.cluster-answer-dot[data-score="0"] {
+  background: #cfcfcd;
+}
+
+.cluster-answer-dot[data-score="-1"],
+.cluster-answer-dot[data-score="-2"] {
+  border-color: #a2a2a0;
+}
+
+.cluster-evidence {
+  border-top: 1px solid var(--line);
+  padding-top: 2px;
+}
+
+.cluster-evidence summary {
+  cursor: pointer;
+  color: #222222;
+  font-size: 13px;
+  font-weight: 850;
+}
+
+.cluster-evidence-list {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.cluster-evidence-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px;
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+  color: #333333;
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.55;
+}
+
+.cluster-evidence-row strong {
+  color: #151515;
+  font-size: 12px;
+  font-weight: 850;
+  white-space: nowrap;
 }
 
 .answer-distribution {
@@ -1094,6 +1268,7 @@ a:focus-visible {
 }
 
 .axis-list,
+.profile-cluster-list,
 .answer-log-list,
 .insight-list {
   display: grid;
@@ -1346,15 +1521,34 @@ a:focus-visible {
     gap: 8px;
   }
 
-  .answer-summary-grid {
+  .answer-summary-grid,
+  .summary-signal-grid {
     grid-template-columns: 1fr;
     border-bottom: 0;
   }
 
-  .answer-summary-item {
+  .answer-summary-item,
+  .summary-signal-card {
     border-right: 0;
     border-bottom: 1px solid var(--line);
     padding: 0 0 18px;
+  }
+
+  .profile-cluster {
+    padding: 16px;
+  }
+
+  .profile-cluster-header {
+    display: grid;
+    gap: 10px;
+  }
+
+  .profile-cluster-confidence {
+    justify-self: start;
+  }
+
+  .cluster-evidence-row {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .answer-distribution {
@@ -2547,11 +2741,12 @@ loadMemos().catch((error) => setStatus(error instanceof Error ? error.message : 
 const ANSWERS_JS = `const app = document.getElementById("answers-app");
 const answerStatus = document.getElementById("answer-status");
 const answeredMetric = document.getElementById("answered-metric");
-const remainingMetric = document.getElementById("remaining-metric");
-const tendencyMetric = document.getElementById("tendency-metric");
+const coverageMetric = document.getElementById("coverage-metric");
+const conditionalMetric = document.getElementById("conditional-metric");
+const summarySignalList = document.getElementById("summary-signal-list");
+const clusterList = document.getElementById("cluster-list");
 const distributionDonut = document.getElementById("answer-donut");
 const distributionLegend = document.getElementById("answer-legend");
-const axisList = document.getElementById("axis-list");
 const answerLogList = document.getElementById("answer-log-list");
 const insightList = document.getElementById("insight-list");
 const updatedAt = document.getElementById("answers-updated-at");
@@ -2599,14 +2794,109 @@ async function loadInsights() {
 function renderInsights(insights) {
   const total = insights.totals.answered || 0;
   const queuedTotal = insights.totals.totalQuestions || 0;
+  const coverage = insights.coverage || {};
+  const summarySignals = insights.summarySignals || {};
   answeredMetric.innerHTML = '<strong>' + total + '</strong><small>/ ' + queuedTotal + '問</small>';
-  remainingMetric.innerHTML = '<strong>' + insights.totals.remaining + '</strong><small>問</small>';
-  tendencyMetric.textContent = insights.strongestTendency || "未回答";
+  coverageMetric.innerHTML = '<strong>' + (coverage.multiAnswerClusters || 0) + '</strong><small>/ ' + (coverage.clusters || 0) + 'テーマ</small>';
+  conditionalMetric.innerHTML = '<strong>' + (coverage.conditionalClusters || 0) + '</strong><small>テーマ</small>';
   updatedAt.textContent = insights.updatedAt ? "最終更新: " + insights.updatedAt : "";
+  renderSummarySignals(summarySignals, coverage);
+  renderClusters(insights.clusters || []);
   renderDistribution(insights.distribution, total);
-  renderAxes(insights.axisSummaries || []);
   renderAnswerLog(insights.recentAnswers || []);
   renderInsightList(insights.tendencies || []);
+}
+
+function renderSummarySignals(summarySignals, coverage) {
+  summarySignalList.innerHTML = "";
+  const remainingTrunks = coverage.remainingTrunks || [];
+  const cards = [
+    {
+      label: "いま見えている輪郭",
+      title: summarySignals.primary || "未回答",
+      detail: "複数回答があるテーマを優先して表示します。",
+    },
+    {
+      label: "条件で変わる領域",
+      title: namesOrFallback(summarySignals.conditional, "まだ目立つ条件差はありません"),
+      detail: "賛成/反対や保留が混ざるテーマです。",
+    },
+    {
+      label: "まだ薄い領域",
+      title: namesOrFallback(summarySignals.thin, remainingTrunks.length ? "未回答の幹あり" : "追加回答待ち"),
+      detail: remainingTrunks.length
+        ? "未回答の幹: " + remainingTrunks.slice(0, 3).map((item) => item.label).join("、")
+        : "1問だけのテーマは断定せず仮説扱いにします。",
+    },
+  ];
+  for (const card of cards) {
+    const item = document.createElement("article");
+    item.className = "summary-signal-card";
+    item.innerHTML =
+      '<span>' + escapeHtml(card.label) + '</span>' +
+      '<strong>' + escapeHtml(card.title) + '</strong>' +
+      '<small>' + escapeHtml(card.detail) + '</small>';
+    summarySignalList.append(item);
+  }
+}
+
+function namesOrFallback(items, fallback) {
+  const names = (items || []).slice(0, 2).map((item) => item.label).filter(Boolean);
+  return names.length ? names.join("、") : fallback;
+}
+
+function renderClusters(clusters) {
+  clusterList.innerHTML = "";
+  if (!clusters.length) {
+    clusterList.innerHTML = '<p class="empty-state">まだ自己理解マップを作れる回答がありません。</p>';
+    return;
+  }
+  for (const cluster of clusters) {
+    const article = document.createElement("article");
+    article.className = "profile-cluster";
+    article.innerHTML =
+      '<div class="profile-cluster-header">' +
+        '<h3 class="profile-cluster-title">' + escapeHtml(cluster.label) + '</h3>' +
+        '<span class="profile-cluster-confidence">' + escapeHtml(cluster.confidence) + '</span>' +
+      '</div>' +
+      '<p class="profile-cluster-reading">' + escapeHtml(cluster.direction + " / " + cluster.reading) + '</p>' +
+      clusterScale(cluster) +
+      '<div class="cluster-answer-dots" aria-label="根拠回答">' + clusterDots(cluster.items || []) + '</div>' +
+      '<details class="cluster-evidence">' +
+        '<summary>根拠質問 ' + (cluster.evidenceIds || []).length + '件</summary>' +
+        '<div class="cluster-evidence-list">' + clusterEvidenceRows(cluster.items || []) + '</div>' +
+      '</details>';
+    clusterList.append(article);
+  }
+}
+
+function clusterScale(cluster) {
+  const percent = clampPercent(cluster.scorePercent);
+  return '<div>' +
+    '<span class="cluster-scale" aria-label="' + escapeHtml(cluster.direction) + '">' +
+      '<span class="cluster-scale-marker" style="left:' + percent + '%"></span>' +
+    '</span>' +
+    '<div class="cluster-scale-labels"><span>反対</span><span>中立</span><span>賛成</span></div>' +
+  '</div>';
+}
+
+function clusterDots(items) {
+  return items.map((item) =>
+    '<span class="cluster-answer-dot" data-score="' + escapeHtml(item.score) + '" title="' +
+      escapeHtml(item.answerLabel + " / " + (item.theme || item.axis || item.id)) + '"></span>'
+  ).join("");
+}
+
+function clusterEvidenceRows(items) {
+  if (!items.length) {
+    return '<p class="empty-state">根拠質問がありません。</p>';
+  }
+  return items.map((item) =>
+    '<div class="cluster-evidence-row">' +
+      '<span>' + escapeHtml(item.questionText || item.id) + '</span>' +
+      '<strong>' + escapeHtml(item.answerLabel) + '</strong>' +
+    '</div>'
+  ).join("");
 }
 
 function renderDistribution(distribution, total) {
@@ -2667,59 +2957,6 @@ function createDonutSvg(distribution, total, order) {
   return svg;
 }
 
-function renderAxes(axes) {
-  axisList.innerHTML = "";
-  if (!axes.length) {
-    axisList.innerHTML = '<p class="empty-state">まだ軸別傾向を出せる回答がありません。</p>';
-    return;
-  }
-  for (const axis of axes) {
-    const total = axis.total || 1;
-    const disagreeWidth = Math.round((axis.counts.disagree || 0) / total * 100);
-    const neutralWidth = Math.round((axis.counts.neutral || 0) / total * 100);
-    const agreeWidth = Math.max(0, 100 - disagreeWidth - neutralWidth);
-    const row = document.createElement("div");
-    row.className = "axis-row";
-    const svg = axisBarSvg({ disagreeWidth, neutralWidth, agreeWidth });
-    row.innerHTML =
-      '<span class="axis-name">' + escapeHtml(axis.label) + '</span>' +
-      '<span class="axis-count">' + axis.total + '</span>';
-    const holder = document.createElement("span");
-    holder.className = "axis-bar";
-    holder.setAttribute("aria-label", axis.direction);
-    holder.append(svg);
-    row.append(holder);
-    axisList.append(row);
-  }
-}
-
-function axisBarSvg({ disagreeWidth, neutralWidth, agreeWidth }) {
-  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-  svg.setAttribute("viewBox", "0 0 100 14");
-  svg.setAttribute("preserveAspectRatio", "none");
-  svg.setAttribute("width", "100%");
-  svg.setAttribute("height", "14");
-  let x = 0;
-  for (const segment of [
-    { width: disagreeWidth, color: "#e4e4e2" },
-    { width: neutralWidth, color: "#cfcfcd" },
-    { width: agreeWidth, color: "#242424" },
-  ]) {
-    if (segment.width <= 0) {
-      continue;
-    }
-    const rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
-    rect.setAttribute("x", String(x));
-    rect.setAttribute("y", "0");
-    rect.setAttribute("width", String(segment.width));
-    rect.setAttribute("height", "14");
-    rect.setAttribute("fill", segment.color);
-    svg.append(rect);
-    x += segment.width;
-  }
-  return svg;
-}
-
 function renderAnswerLog(answers) {
   answerLogList.innerHTML = "";
   if (!answers.length) {
@@ -2754,6 +2991,14 @@ function shortDate(value) {
   }
   const parts = value.split("-");
   return parts.length === 3 ? parts[1] + "/" + parts[2] : value;
+}
+
+function clampPercent(value) {
+  const number = Number(value);
+  if (!Number.isFinite(number)) {
+    return 50;
+  }
+  return Math.max(0, Math.min(100, Math.round(number)));
 }
 
 function escapeHtml(value) {
@@ -3498,7 +3743,9 @@ function buildSelfUnderstandingInsights(state, now) {
     distribution[answer.answer] += 1;
   }
   const axisSummaries = summarizeAnswersByAxisForInsights(answers);
-  const strongest = axisSummaries.find((axis) => axis.total > 0 && axis.direction !== "中立寄り") || axisSummaries[0] || null;
+  const clusters = summarizeAnswerClustersForInsights({ answers, questions: state.questions });
+  const coverage = buildAnswerCoverage({ answers, clusters, remainingQuestions: state.remainingQuestions });
+  const summarySignals = buildSummarySignalsForInsights({ clusters, remainingQuestions: state.remainingQuestions });
   return {
     totals: {
       answered: answers.length,
@@ -3509,12 +3756,16 @@ function buildSelfUnderstandingInsights(state, now) {
     },
     distribution,
     axisSummaries,
-    strongestTendency: strongest ? `${strongest.label}: ${strongest.direction}` : "未回答",
+    clusters,
+    coverage,
+    summarySignals,
+    strongestTendency: summarySignals.primary || "未回答",
     recentAnswers: answers.slice().reverse().slice(0, 20),
     tendencies: renderInsightTendencies({
       answers,
-      axisSummaries,
+      clusters,
       remainingQuestions: state.remainingQuestions,
+      summarySignals,
     }),
     updatedAt: formatTokyoDateTime(now),
   };
@@ -3531,6 +3782,7 @@ function enrichAnswerInsight(answer, question, index) {
     theme: question ? question.theme : answer.axis,
     axis: question ? question.axis : answer.axis,
     coverageRole: question ? question.coverageRole : "",
+    parentId: question ? question.parentId : "",
     questionText: question ? question.questionText : "",
     answer: answer.answer,
     answerLabel: ANSWER_LABELS[answer.answer],
@@ -3597,28 +3849,233 @@ function answerAxisDirection(group) {
   return "混在";
 }
 
-function renderInsightTendencies({ answers, axisSummaries, remainingQuestions }) {
+function summarizeAnswerClustersForInsights({ answers, questions }) {
+  const questionsById = new Map(questions.map((question) => [question.id, question]));
+  const groups = new Map();
+  for (const answer of answers) {
+    const rootQuestion = rootQuestionForAnswer(answer, questionsById);
+    const key = rootQuestion ? rootQuestion.id : answer.axis || "unknown";
+    if (!groups.has(key)) {
+      groups.set(key, {
+        id: key,
+        label: rootQuestion ? rootQuestion.theme : answer.theme || answer.axis || "未分類",
+        rootAxis: rootQuestion ? rootQuestion.axis : answer.axis || "unknown",
+        total: 0,
+        score: 0,
+        counts: {
+          agree: 0,
+          neutral: 0,
+          disagree: 0,
+        },
+        evidenceIds: [],
+        items: [],
+      });
+    }
+    const group = groups.get(key);
+    group.total += 1;
+    group.score += answer.score;
+    group.evidenceIds.push(answer.id);
+    if (answer.score > 0) {
+      group.counts.agree += 1;
+    } else if (answer.score < 0) {
+      group.counts.disagree += 1;
+    } else {
+      group.counts.neutral += 1;
+    }
+    group.items.push({
+      id: answer.id,
+      theme: answer.theme,
+      axis: answer.axis,
+      coverageRole: answer.coverageRole,
+      questionText: answer.questionText,
+      answer: answer.answer,
+      answerLabel: answer.answerLabel,
+      score: answer.score,
+      askedAt: answer.askedAt,
+    });
+  }
+  return [...groups.values()]
+    .map((group) => {
+      const averageScore = group.total > 0 ? group.score / group.total : 0;
+      return {
+        ...group,
+        averageScore: Number(averageScore.toFixed(2)),
+        scorePercent: scorePercent(averageScore),
+        direction: answerClusterDirection(group),
+        confidence: answerClusterConfidence(group),
+        reading: answerClusterReading(group, averageScore),
+        items: group.items.sort((left, right) => left.id.localeCompare(right.id)),
+      };
+    })
+    .sort((left, right) => {
+      const confidenceDiff = confidenceRank(right.confidence) - confidenceRank(left.confidence);
+      if (confidenceDiff !== 0) {
+        return confidenceDiff;
+      }
+      const totalDiff = right.total - left.total;
+      if (totalDiff !== 0) {
+        return totalDiff;
+      }
+      const scoreDiff = Math.abs(right.averageScore) - Math.abs(left.averageScore);
+      return scoreDiff !== 0 ? scoreDiff : left.label.localeCompare(right.label);
+    });
+}
+
+function rootQuestionForAnswer(answer, questionsById) {
+  let question = questionsById.get(answer.id);
+  let guard = 0;
+  while (question && question.parentId && guard < 12) {
+    const parent = questionsById.get(question.parentId);
+    if (!parent) {
+      break;
+    }
+    question = parent;
+    guard += 1;
+  }
+  return question || null;
+}
+
+function answerClusterDirection(group) {
+  if (group.counts.agree > 0 && group.counts.disagree > 0) {
+    return "条件で変わる";
+  }
+  if (group.counts.neutral > 0 && group.counts.neutral >= group.counts.agree && group.counts.neutral >= group.counts.disagree) {
+    return "保留が多い";
+  }
+  if (group.score > 0) {
+    return "賛成寄り";
+  }
+  if (group.score < 0) {
+    return "反対寄り";
+  }
+  return "中立寄り";
+}
+
+function answerClusterConfidence(group) {
+  if (group.total >= 3) {
+    return "輪郭あり";
+  }
+  if (group.total === 2) {
+    return "検証中";
+  }
+  return "仮説";
+}
+
+function confidenceRank(value) {
+  if (value === "輪郭あり") {
+    return 3;
+  }
+  if (value === "検証中") {
+    return 2;
+  }
+  return 1;
+}
+
+function answerClusterReading(group, averageScore) {
+  if (group.counts.agree > 0 && group.counts.disagree > 0) {
+    return "条件によって判断が割れています。どの制約で反転するかが次の検証点です。";
+  }
+  if (group.counts.neutral > 0) {
+    return "判断保留が含まれています。場面条件を分けると輪郭が出やすい領域です。";
+  }
+  if (group.total < 2) {
+    return "まだ1問だけの仮説です。関連する枝質問で確かめる必要があります。";
+  }
+  if (averageScore >= 1.2) {
+    return "このテーマでは賛成側の判断が強く出ています。";
+  }
+  if (averageScore > 0) {
+    return "このテーマではやや賛成側に寄っています。";
+  }
+  if (averageScore <= -1.2) {
+    return "このテーマでは反対側の判断が強く出ています。";
+  }
+  if (averageScore < 0) {
+    return "このテーマではやや反対側に寄っています。";
+  }
+  return "このテーマでは中立に近い判断です。";
+}
+
+function scorePercent(score) {
+  return Math.round(((Math.max(-2, Math.min(2, score)) + 2) / 4) * 100);
+}
+
+function buildAnswerCoverage({ answers, clusters, remainingQuestions }) {
+  const answeredTrunks = new Set(clusters.map((cluster) => cluster.id));
+  const remainingTrunks = remainingQuestions
+    .filter((question) => question.coverageRole === "trunk")
+    .filter((question) => !answeredTrunks.has(question.id));
+  return {
+    answered: answers.length,
+    clusters: clusters.length,
+    multiAnswerClusters: clusters.filter((cluster) => cluster.total >= 2).length,
+    conditionalClusters: clusters.filter((cluster) => cluster.direction === "条件で変わる" || cluster.direction === "保留が多い").length,
+    singleAnswerClusters: clusters.filter((cluster) => cluster.total < 2).length,
+    remainingTrunks: remainingTrunks.map((question) => ({
+      id: question.id,
+      label: question.theme || question.axis,
+      axis: question.axis,
+    })),
+  };
+}
+
+function buildSummarySignalsForInsights({ clusters, remainingQuestions }) {
+  const stable = clusters
+    .filter((cluster) => cluster.total >= 2 && cluster.direction !== "条件で変わる" && cluster.direction !== "保留が多い")
+    .sort((left, right) => Math.abs(right.averageScore) - Math.abs(left.averageScore))
+    .slice(0, 3);
+  const conditional = clusters
+    .filter((cluster) => cluster.direction === "条件で変わる" || cluster.direction === "保留が多い")
+    .slice(0, 3);
+  const thin = clusters
+    .filter((cluster) => cluster.total < 2)
+    .slice(0, 4);
+  const remainingTrunks = remainingQuestions
+    .filter((question) => question.coverageRole === "trunk")
+    .slice(0, 4)
+    .map((question) => question.theme || question.axis);
+  const primary = stable[0]
+    ? `${stable[0].label}: ${stable[0].direction}`
+    : conditional[0]
+      ? `${conditional[0].label}: ${conditional[0].direction}`
+      : thin[0]
+        ? `${thin[0].label}: 仮説段階`
+        : "未回答";
+  return {
+    primary,
+    stable,
+    conditional,
+    thin,
+    remainingTrunks,
+  };
+}
+
+function renderInsightTendencies({ answers, clusters, remainingQuestions, summarySignals }) {
   if (!answers.length) {
     return ["まだ回答がないため、傾向は未判定です。"];
   }
   const tendencies = [];
-  const strongest = axisSummaries[0];
+  const strongest = summarySignals.stable[0];
   if (strongest) {
-    tendencies.push(`${strongest.label} は ${strongest.direction} が最も強く出ています。`);
+    tendencies.push(`${strongest.label} は複数回答で ${strongest.direction} が出ています。`);
   }
-  const mixed = axisSummaries
-    .filter((axis) => axis.counts.agree > 0 && axis.counts.disagree > 0)
+  const mixed = clusters
+    .filter((cluster) => cluster.direction === "条件で変わる")
     .slice(0, 2)
-    .map((axis) => axis.label);
+    .map((cluster) => cluster.label);
   if (mixed.length) {
-    tendencies.push(`${mixed.join("、")} は賛成と反対が混在しており、条件差を検証する価値があります。`);
+    tendencies.push(`${mixed.join("、")} は条件によって判断が変わっています。`);
   }
-  const neutral = axisSummaries
-    .filter((axis) => axis.direction === "中立寄り")
+  const neutral = clusters
+    .filter((cluster) => cluster.direction === "保留が多い")
     .slice(0, 2)
-    .map((axis) => axis.label);
+    .map((cluster) => cluster.label);
   if (neutral.length) {
     tendencies.push(`${neutral.join("、")} は中立回答が多く、追加質問で輪郭を出します。`);
+  }
+  const thin = summarySignals.thin.slice(0, 2).map((cluster) => cluster.label);
+  if (!tendencies.length && thin.length) {
+    tendencies.push(`${thin.join("、")} はまだ1問だけの仮説です。`);
   }
   const remainingTrunks = remainingQuestions
     .filter((question) => question.coverageRole === "trunk")
@@ -5128,27 +5585,34 @@ function renderAnswersPage() {
             </div>
             <div class="answer-summary-grid">
               <p id="answered-metric" class="answer-summary-item"><span>回答済み</span><strong>0</strong></p>
-              <p id="remaining-metric" class="answer-summary-item"><span>残りの質問</span><strong>0</strong></p>
-              <p class="answer-summary-item"><span>最も強い傾向</span><small id="tendency-metric">未回答</small></p>
+              <p id="coverage-metric" class="answer-summary-item"><span>輪郭が出たテーマ</span><strong>0</strong></p>
+              <p id="conditional-metric" class="answer-summary-item"><span>条件差</span><strong>0</strong></p>
             </div>
+          </section>
+
+          <section class="view-section" aria-labelledby="summary-signal-title">
+            <div class="answer-section-header">
+              <h2 id="summary-signal-title">自己像の要約</h2>
+            </div>
+            <div id="summary-signal-list" class="summary-signal-grid"></div>
+          </section>
+
+          <section class="view-section" aria-labelledby="cluster-title">
+            <div class="answer-section-header">
+              <h2 id="cluster-title">自己理解マップ</h2>
+              <span>親テーマ別</span>
+            </div>
+            <div id="cluster-list" class="profile-cluster-list"></div>
           </section>
 
           <section class="view-section" aria-labelledby="distribution-title">
             <div class="answer-section-header">
-              <h2 id="distribution-title">回答分布（全体）</h2>
+              <h2 id="distribution-title">回答スタイル</h2>
             </div>
             <div class="answer-distribution">
-              <div id="answer-donut" class="answer-donut" data-center="0&#10;回答" aria-label="回答分布"></div>
+              <div id="answer-donut" class="answer-donut" data-center="0&#10;回答" aria-label="回答スタイル"></div>
               <div id="answer-legend" class="answer-legend"></div>
             </div>
-          </section>
-
-          <section class="view-section" aria-labelledby="axis-title">
-            <div class="answer-section-header">
-              <h2 id="axis-title">軸別の傾向</h2>
-              <span>回答数</span>
-            </div>
-            <div id="axis-list" class="axis-list"></div>
           </section>
 
           <section class="view-section" aria-labelledby="answer-log-title">

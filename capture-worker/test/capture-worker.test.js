@@ -1760,6 +1760,11 @@ describe("createHandler memo and answer insight views", () => {
     expect(answersTopbar).toContain('href="/answers" aria-current="page"');
     expect(memosHtml).toContain("/assets/memos.js");
     expect(answersHtml).toContain("/assets/answers.js");
+    expect(answersHtml).toContain("自己像の要約");
+    expect(answersHtml).toContain("自己理解マップ");
+    expect(answersHtml).toContain("回答スタイル");
+    expect(answersHtml).toContain('id="cluster-list"');
+    expect(answersHtml).toContain('id="summary-signal-list"');
   });
 
   it("lists capture memos with status, target, and date filters", async () => {
@@ -2044,6 +2049,16 @@ describe("createHandler memo and answer insight views", () => {
   });
 
   it("summarizes answer distribution, axis tendencies, and recent logs", async () => {
+    const bank = `# 自己理解質問バンク
+
+## 未回答キュー
+
+| id | status | domain | theme | coverage_role | parent_id | axis | question_text | pole_a | pole_b | question_intent | source_context | created_at |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| SQ-20260624-001 | queued | personality_values | 意思決定 | trunk |  | uncertainty_basis | 不確実な場面では、まずログや実行結果を見て判断材料を増やしたい。 | 賛成 | 反対 | intent | context | 2026-06-24 |
+| SQ-20260624-002 | queued | personality_values | 成長環境 | trunk |  | growth_environment | 成長できる環境として、強い人から深く問われ、判断の甘さをその場で見つけられる環境に惹かれる。 | 賛成 | 反対 | intent | context | 2026-06-24 |
+| SQ-20260624-003 | queued | personality_values | 意思決定の深掘り | branch | SQ-20260624-001 | evidence_threshold | 後戻りしにくい判断では、期限を切るより追加検証を優先したい。 | 賛成 | 反対 | intent | context | 2026-06-24 |
+`;
     const log = `# 自己理解質問ログ
 
 ## 回答ログ
@@ -2052,10 +2067,11 @@ describe("createHandler memo and answer insight views", () => {
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | SQ-20260624-001 | 2026-06-24 | personality_values | uncertainty_basis | 賛成 | 反対 | A2 | intent | context |
 | SQ-20260624-002 | 2026-06-25 | personality_values | growth_environment | 賛成 | 反対 | B1 | intent | context |
+| SQ-20260624-003 | 2026-06-25 | personality_values | evidence_threshold | 賛成 | 反対 | B2 | intent | context |
 | SQ-19990101-001 | 1999-01-01 | personality_values | old_axis | A | B | A2 | legacy | legacy_context |
 `;
     const store = vaultStore({
-      [QUESTION_BANK_PATH]: { sha: "bank-sha", content: QUESTION_BANK_MARKDOWN },
+      [QUESTION_BANK_PATH]: { sha: "bank-sha", content: bank },
       [QUESTION_LOG_PATH]: { sha: "log-sha", content: log },
     });
     const handler = createHandler({
@@ -2069,11 +2085,11 @@ describe("createHandler memo and answer insight views", () => {
 
     expect(response.status).toBe(200);
     expect(body.totals).toMatchObject({
-      answered: 2,
-      totalQuestions: 2,
+      answered: 3,
+      totalQuestions: 3,
       remaining: 0,
     });
-    expect(body.distribution).toMatchObject({ A2: 1, A1: 0, N0: 0, B1: 1, B2: 0 });
+    expect(body.distribution).toMatchObject({ A2: 1, A1: 0, N0: 0, B1: 1, B2: 1 });
     expect(body.axisSummaries).toEqual(expect.arrayContaining([
       expect.objectContaining({
         axis: "uncertainty_basis",
@@ -2088,13 +2104,36 @@ describe("createHandler memo and answer insight views", () => {
         evidenceIds: ["SQ-20260624-002"],
       }),
     ]));
+    expect(body.clusters).toEqual(expect.arrayContaining([
+      expect.objectContaining({
+        id: "SQ-20260624-001",
+        label: "意思決定",
+        total: 2,
+        direction: "条件で変わる",
+        confidence: "検証中",
+        evidenceIds: ["SQ-20260624-001", "SQ-20260624-003"],
+      }),
+      expect.objectContaining({
+        id: "SQ-20260624-002",
+        label: "成長環境",
+        total: 1,
+        confidence: "仮説",
+      }),
+    ]));
+    expect(body.coverage).toMatchObject({
+      clusters: 2,
+      multiAnswerClusters: 1,
+      conditionalClusters: 1,
+      singleAnswerClusters: 1,
+    });
+    expect(body.summarySignals.primary).toBe("意思決定: 条件で変わる");
     expect(body.recentAnswers[0]).toMatchObject({
-      id: "SQ-20260624-002",
-      answerLabel: "やや反対",
-      questionText: "成長できる環境として、強い人から深く問われ、判断の甘さをその場で見つけられる環境に惹かれる。",
+      id: "SQ-20260624-003",
+      answerLabel: "強く反対",
+      questionText: "後戻りしにくい判断では、期限を切るより追加検証を優先したい。",
     });
     expect(body.recentAnswers.map((answer) => answer.id)).not.toContain("SQ-19990101-001");
-    expect(body.tendencies.join("\n")).toContain("最も強く出ています");
+    expect(body.tendencies.join("\n")).toContain("条件によって判断が変わっています");
     expect(body.updatedAt).toBe("2026/06/25 12:00");
   });
 });
