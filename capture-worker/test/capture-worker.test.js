@@ -8,6 +8,7 @@ import {
   codexCommandCandidates,
   codexExecArgs,
   extractJson,
+  generationRequest,
   missingCodexExecFeatures,
   parseAnalysisCatalog,
   parseCodexExecTimeoutMs,
@@ -1058,6 +1059,46 @@ describe("career-vault-question-generator validation", () => {
     expect(prompt).toContain("trait_axis_id");
     expect(prompt).toContain("agree_trait_pole_id");
     expect(prompt).toContain("未カバー心理特性");
+    expect(prompt).toContain("今回作るべき心理特性スロット");
+  });
+
+  it("plans generation slots by balancing queued trait coverage", () => {
+    const remaining = [
+      { ...EXISTING_GENERATION_BANK[0], id: "SQ-20260624-001", trait_axis_id: "conscientiousness" },
+      { ...EXISTING_GENERATION_BANK[0], id: "SQ-20260624-002", trait_axis_id: "conscientiousness" },
+      { ...EXISTING_GENERATION_BANK[0], id: "SQ-20260624-003", trait_axis_id: "openness" },
+      { ...EXISTING_GENERATION_BANK[0], id: "SQ-20260624-004", trait_axis_id: "agreeableness" },
+      { ...EXISTING_GENERATION_BANK[0], id: "SQ-20260624-005", trait_axis_id: "agreeableness" },
+      { ...EXISTING_GENERATION_BANK[0], id: "SQ-20260624-006", trait_axis_id: "agreeableness" },
+    ];
+
+    const request = generationRequest({ remaining, traitCatalog: TEST_TRAIT_CATALOG, traitIndex: TEST_TRAIT_INDEX });
+
+    expect(request).toMatchObject({ trunk: 3, branch: 0, total: 3, target_queue_per_trait: 2 });
+    expect(request.slots.map((slot) => [slot.trait_axis_id, slot.coverage_role])).toEqual([
+      ["openness", "trunk"],
+      ["extraversion", "trunk"],
+      ["extraversion", "trunk"],
+    ]);
+  });
+
+  it("creates a balanced extra branch batch when every trait already has enough queued questions", () => {
+    const remaining = ["conscientiousness", "openness", "extraversion", "agreeableness"]
+      .flatMap((trait, traitIndex) => [0, 1, 2].map((index) => ({
+        ...EXISTING_GENERATION_BANK[0],
+        id: `SQ-20260624-${traitIndex}${index}`,
+        trait_axis_id: trait,
+      })));
+
+    const request = generationRequest({ remaining, traitCatalog: TEST_TRAIT_CATALOG, traitIndex: TEST_TRAIT_INDEX });
+
+    expect(request).toMatchObject({ trunk: 0, branch: 4, total: 4 });
+    expect(request.slots.map((slot) => [slot.trait_axis_id, slot.coverage_role])).toEqual([
+      ["conscientiousness", "branch"],
+      ["openness", "branch"],
+      ["extraversion", "branch"],
+      ["agreeableness", "branch"],
+    ]);
   });
 
   it("keeps generated ids and statuses under script control", () => {
@@ -1136,6 +1177,11 @@ describe("career-vault-question-generator validation", () => {
     ], { trunk: 0, branch: 1, total: 1 }, EXISTING_GENERATION_BANK, TEST_ANALYSIS_INDEX, TEST_TRAIT_INDEX)).toThrow(
       "trait_source contains an unknown source",
     );
+    expect(() => validateGeneratedQuestions([
+      { ...valid[0], question_text: EXISTING_GENERATION_BANK[0].question_text },
+    ], { trunk: 0, branch: 1, total: 1 }, EXISTING_GENERATION_BANK, TEST_ANALYSIS_INDEX, TEST_TRAIT_INDEX)).toThrow(
+      "question_text is too similar to an existing question",
+    );
     expect(validateGeneratedQuestions([
       {
         ...valid[0],
@@ -1158,6 +1204,82 @@ describe("career-vault-question-generator validation", () => {
         question_text: "ユーザー価値がとても重要な施策でも、設計上の違和感が強いなら、まずリスクを減らしたい。",
       },
     ]);
+  });
+
+  it("rejects generated questions that do not match requested trait slots", () => {
+    const request = {
+      trunk: 2,
+      branch: 0,
+      total: 2,
+      slots: [
+        { trait_axis_id: "openness", coverage_role: "trunk" },
+        { trait_axis_id: "extraversion", coverage_role: "trunk" },
+      ],
+    };
+    const generated = assignQuestionIds([
+      {
+        ...GENERATED_QUESTION,
+        coverage_role: "trunk",
+        parent_id: "",
+        trait_axis_id: "openness",
+        question_text: "自己理解では、すぐ役立つ強みを深掘りするよりも、まだ試していない領域にも時間を配りたい。",
+      },
+      {
+        ...GENERATED_QUESTION,
+        coverage_role: "trunk",
+        parent_id: "",
+        axis: "learning_with_feedback",
+        analysis_axis_id: "growth_condition",
+        agree_pole_id: "dense_feedback",
+        disagree_pole_id: "self_directed_trial",
+        tags: "growth",
+        trait_axis_id: "extraversion",
+        agree_trait_pole_id: "outward_energy",
+        disagree_trait_pole_id: "reserved_independent",
+        question_text: "学びを深める時は、一人で試す時間が減っても、早めに周囲へ見せて問いを受けたい。",
+      },
+    ], EXISTING_GENERATION_BANK);
+
+    expect(validateGeneratedQuestions(generated, request, EXISTING_GENERATION_BANK, TEST_ANALYSIS_INDEX, TEST_TRAIT_INDEX)).toEqual(generated);
+    expect(() => validateGeneratedQuestions([
+      { ...generated[0], trait_axis_id: "conscientiousness" },
+      generated[1],
+    ], request, EXISTING_GENERATION_BANK, TEST_ANALYSIS_INDEX, TEST_TRAIT_INDEX)).toThrow(
+      "generated question trait slots are invalid",
+    );
+  });
+
+  it("rejects duplicate trait and analysis pairs in one generated batch", () => {
+    const request = {
+      trunk: 2,
+      branch: 0,
+      total: 2,
+      slots: [
+        { trait_axis_id: "openness", coverage_role: "trunk" },
+        { trait_axis_id: "openness", coverage_role: "trunk" },
+      ],
+    };
+    const generated = assignQuestionIds([
+      {
+        ...GENERATED_QUESTION,
+        coverage_role: "trunk",
+        parent_id: "",
+        trait_axis_id: "openness",
+        question_text: "自己理解では、すぐ役立つ強みを深掘りするよりも、まだ試していない領域にも時間を配りたい。",
+      },
+      {
+        ...GENERATED_QUESTION,
+        coverage_role: "trunk",
+        parent_id: "",
+        trait_axis_id: "openness",
+        axis: "new_topic_sampling",
+        question_text: "学びの計画では、成果に近いテーマへ絞るよりも、遠い領域にも少しずつ触れておきたい。",
+      },
+    ], EXISTING_GENERATION_BANK);
+
+    expect(() => validateGeneratedQuestions(generated, request, EXISTING_GENERATION_BANK, TEST_ANALYSIS_INDEX, TEST_TRAIT_INDEX)).toThrow(
+      "generated trait/analysis pair is duplicated",
+    );
   });
 
   it("accepts only a bare JSON array from codex output", () => {

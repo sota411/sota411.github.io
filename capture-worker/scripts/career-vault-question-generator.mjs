@@ -33,8 +33,8 @@ const PROMPT_CONTEXT_PATHS = [
 ];
 const ALLOWED_DIFF_PATHS = new Set([QUESTION_BANK_PATH, PROFILE_PATH, ASSESSMENT_STATE_PATH, GENERATION_JOBS_PATH]);
 const TARGET_TOTAL = 12;
-const TARGET_TRUNK = 8;
-const TARGET_BRANCH = 4;
+const TARGET_QUEUE_PER_TRAIT = 2;
+const EXTRA_GENERATION_PER_TRAIT = 1;
 const CODEX_EXEC_TIMEOUT_MS = parseCodexExecTimeoutMs(process.env.CODEX_EXEC_TIMEOUT_MS);
 const CODEX_EXEC_HELP_TIMEOUT_MS = parsePositiveIntegerEnv(
   process.env.CODEX_EXEC_HELP_TIMEOUT_MS,
@@ -132,9 +132,13 @@ function generateQuestions(jobId) {
   const traitCatalog = parseTraitCatalog(readVaultFile(TRAIT_CATALOG_PATH, ""));
   const analysisIndex = buildAnalysisCatalogIndex(analysisCatalog);
   const traitIndex = buildTraitCatalogIndex(traitCatalog);
-  const answeredIds = new Set(parseAnswerLog(readVaultFile(QUESTION_LOG_PATH, "")).map((item) => item.id));
+  const answers = parseAnswerLog(readVaultFile(QUESTION_LOG_PATH, "")).filter(isAgreeDisagreeAnswer);
+  const answeredIds = new Set(answers.map((item) => item.id));
   const remaining = bank.filter((question) => question.status === "queued" && !answeredIds.has(question.id));
-  const request = generationRequest(remaining);
+  const request = generationRequest({ remaining, traitCatalog, traitIndex });
+  if (request.total === 0) {
+    return [];
+  }
   const prompt = buildCodexPrompt({ jobId, bank, remaining, request, analysisCatalog, traitCatalog });
   const outputDir = mkdtempSync(join(tmpdir(), "career-vault-codex-"));
   const outputPath = join(outputDir, "last-message.txt");
@@ -248,23 +252,62 @@ function oneLine(value) {
     .slice(0, 500);
 }
 
-function generationRequest(remaining) {
-  const currentTrunk = remaining.filter((question) => question.coverage_role === "trunk").length;
-  const currentBranch = remaining.filter((question) => question.coverage_role === "branch").length;
-  let trunk = Math.max(0, TARGET_TRUNK - currentTrunk);
-  let branch = Math.max(0, TARGET_BRANCH - currentBranch);
-  if (remaining.length >= TARGET_TOTAL && trunk + branch === 0) {
-    trunk = 2;
-    branch = 2;
-  }
-  while (remaining.length + trunk + branch < TARGET_TOTAL) {
-    if (trunk < branch * 2) {
-      trunk += 1;
-    } else {
-      branch += 1;
+export function generationRequest({ remaining, traitCatalog, traitIndex = buildTraitCatalogIndex(traitCatalog) }) {
+  const activeTraits = activeTraitAxesForGeneration(traitCatalog, traitIndex);
+  const queuedByTrait = countRemainingByTrait(remaining);
+  const slots = [];
+  for (const trait of activeTraits) {
+    const queued = queuedByTrait.get(trait.traitAxisId) || 0;
+    const gap = Math.max(0, TARGET_QUEUE_PER_TRAIT - queued);
+    for (let index = 0; index < gap; index += 1) {
+      slots.push(generationSlot(trait, "trunk", queued + index + 1, "trait_queue_gap"));
     }
   }
-  return { trunk, branch, total: trunk + branch };
+  if (!slots.length && remaining.length >= TARGET_TOTAL) {
+    for (const trait of activeTraits) {
+      for (let index = 0; index < EXTRA_GENERATION_PER_TRAIT; index += 1) {
+        slots.push(generationSlot(trait, "branch", index + 1, "manual_extra_balanced_batch"));
+      }
+    }
+  }
+  return generationRequestFromSlots(slots);
+}
+
+function activeTraitAxesForGeneration(traitCatalog, traitIndex) {
+  return traitCatalog.axes
+    .filter((trait) => trait.status === "active")
+    .map((trait) => traitIndex.activeAxesById.get(trait.traitAxisId))
+    .filter(Boolean);
+}
+
+function countRemainingByTrait(remaining) {
+  const counts = new Map();
+  for (const question of remaining) {
+    counts.set(question.trait_axis_id, (counts.get(question.trait_axis_id) || 0) + 1);
+  }
+  return counts;
+}
+
+function generationSlot(trait, coverageRole, slotIndex, reason) {
+  return {
+    trait_axis_id: trait.traitAxisId,
+    trait_label: trait.label,
+    coverage_role: coverageRole,
+    slot_index: slotIndex,
+    reason,
+  };
+}
+
+function generationRequestFromSlots(slots) {
+  const trunk = slots.filter((slot) => slot.coverage_role === "trunk").length;
+  const branch = slots.filter((slot) => slot.coverage_role === "branch").length;
+  return {
+    trunk,
+    branch,
+    total: slots.length,
+    target_queue_per_trait: TARGET_QUEUE_PER_TRAIT,
+    slots,
+  };
 }
 
 export function buildCodexPrompt({ jobId, bank, remaining, request, analysisCatalog, traitCatalog, readFile = readVaultFile }) {
@@ -288,6 +331,11 @@ export function buildCodexPrompt({ jobId, bank, remaining, request, analysisCata
 - 必要な幹質問数: ${request.trunk}
 - 必要な枝質問数: ${request.branch}
 - 合計: ${request.total}
+- 心理特性ごとの目標未回答数: ${request.target_queue_per_trait || TARGET_QUEUE_PER_TRAIT}
+
+# 今回作るべき心理特性スロット
+
+${JSON.stringify(request.slots || [], null, 2)}
 
 # 未回答質問の現在値
 
@@ -336,6 +384,9 @@ trait_axis_id は「利用できる心理特性軸」の active な traitAxisId 
 agree_trait_pole_id と disagree_trait_pole_id は、その trait_axis_id に属する poleAId または poleBId だけを使ってください。
 agree_trait_pole_id と disagree_trait_pole_id は同じ値にしてはいけません。
 trait_source は「利用できる心理特性ソース」の active な sourceId をカンマ区切り文字列で1つ以上入れてください。
+出力配列は「今回作るべき心理特性スロット」と同じ件数にしてください。
+各スロットの trait_axis_id と coverage_role の組み合わせを必ず満たしてください。スロットにない trait_axis_id へ偏らせることは禁止です。
+同じ生成ジョブ内で、同じ trait_axis_id と analysis_axis_id の組み合わせを複数回使うことは禁止です。
 未カバー心理特性に missing_trunk または below_min_items がある場合は、狭い枝質問だけで埋めず、coverage_role: trunk の質問として心理特性の幹を増やしてください。
 心理特性の幹質問は、特定の状況だけの細い枝ではなく、仕事、学習、対人、意思決定をまたいで trait_axis_id の傾向が見える命題にしてください。
 question_text は、回答者が賛成または反対を選べる単一の意見文にしてください。「どちらですか」「A/B」の比較質問は禁止です。
@@ -381,6 +432,7 @@ export function validateGeneratedQuestions(
   if (trunk !== request.trunk || branch !== request.branch) {
     throw new Error("generated question trunk/branch quota is invalid");
   }
+  validateGeneratedTraitSlots(questions, request);
   const required = [
     "id",
     "status",
@@ -408,6 +460,11 @@ export function validateGeneratedQuestions(
   ];
   const existingIds = new Set(bank.map((question) => question.id));
   const generatedIds = new Set();
+  const generatedTraitAnalysisPairs = new Set();
+  const knownQuestionTexts = bank
+    .filter((question) => question.question_text)
+    .map((question) => ({ id: question.id, questionText: question.question_text }));
+  const acceptedQuestionTexts = [];
   for (const question of questions) {
     for (const field of required) {
       assertTableCell(question[field], field);
@@ -427,6 +484,7 @@ export function validateGeneratedQuestions(
     }
     assertAgreeDisagreeQuestionText(question.question_text);
     assertNonOneSidedQuestionText(question.question_text);
+    assertQuestionTextNovelty(question, [...knownQuestionTexts, ...acceptedQuestionTexts]);
     if (question.pole_a !== "賛成") {
       throw new Error("pole_a must be 賛成");
     }
@@ -437,6 +495,12 @@ export function validateGeneratedQuestions(
     assertMeaningLabel(question.disagree_meaning, "disagree_meaning");
     validateQuestionAnalysisRefs(question, analysisIndex);
     validateQuestionTraitRefs(question, traitIndex);
+    const traitAnalysisPair = `${question.trait_axis_id}:${question.analysis_axis_id}`;
+    if (generatedTraitAnalysisPairs.has(traitAnalysisPair)) {
+      throw new Error("generated trait/analysis pair is duplicated");
+    }
+    generatedTraitAnalysisPairs.add(traitAnalysisPair);
+    acceptedQuestionTexts.push({ id: question.id, questionText: question.question_text });
     if (!/^\d{4}-\d{2}-\d{2}$/.test(question.created_at)) {
       throw new Error("created_at is invalid");
     }
@@ -453,7 +517,100 @@ export function validateGeneratedQuestions(
   return questions;
 }
 
+function validateGeneratedTraitSlots(questions, request) {
+  if (!request.slots) {
+    return;
+  }
+  const expected = slotCountMap(request.slots);
+  const actual = slotCountMap(questions.map((question) => ({
+    trait_axis_id: question.trait_axis_id,
+    coverage_role: question.coverage_role,
+  })));
+  if (!sameSlotCounts(expected, actual)) {
+    throw new Error("generated question trait slots are invalid");
+  }
+}
+
+function slotCountMap(items) {
+  const counts = new Map();
+  for (const item of items) {
+    const key = `${item.trait_axis_id}:${item.coverage_role}`;
+    counts.set(key, (counts.get(key) || 0) + 1);
+  }
+  return counts;
+}
+
+function sameSlotCounts(left, right) {
+  if (left.size !== right.size) {
+    return false;
+  }
+  for (const [key, count] of left) {
+    if (right.get(key) !== count) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function assertQuestionTextNovelty(question, knownQuestions) {
+  const normalized = normalizeQuestionText(question.question_text);
+  if (!normalized) {
+    return;
+  }
+  for (const known of knownQuestions) {
+    const knownNormalized = normalizeQuestionText(known.questionText);
+    if (!knownNormalized) {
+      continue;
+    }
+    if (
+      normalized === knownNormalized ||
+      isContainedQuestionText(normalized, knownNormalized) ||
+      questionTextSimilarity(normalized, knownNormalized) >= 0.86
+    ) {
+      throw new Error("question_text is too similar to an existing question");
+    }
+  }
+}
+
+function normalizeQuestionText(value) {
+  return String(value || "")
+    .replace(/[「」『』、。，．,.！？!?・\s]/g, "")
+    .replace(/[（）()［］\[\]]/g, "")
+    .toLowerCase();
+}
+
+function isContainedQuestionText(left, right) {
+  return Math.min(left.length, right.length) >= 24 && (left.includes(right) || right.includes(left));
+}
+
+function questionTextSimilarity(left, right) {
+  if (Math.min(left.length, right.length) < 20) {
+    return 0;
+  }
+  const leftBigrams = characterBigrams(left);
+  const rightBigrams = characterBigrams(right);
+  let intersection = 0;
+  for (const bigram of leftBigrams) {
+    if (rightBigrams.has(bigram)) {
+      intersection += 1;
+    }
+  }
+  const union = new Set([...leftBigrams, ...rightBigrams]).size;
+  return union ? intersection / union : 0;
+}
+
+function characterBigrams(value) {
+  const grams = new Set();
+  for (let index = 0; index < value.length - 1; index += 1) {
+    grams.add(value.slice(index, index + 2));
+  }
+  return grams;
+}
+
 function appendQuestions(questions) {
+  if (!questions.length) {
+    return;
+  }
   const current = readVaultFile(QUESTION_BANK_PATH, QUESTION_BANK_HEADER);
   const lines = questions.map((question) => `| ${[
     question.id,
@@ -968,8 +1125,6 @@ export function renderSelfUnderstandingProfile({
       queued: bankTrunkAxes.has(axis.analysisAxisId) ? "queued" : "missing",
     }));
   const recentAnswers = evidenceAnswers.slice(-10).reverse();
-  const uncoveredTraits = traitCoverage.filter((item) => item.coverageStatus !== "covered");
-
   return `# 自己理解プロフィール
 
 ## 運用方針
@@ -1031,20 +1186,24 @@ ${traitSummaries.map((summary) => `| ${[
     summary.evidenceIds.join(","),
   ].map(profileCell).join(" | ")} |`).join("\n") || "| no_answers |  |  |  |  | 0 | 0 | 0 | 0 | 0 | 0 |  |  |"}
 
-## 未カバー心理特性
+## 心理特性カバレッジ
 
-| trait_axis_id | label | coverage_status | bank_total | trunk_total | answered_total | min_items | target_items |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-${uncoveredTraits.map((item) => `| ${[
+| trait_axis_id | label | coverage_status | answered_total | queued_total | active_total | trunk_total | target_queue | queue_gap | min_items | target_items | generation_priority |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+${traitCoverage.map((item) => `| ${[
     item.traitAxisId,
     item.label,
     item.coverageStatus,
-    item.bankTotal,
-    item.trunkTotal,
     item.answeredTotal,
+    item.queuedTotal,
+    item.availableTotal,
+    item.trunkTotal,
+    item.targetQueue,
+    item.queueGap,
     item.minItems,
     item.targetItems,
-  ].map(profileCell).join(" | ")} |`).join("\n") || "| no_uncovered_trait |  |  | 0 | 0 | 0 | 0 | 0 |"}
+    item.generationPriority,
+  ].map(profileCell).join(" | ")} |`).join("\n") || "| no_trait |  |  | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |"}
 
 ## 強い傾向
 
@@ -1125,8 +1284,6 @@ export function renderSelfUnderstandingAssessmentState({
     }));
   const noteRefsByAxis = noteRefsByAnswerAxis({ answers: evidenceAnswers, bankById, notes });
   const probes = nextProbeRows({ unstableAxes, strongTrends, unexploredTrunks });
-  const uncoveredTraits = traitCoverage.filter((item) => item.coverageStatus !== "covered");
-
   return `# 自己理解アセスメント状態
 
 ## 運用方針
@@ -1177,18 +1334,22 @@ ${traitSummaries.map((summary, index) => `| ${[
 
 ## 心理特性カバレッジ
 
-| trait_axis_id | label | coverage_status | bank_total | trunk_total | answered_total | min_items | target_items |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-${uncoveredTraits.map((item) => `| ${[
+| trait_axis_id | label | coverage_status | answered_total | queued_total | active_total | trunk_total | target_queue | queue_gap | min_items | target_items | generation_priority |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+${traitCoverage.map((item) => `| ${[
     item.traitAxisId,
     item.label,
     item.coverageStatus,
-    item.bankTotal,
-    item.trunkTotal,
     item.answeredTotal,
+    item.queuedTotal,
+    item.availableTotal,
+    item.trunkTotal,
+    item.targetQueue,
+    item.queueGap,
     item.minItems,
     item.targetItems,
-  ].map(assessmentCell).join(" | ")} |`).join("\n") || "| no_uncovered_trait |  |  | 0 | 0 | 0 | 0 | 0 |"}
+    item.generationPriority,
+  ].map(assessmentCell).join(" | ")} |`).join("\n") || "| no_trait |  |  | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |"}
 
 ## 既存ノートとの一致/緊張
 
@@ -1477,22 +1638,32 @@ function summarizeTraitCoverage({ bank, answers, traitIndex }) {
     branchTotal: 0,
     queuedTotal: 0,
     answeredTotal: 0,
+    availableTotal: 0,
+    targetQueue: TARGET_QUEUE_PER_TRAIT,
+    queueGap: TARGET_QUEUE_PER_TRAIT,
+    generationPriority: "generate_trunk",
     evidenceIds: [],
     questionGapToMin: axis.minItems,
     questionGapToTarget: axis.targetItems,
     coverageStatus: "missing_trunk",
   }]));
   const bankById = new Map(bank.map((question) => [question.id, question]));
+  const answeredIds = new Set(answers.map((answer) => answer.id));
   for (const question of bank) {
+    const isAnswered = answeredIds.has(question.id);
+    if (question.status === "retired" && !isAnswered) {
+      continue;
+    }
     const axis = validateQuestionTraitRefs(question, traitIndex);
     const row = rows.get(axis.traitAxisId);
     row.bankTotal += 1;
+    row.availableTotal += 1;
     if (question.coverage_role === "trunk") {
       row.trunkTotal += 1;
     } else if (question.coverage_role === "branch") {
       row.branchTotal += 1;
     }
-    if (question.status === "queued") {
+    if (question.status === "queued" && !isAnswered) {
       row.queuedTotal += 1;
     }
   }
@@ -1507,9 +1678,12 @@ function summarizeTraitCoverage({ bank, answers, traitIndex }) {
     row.evidenceIds.push(answer.id);
   }
   for (const row of rows.values()) {
-    row.questionGapToMin = Math.max(0, row.minItems - row.bankTotal);
-    row.questionGapToTarget = Math.max(0, row.targetItems - row.bankTotal);
+    row.availableTotal = row.answeredTotal + row.queuedTotal;
+    row.queueGap = Math.max(0, row.targetQueue - row.queuedTotal);
+    row.questionGapToMin = Math.max(0, row.minItems - row.availableTotal);
+    row.questionGapToTarget = Math.max(0, row.targetItems - row.availableTotal);
     row.coverageStatus = traitCoverageStatus(row);
+    row.generationPriority = traitGenerationPriority(row);
   }
   return [...rows.values()].sort((left, right) => left.traitAxisId.localeCompare(right.traitAxisId));
 }
@@ -1525,6 +1699,19 @@ function traitCoverageStatus(row) {
     return "below_target_items";
   }
   return "covered";
+}
+
+function traitGenerationPriority(row) {
+  if (row.queueGap > 0 && row.trunkTotal === 0) {
+    return "generate_trunk";
+  }
+  if (row.queueGap > 0) {
+    return "balance_queue";
+  }
+  if (row.questionGapToTarget > 0) {
+    return "collect_answers";
+  }
+  return "enough";
 }
 
 function selectedPoleIdForAnswer(answer, question) {
