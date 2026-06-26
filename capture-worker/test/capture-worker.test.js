@@ -64,6 +64,106 @@ function extractHeaderBlock(html, marker) {
   return html.slice(start, end);
 }
 
+function extractCssBlock(css, selector, occurrence = 0) {
+  const selectorPattern = selector
+    .split(/\s+/)
+    .map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
+    .join("\\s+");
+  const pattern = new RegExp(`${selectorPattern}\\s*\\{`, "g");
+  let start = -1;
+  for (let index = 0; index <= occurrence; index += 1) {
+    const match = pattern.exec(css);
+    if (!match) {
+      throw new Error(`Missing CSS selector: ${selector}`);
+    }
+    start = match.index;
+  }
+  const end = css.indexOf("\n}", start);
+  if (end === -1) {
+    throw new Error(`Missing CSS block close: ${selector}`);
+  }
+  return css.slice(start, end + 2);
+}
+
+function createFakeElement(tagName) {
+  return {
+    tagName,
+    attributes: {},
+    children: [],
+    className: "",
+    dataset: {},
+    hidden: false,
+    innerHTML: "",
+    textContent: "",
+    append(...children) {
+      this.children.push(...children);
+      this.innerHTML += children.map(serializeFakeNode).join("");
+    },
+    setAttribute(name, value) {
+      this.attributes[name] = String(value);
+    },
+  };
+}
+
+function serializeFakeNode(node) {
+  if (typeof node === "string") {
+    return node;
+  }
+  const attrs = Object.entries(node.attributes || {})
+    .map(([key, value]) => ` ${key}="${value}"`)
+    .join("");
+  const classAttr = node.className ? ` class="${node.className}"` : "";
+  const body = node.innerHTML || node.textContent || node.children.map(serializeFakeNode).join("");
+  return `<${node.tagName}${classAttr}${attrs}>${body}</${node.tagName}>`;
+}
+
+function createFakeDocument(ids) {
+  const elements = new Map(ids.map((id) => [id, createFakeElement("div")]));
+  return {
+    getElementById(id) {
+      if (!elements.has(id)) {
+        throw new Error(`Missing fake DOM element: ${id}`);
+      }
+      return elements.get(id);
+    },
+    createElement(tagName) {
+      return createFakeElement(tagName);
+    },
+    createElementNS(_namespace, tagName) {
+      return createFakeElement(tagName);
+    },
+  };
+}
+
+async function runAnswersScript(script, insights) {
+  const document = createFakeDocument([
+    "answers-app",
+    "answer-status",
+    "answered-metric",
+    "coverage-metric",
+    "conditional-metric",
+    "summary-signal-list",
+    "trait-radar",
+    "trait-list",
+    "cluster-list",
+    "answer-donut",
+    "answer-legend",
+    "answer-log-list",
+    "insight-list",
+    "answers-updated-at",
+  ]);
+  const fetch = vi.fn(async () => ({
+    ok: true,
+    json: async () => insights,
+  }));
+  const execute = new Function("document", "fetch", script);
+  execute(document, fetch);
+  for (let index = 0; index < 8; index += 1) {
+    await Promise.resolve();
+  }
+  return { document, fetch };
+}
+
 async function accessToken({
   aud = ACCESS_ENV.POLICY_AUD,
   email = ACCESS_ENV.ALLOWED_EMAIL,
@@ -1540,7 +1640,73 @@ describe("createHandler PWA routes", () => {
     expect(memosScript).toContain("/api/captures/status");
     expect(answersScript).toContain("/api/self-understanding/insights");
     expect(answersScript).toContain("renderTraits");
+    expect(answersScript).toContain("renderTraitRadar");
+    expect(answersScript).toContain("traitDisplayProfiles");
+    expect(answersScript).toContain("profile.invert ? 100 - rawScore : rawScore");
+    expect(answersScript).toContain("情緒安定性");
     expect(answersScript).toContain("trait-list");
+  });
+
+  it("renders trait radar and converts emotionality into emotional stability scores", async () => {
+    const handler = createHandler({ verifyAccessJwt: vi.fn().mockResolvedValue() });
+    const response = await handler(new Request("https://capture.sota411.me/assets/answers.js"), BASE_ENV);
+    const script = await response.text();
+    const baseInsights = {
+      totals: { answered: 2, totalQuestions: 2 },
+      coverage: {
+        multiAnswerClusters: 0,
+        clusters: 0,
+        conditionalClusters: 0,
+        remainingTrunks: [],
+      },
+      summarySignals: {},
+      traitCoverage: { undercoveredTraits: [] },
+      clusters: [],
+      distribution: { A2: 0, A1: 0, N0: 0, B1: 0, B2: 0 },
+      recentAnswers: [],
+      tendencies: [],
+      updatedAt: "2026/06/26 19:45",
+    };
+    const emotionalityTrait = (scorePercent) => ({
+      id: "emotionality",
+      label: "情緒反応性",
+      poleALabel: "不安やリスクを早く察知する",
+      poleBLabel: "圧力下でも落ち着いて動く",
+      minItems: 2,
+      targetItems: 4,
+      total: 2,
+      scorePercent,
+      confidence: "輪郭あり",
+      reading: "根拠がある傾向です。",
+      evidenceIds: ["SQ-1"],
+      items: [{
+        id: "SQ-1",
+        questionText: "<script>alert(1)</script>",
+        answerLabel: "強く賛成",
+        selectedTraitMeaning: "<bad>",
+      }],
+    });
+
+    const lowResult = await runAnswersScript(script, {
+      ...baseInsights,
+      traitSummaries: [emotionalityTrait(100)],
+    });
+    const lowTraitHtml = lowResult.document.getElementById("trait-list").children.map((child) => child.innerHTML).join("");
+    const lowRadarHtml = lowResult.document.getElementById("trait-radar").innerHTML;
+
+    expect(lowRadarHtml).toContain("<svg");
+    expect(lowRadarHtml).toContain("情緒安定性");
+    expect(lowTraitHtml).toContain("情緒安定性 低め: リスク敏感");
+    expect(lowTraitHtml).toContain("&lt;script&gt;alert(1)&lt;/script&gt;");
+    expect(lowTraitHtml).not.toContain("<script>alert(1)</script>");
+
+    const highResult = await runAnswersScript(script, {
+      ...baseInsights,
+      traitSummaries: [emotionalityTrait(0)],
+    });
+    const highTraitHtml = highResult.document.getElementById("trait-list").children.map((child) => child.innerHTML).join("");
+
+    expect(highTraitHtml).toContain("情緒安定性 高め: 落ち着く");
   });
 
   it("keeps the capture page protected by Cloudflare Access", async () => {
@@ -1583,16 +1749,26 @@ describe("createHandler PWA routes", () => {
     const handler = createHandler({ verifyAccessJwt: vi.fn().mockResolvedValue() });
     const response = await handler(new Request("https://capture.sota411.me/assets/capture.css"), BASE_ENV);
     const css = await response.text();
+    const stageBlock = extractCssBlock(css, ".vault-view-stage");
+    const graphicShellBlock = extractCssBlock(css, "#memos-app.self-screen,\n#answers-app.self-screen");
+    const mobileGraphicShellBlock = extractCssBlock(css, "#memos-app.self-screen,\n#answers-app.self-screen", 1);
 
-    expect(css).toContain("#memos-app.self-screen,\n#answers-app.self-screen");
-    expect(css).toContain("grid-template-columns: minmax(0, 1fr);");
-    expect(css).toContain("min-width: 0;");
-    expect(css).toContain("place-content: start center;");
-    expect(css).toContain("align-content: start;");
-    expect(css).toContain("width: 100%;");
-    expect(css).toContain("height: auto;");
-    expect(css).toContain("min-height: 100svh;");
-    expect(css).toContain("overflow: visible;");
+    expect(stageBlock).toContain("width: 100%;");
+    expect(stageBlock).toContain("max-width: 100%;");
+    expect(stageBlock).toContain("min-width: 0;");
+    expect(stageBlock).toContain("grid-template-columns: minmax(0, 1fr);");
+    expect(graphicShellBlock).toContain("width: min(100%, 1440px);");
+    expect(graphicShellBlock).toContain("max-width: 100%;");
+    expect(graphicShellBlock).toContain("min-width: 0;");
+    expect(graphicShellBlock).toContain("place-content: start center;");
+    expect(graphicShellBlock).toContain("align-content: start;");
+    expect(graphicShellBlock).toContain("overflow-x: clip;");
+    expect(mobileGraphicShellBlock).toContain("width: 100%;");
+    expect(mobileGraphicShellBlock).toContain("max-width: 100%;");
+    expect(mobileGraphicShellBlock).toContain("height: auto;");
+    expect(mobileGraphicShellBlock).toContain("min-height: 100svh;");
+    expect(mobileGraphicShellBlock).toContain("overflow-x: clip;");
+    expect(mobileGraphicShellBlock).toContain("overflow-y: visible;");
   });
 
   it("keeps the self-understanding map neutral label centered", async () => {
@@ -1989,6 +2165,7 @@ describe("createHandler memo and answer insight views", () => {
     expect(answersHtml).toContain("回答スタイル");
     expect(answersHtml).toContain('id="cluster-list"');
     expect(answersHtml).toContain('id="summary-signal-list"');
+    expect(answersHtml).toContain('id="trait-radar"');
   });
 
   it("serves the memo script with progressive loading and timing metrics", async () => {

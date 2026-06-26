@@ -444,29 +444,38 @@ a:focus-visible {
 }
 
 .self-body {
+  width: 100%;
   min-height: 100svh;
   background: #ffffff;
+  overflow-x: clip;
 }
 
 .self-screen {
-  width: min(100vw, 1440px);
+  width: min(100%, 1440px);
+  max-width: 100%;
+  min-width: 0;
   min-height: 100svh;
   margin: 0 auto;
   display: grid;
-  grid-template-columns: minmax(320px, 760px);
+  grid-template-columns: minmax(0, 760px);
   place-content: center;
   padding: 26px;
   background: #ffffff;
+  overflow-x: clip;
 }
 
 #memos-app.self-screen,
 #answers-app.self-screen {
   width: min(100%, 1440px);
+  max-width: 100%;
+  min-width: 0;
   place-content: start center;
   align-content: start;
+  overflow-x: clip;
 }
 
 .self-stage {
+  min-width: 0;
   min-height: calc(100svh - 52px);
   display: grid;
   grid-template-rows: auto auto minmax(0, 1fr) auto;
@@ -720,6 +729,9 @@ a:focus-visible {
 }
 
 .vault-view-stage {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
   min-height: calc(100svh - 52px);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -732,6 +744,8 @@ a:focus-visible {
 .memo-detail-view,
 .answer-content {
   width: min(100%, 720px);
+  max-width: 100%;
+  min-width: 0;
   margin-inline: auto;
 }
 
@@ -1033,11 +1047,13 @@ a:focus-visible {
 }
 
 .profile-cluster-list {
+  min-width: 0;
   display: grid;
   gap: 16px;
 }
 
 .profile-cluster {
+  min-width: 0;
   display: grid;
   gap: 14px;
   border: 1px solid var(--line);
@@ -1047,6 +1063,7 @@ a:focus-visible {
 }
 
 .profile-cluster-header {
+  min-width: 0;
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
@@ -1054,11 +1071,13 @@ a:focus-visible {
 }
 
 .profile-cluster-title {
+  min-width: 0;
   margin: 0;
   color: #171717;
   font-size: 18px;
   font-weight: 850;
   line-height: 1.45;
+  overflow-wrap: anywhere;
 }
 
 .profile-cluster-confidence {
@@ -1073,11 +1092,88 @@ a:focus-visible {
 }
 
 .profile-cluster-reading {
+  min-width: 0;
   margin: 0;
   color: #333333;
   font-size: 14px;
   font-weight: 650;
   line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+
+.trait-radar {
+  min-width: 0;
+  display: grid;
+  gap: 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 16px;
+  background: #ffffff;
+  overflow-x: clip;
+}
+
+.trait-radar[hidden] {
+  display: none !important;
+}
+
+.trait-radar-figure {
+  width: min(100%, 430px);
+  min-width: 0;
+  aspect-ratio: 1;
+  margin-inline: auto;
+}
+
+.trait-radar-figure svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.trait-radar-grid {
+  fill: none;
+  stroke: #ddddda;
+  stroke-width: 1;
+}
+
+.trait-radar-grid[data-level="50"] {
+  stroke: #a9a9a5;
+  stroke-dasharray: 3 3;
+}
+
+.trait-radar-axis {
+  stroke: #e4e4e1;
+  stroke-width: 1;
+}
+
+.trait-radar-area {
+  fill: rgba(36, 36, 36, 0.14);
+  stroke: #242424;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.trait-radar-point {
+  fill: #ffffff;
+  stroke: #242424;
+  stroke-width: 2;
+}
+
+.trait-radar-point[data-coverage="thin"] {
+  fill: #f4f4f2;
+  stroke: #999995;
+}
+
+.trait-radar-label {
+  fill: #242424;
+  font-size: 9px;
+  font-weight: 850;
+  letter-spacing: 0;
+}
+
+.trait-radar-label tspan:last-child {
+  fill: #777773;
+  font-size: 8px;
+  font-weight: 800;
 }
 
 .trait-cluster[data-coverage="thin"] {
@@ -1227,6 +1323,7 @@ a:focus-visible {
 }
 
 .cluster-evidence-row {
+  min-width: 0;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 12px;
@@ -1239,26 +1336,30 @@ a:focus-visible {
 }
 
 .cluster-evidence-row strong {
+  min-width: 0;
   color: #151515;
   font-size: 12px;
   font-weight: 850;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .cluster-evidence-answer {
+  min-width: 0;
   display: grid;
   justify-items: end;
   gap: 2px;
 }
 
 .cluster-evidence-answer small {
+  min-width: 0;
   color: #6b6b68;
   font-size: 11px;
   font-weight: 750;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .answer-distribution {
+  min-width: 0;
   display: grid;
   grid-template-columns: 230px minmax(0, 1fr);
   align-items: center;
@@ -1267,7 +1368,7 @@ a:focus-visible {
 
 .answer-donut {
   position: relative;
-  width: 198px;
+  width: min(198px, 100%);
   aspect-ratio: 1;
   display: grid;
   place-items: center;
@@ -1293,12 +1394,14 @@ a:focus-visible {
 }
 
 .answer-donut svg {
-  width: 198px;
-  height: 198px;
+  width: min(198px, 100%);
+  height: auto;
+  aspect-ratio: 1;
   transform: rotate(-90deg);
 }
 
 .answer-legend {
+  min-width: 0;
   display: grid;
   gap: 14px;
 }
@@ -1378,6 +1481,7 @@ a:focus-visible {
 }
 
 .answer-log-row {
+  min-width: 0;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto auto;
   align-items: center;
@@ -1387,6 +1491,12 @@ a:focus-visible {
   color: #242424;
   font-size: 14px;
   font-weight: 650;
+}
+
+.answer-log-row .pill {
+  max-width: min(34vw, 180px);
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .answer-log-question {
@@ -1484,9 +1594,10 @@ a:focus-visible {
   }
 
   body.self-body {
+    width: 100%;
     height: auto;
     min-height: 100svh;
-    overflow-x: hidden;
+    overflow-x: clip;
     overflow-y: auto;
   }
 
@@ -1518,20 +1629,24 @@ a:focus-visible {
   }
 
   .self-screen {
-    width: 100vw;
+    width: 100%;
+    max-width: 100%;
     height: 100svh;
     min-height: 0;
     display: block;
     padding: 0;
-    overflow: hidden;
+    overflow-x: clip;
+    overflow-y: hidden;
   }
 
   #memos-app.self-screen,
   #answers-app.self-screen {
     width: 100%;
+    max-width: 100%;
     height: auto;
     min-height: 100svh;
-    overflow: visible;
+    overflow-x: clip;
+    overflow-y: visible;
   }
 
   textarea {
@@ -1585,6 +1700,9 @@ a:focus-visible {
   }
 
   .vault-view-stage {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
     min-height: 100svh;
     gap: 28px;
     padding: max(18px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
@@ -2922,6 +3040,7 @@ const answeredMetric = document.getElementById("answered-metric");
 const coverageMetric = document.getElementById("coverage-metric");
 const conditionalMetric = document.getElementById("conditional-metric");
 const summarySignalList = document.getElementById("summary-signal-list");
+const traitRadar = document.getElementById("trait-radar");
 const traitList = document.getElementById("trait-list");
 const clusterList = document.getElementById("cluster-list");
 const distributionDonut = document.getElementById("answer-donut");
@@ -2942,6 +3061,52 @@ const labels = {
   N0: "どちらでもない",
   B1: "やや反対",
   B2: "強く反対",
+};
+const traitDisplayOrder = [
+  "honesty_humility",
+  "emotionality",
+  "extraversion",
+  "agreeableness",
+  "conscientiousness",
+  "openness",
+];
+const traitDisplayProfiles = {
+  honesty_humility: {
+    label: "公正さ",
+    highLabel: "公正・節度",
+    lowLabel: "戦略的獲得",
+    invert: false,
+  },
+  emotionality: {
+    label: "情緒安定性",
+    highLabel: "落ち着く",
+    lowLabel: "リスク敏感",
+    invert: true,
+  },
+  extraversion: {
+    label: "外向性",
+    highLabel: "外に出す",
+    lowLabel: "内で整える",
+    invert: false,
+  },
+  agreeableness: {
+    label: "協調性",
+    highLabel: "関係を保つ",
+    lowLabel: "率直に主張",
+    invert: false,
+  },
+  conscientiousness: {
+    label: "計画性",
+    highLabel: "計画・完遂",
+    lowLabel: "柔軟に調整",
+    invert: false,
+  },
+  openness: {
+    label: "開放性",
+    highLabel: "新しく探る",
+    lowLabel: "実用に絞る",
+    invert: false,
+  },
 };
 
 function setStatus(text, state = "") {
@@ -2980,6 +3145,7 @@ function renderInsights(insights) {
   conditionalMetric.innerHTML = '<strong>' + (coverage.conditionalClusters || 0) + '</strong><small>軸</small>';
   updatedAt.textContent = insights.updatedAt ? "最終更新: " + insights.updatedAt : "";
   renderSummarySignals(summarySignals, coverage);
+  renderTraitRadar(insights.traitSummaries || [], insights.traitCoverage || {});
   renderTraits(insights.traitSummaries || [], insights.traitCoverage || {});
   renderClusters(insights.clusters || []);
   renderDistribution(insights.distribution, total);
@@ -3025,23 +3191,167 @@ function namesOrFallback(items, fallback) {
   return names.length ? names.join("、") : fallback;
 }
 
+function orderedTraitDisplays(traits) {
+  return traits.slice()
+    .sort((left, right) => traitOrderIndex(left.id) - traitOrderIndex(right.id) || left.label.localeCompare(right.label))
+    .map(toTraitDisplay);
+}
+
+function traitOrderIndex(id) {
+  const index = traitDisplayOrder.indexOf(id);
+  return index === -1 ? traitDisplayOrder.length : index;
+}
+
+function toTraitDisplay(trait) {
+  const profile = traitDisplayProfiles[trait.id] || {
+    label: trait.label || "心理特性",
+    highLabel: trait.poleALabel || "高い",
+    lowLabel: trait.poleBLabel || "低い",
+    invert: false,
+  };
+  const rawScore = clampPercent(trait.scorePercent);
+  const displayScore = profile.invert ? 100 - rawScore : rawScore;
+  const level = traitDisplayLevel(displayScore, trait.total || 0);
+  return {
+    ...trait,
+    displayLabel: profile.label,
+    displayScore,
+    highLabel: profile.highLabel,
+    lowLabel: profile.lowLabel,
+    levelLabel: level.label,
+    levelTone: level.tone,
+    displaySummary: traitDisplaySummary(profile, trait.total || 0, level),
+  };
+}
+
+function traitDisplayLevel(score, total) {
+  if (!total) {
+    return { label: "未検証", tone: "neutral" };
+  }
+  if (score >= 68) {
+    return { label: "高め", tone: "high" };
+  }
+  if (score > 56) {
+    return { label: "やや高め", tone: "high" };
+  }
+  if (score <= 32) {
+    return { label: "低め", tone: "low" };
+  }
+  if (score < 44) {
+    return { label: "やや低め", tone: "low" };
+  }
+  return { label: "中間", tone: "neutral" };
+}
+
+function traitDisplaySummary(profile, total, level) {
+  if (!total) {
+    return profile.label + " 未検証";
+  }
+  if (level.tone === "high") {
+    return profile.label + " " + level.label + ": " + profile.highLabel;
+  }
+  if (level.tone === "low") {
+    return profile.label + " " + level.label + ": " + profile.lowLabel;
+  }
+  return profile.label + " " + level.label + ": 場面で揺れる";
+}
+
+function renderTraitRadar(traits, coverage) {
+  const displayTraits = orderedTraitDisplays(traits);
+  traitRadar.innerHTML = "";
+  if (!displayTraits.length) {
+    traitRadar.hidden = true;
+    return;
+  }
+  traitRadar.hidden = false;
+  const undercoveredIds = new Set((coverage.undercoveredTraits || []).map((trait) => trait.id));
+  const total = displayTraits.length;
+  const radius = 78;
+  const labelRadius = 108;
+  const rings = [25, 50, 75, 100].map((level) =>
+    '<polygon class="trait-radar-grid" data-level="' + level + '" points="' + radarPolygonPoints(total, level, radius) + '"></polygon>'
+  ).join("");
+  const axes = displayTraits.map((trait, index) => {
+    const outer = radarPoint(index, total, 100, radius);
+    return '<line class="trait-radar-axis" x1="0" y1="0" x2="' + outer.x + '" y2="' + outer.y + '"></line>';
+  }).join("");
+  const areaPoints = displayTraits.map((trait, index) => {
+    const point = radarPoint(index, total, trait.displayScore, radius);
+    return point.x + "," + point.y;
+  }).join(" ");
+  const points = displayTraits.map((trait, index) => {
+    const point = radarPoint(index, total, trait.displayScore, radius);
+    const coverageState = undercoveredIds.has(trait.id) ? "thin" : "ready";
+    return '<circle class="trait-radar-point" data-coverage="' + coverageState + '" cx="' + point.x + '" cy="' + point.y + '" r="3.8"></circle>';
+  }).join("");
+  const axisLabels = displayTraits.map((trait, index) => {
+    const point = radarPoint(index, total, 100, labelRadius);
+    const anchor = radarTextAnchor(point.x);
+    return '<text class="trait-radar-label" x="' + point.x + '" y="' + point.y + '" text-anchor="' + anchor + '">' +
+      '<tspan x="' + point.x + '">' + escapeHtml(trait.displayLabel) + '</tspan>' +
+      '<tspan x="' + point.x + '" dy="12">' + trait.displayScore + '</tspan>' +
+    '</text>';
+  }).join("");
+  traitRadar.innerHTML =
+    '<div class="trait-radar-figure">' +
+      '<svg viewBox="-156 -144 312 288" role="img" aria-label="心理特性レーダー">' +
+        rings +
+        axes +
+        '<polygon class="trait-radar-area" points="' + areaPoints + '"></polygon>' +
+        points +
+        axisLabels +
+      '</svg>' +
+    '</div>';
+}
+
+function radarPolygonPoints(total, percent, radius) {
+  return Array.from({ length: total }, (_, index) => {
+    const point = radarPoint(index, total, percent, radius);
+    return point.x + "," + point.y;
+  }).join(" ");
+}
+
+function radarPoint(index, total, percent, radius) {
+  const angle = -Math.PI / 2 + 2 * Math.PI * index / total;
+  const distance = radius * clampPercent(percent) / 100;
+  return {
+    x: roundRadarNumber(Math.cos(angle) * distance),
+    y: roundRadarNumber(Math.sin(angle) * distance),
+  };
+}
+
+function roundRadarNumber(value) {
+  return Number(value.toFixed(2));
+}
+
+function radarTextAnchor(x) {
+  if (x > 8) {
+    return "start";
+  }
+  if (x < -8) {
+    return "end";
+  }
+  return "middle";
+}
+
 function renderTraits(traits, coverage) {
   traitList.innerHTML = "";
   if (!traits.length) {
+    traitRadar.hidden = true;
     traitList.innerHTML = '<p class="empty-state">心理特性を集計できる回答がありません。</p>';
     return;
   }
   const undercoveredIds = new Set((coverage.undercoveredTraits || []).map((trait) => trait.id));
-  for (const trait of traits) {
+  for (const trait of orderedTraitDisplays(traits)) {
     const article = document.createElement("article");
     article.className = "profile-cluster trait-cluster";
     article.dataset.coverage = undercoveredIds.has(trait.id) ? "thin" : "ready";
     article.innerHTML =
       '<div class="profile-cluster-header">' +
-        '<h3 class="profile-cluster-title">' + escapeHtml(trait.label) + '</h3>' +
+        '<h3 class="profile-cluster-title">' + escapeHtml(trait.displayLabel) + '</h3>' +
         '<span class="profile-cluster-confidence">' + escapeHtml(trait.confidence) + '</span>' +
       '</div>' +
-      '<p class="profile-cluster-reading">' + escapeHtml(trait.direction + " / " + trait.reading) + '</p>' +
+      '<p class="profile-cluster-reading">' + escapeHtml(trait.displaySummary + " / " + trait.reading) + '</p>' +
       traitScale(trait) +
       '<div class="trait-coverage-row">' +
         '<span>回答 ' + Number(trait.total || 0) + ' / 目標 ' + Number(trait.targetItems || 0) + '</span>' +
@@ -3056,13 +3366,13 @@ function renderTraits(traits, coverage) {
 }
 
 function traitScale(trait) {
-  const percent = clampPercent(trait.scorePercent);
+  const percent = clampPercent(trait.displayScore);
   const position = Math.round(percent / 5) * 5;
   return '<div>' +
-    '<span class="cluster-scale" aria-label="' + escapeHtml(trait.direction) + '">' +
+    '<span class="cluster-scale" aria-label="' + escapeHtml(trait.displaySummary) + '">' +
       '<span class="cluster-scale-marker" data-position="' + position + '"></span>' +
     '</span>' +
-    '<div class="cluster-scale-labels"><span>' + escapeHtml(trait.poleBLabel || "左側") + '</span><span>保留</span><span>' + escapeHtml(trait.poleALabel || "右側") + '</span></div>' +
+    '<div class="cluster-scale-labels"><span>低い</span><span>中間</span><span>高い</span></div>' +
   '</div>';
 }
 
@@ -6532,6 +6842,7 @@ function renderAnswersPage() {
               <h2 id="trait-title">心理特性</h2>
               <span>抽象軸別</span>
             </div>
+            <div id="trait-radar" class="trait-radar" aria-label="心理特性レーダー"></div>
             <div id="trait-list" class="profile-cluster-list trait-list"></div>
           </section>
 
