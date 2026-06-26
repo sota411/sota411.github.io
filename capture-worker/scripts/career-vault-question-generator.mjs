@@ -9,6 +9,7 @@ import webPush from "web-push";
 
 const VAULT_DIR = process.env.CAREER_VAULT_DIR || "/home/sota411/Documents/Obsidian Vault/キャリア設計";
 const QUESTION_BANK_PATH = "02_work/vault_ops/自己理解質問バンク.md";
+const ANALYSIS_AXIS_CATALOG_PATH = "02_work/vault_ops/自己理解分析軸カタログ.md";
 const QUESTION_LOG_PATH = "00_self/identity/自己理解質問ログ.md";
 const PROFILE_PATH = "00_self/identity/自己理解プロフィール.md";
 const ASSESSMENT_STATE_PATH = "00_self/identity/自己理解アセスメント状態.md";
@@ -22,6 +23,7 @@ const REFERENCE_NOTE_PATHS = [
   "00_self/feedback/企業FBまとめ.md",
 ];
 const PROMPT_CONTEXT_PATHS = [
+  ANALYSIS_AXIS_CATALOG_PATH,
   QUESTION_LOG_PATH,
   PROFILE_PATH,
   ASSESSMENT_STATE_PATH,
@@ -45,29 +47,12 @@ const DEFAULT_CODEX_CANDIDATES = [
   "/usr/local/bin/codex",
   "/usr/bin/codex",
 ];
-const PROFILE_TRUNK_AXES = [
-  ["uncertainty_basis", "意思決定の根拠"],
-  ["growth_environment", "成長環境"],
-  ["value_delivery", "価値提供"],
-  ["team_alignment", "チームでの動き方"],
-  ["anxiety_strategy", "不安への向き合い方"],
-  ["long_term_growth", "長期志向"],
-  ["recognition_need", "承認されたい点"],
-  ["learning_style", "学習姿勢"],
-  ["failure_recovery", "失敗後の立て直し"],
-  ["relationship_distance", "他者との距離感"],
-  ["ownership_boundary", "責任の取り方"],
-  ["work_satisfaction", "仕事の満足条件"],
-  ["company_selection", "会社選びで譲れない条件"],
-  ["interview_consistency", "面接で伝えたい一貫性"],
-];
-
 const QUESTION_BANK_HEADER = `# 自己理解質問バンク
 
 ## 未回答キュー
 
-| id | status | domain | theme | coverage_role | parent_id | axis | question_text | pole_a | pole_b | agree_meaning | disagree_meaning | question_intent | source_context | created_at |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| id | status | domain | theme | coverage_role | parent_id | axis | analysis_axis_id | agree_pole_id | disagree_pole_id | tags | question_text | pole_a | pole_b | agree_meaning | disagree_meaning | question_intent | source_context | created_at |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 `;
 const GENERATION_JOBS_HEADER = `# 自己理解質問生成ジョブ
 
@@ -141,10 +126,12 @@ function ensureCleanWorktree() {
 
 function generateQuestions(jobId) {
   const bank = parseQuestionBank(readVaultFile(QUESTION_BANK_PATH, QUESTION_BANK_HEADER));
+  const analysisCatalog = parseAnalysisCatalog(readVaultFile(ANALYSIS_AXIS_CATALOG_PATH, ""));
+  const analysisIndex = buildAnalysisCatalogIndex(analysisCatalog);
   const answeredIds = new Set(parseAnswerLog(readVaultFile(QUESTION_LOG_PATH, "")).map((item) => item.id));
   const remaining = bank.filter((question) => question.status === "queued" && !answeredIds.has(question.id));
   const request = generationRequest(remaining);
-  const prompt = buildCodexPrompt({ jobId, bank, remaining, request });
+  const prompt = buildCodexPrompt({ jobId, bank, remaining, request, analysisCatalog });
   const outputDir = mkdtempSync(join(tmpdir(), "career-vault-codex-"));
   const outputPath = join(outputDir, "last-message.txt");
   try {
@@ -162,7 +149,7 @@ function generateQuestions(jobId) {
       throw new Error(`codex exec failed: ${result.stderr || result.stdout}`);
     }
     const questions = JSON.parse(extractJson(readFileSync(outputPath, "utf8")));
-    return validateGeneratedQuestions(assignQuestionIds(questions, bank), request, bank);
+    return validateGeneratedQuestions(assignQuestionIds(questions, bank), request, bank, analysisIndex);
   } finally {
     rmSync(outputDir, { recursive: true, force: true });
   }
@@ -184,10 +171,10 @@ export function codexExecArgs(vaultDir = VAULT_DIR, outputPath) {
 
 export function codexCommandCandidates(env = process.env) {
   return uniqueStrings([
-    ...(env.CODEX_BIN?.trim() ? [env.CODEX_BIN.trim()] : []),
+    env.CODEX_BIN?.trim() || "",
     ...splitCodexCandidates(env.CAREER_VAULT_CODEX_CANDIDATES),
     ...DEFAULT_CODEX_CANDIDATES,
-  ]);
+  ].filter(Boolean));
 }
 
 function splitCodexCandidates(value) {
@@ -276,9 +263,12 @@ function generationRequest(remaining) {
   return { trunk, branch, total: trunk + branch };
 }
 
-export function buildCodexPrompt({ jobId, bank, remaining, request, readFile = readVaultFile }) {
+export function buildCodexPrompt({ jobId, bank, remaining, request, analysisCatalog, readFile = readVaultFile }) {
   const basePrompt = readFile(LOOP_PROMPT_PATH, "");
   const contextFiles = PROMPT_CONTEXT_PATHS.map((path) => `## ${path}\n\n${readFile(path, "")}`).join("\n\n");
+  const catalog = analysisCatalog || parseAnalysisCatalog(readFile(ANALYSIS_AXIS_CATALOG_PATH, ""));
+  const activeAxes = catalog.axes.filter((axis) => axis.status === "active");
+  const activeTags = catalog.tags.filter((tag) => tag.status === "active");
   return `${basePrompt}
 
 # 今回の生成ジョブ
@@ -296,6 +286,14 @@ ${JSON.stringify(remaining, null, 2)}
 
 ${JSON.stringify(bank, null, 2)}
 
+# 利用できる分析軸
+
+${JSON.stringify(activeAxes, null, 2)}
+
+# 利用できる補助タグ
+
+${JSON.stringify(activeTags, null, 2)}
+
 # 参照文脈
 
 ${contextFiles}
@@ -303,15 +301,20 @@ ${contextFiles}
 # 出力形式
 
 次の JSON 配列だけを返してください。Markdown, 説明文, コードフェンスは禁止です。
-各要素は domain, theme, coverage_role, parent_id, axis, question_text, pole_a, pole_b, agree_meaning, disagree_meaning, question_intent, source_context を持たせてください。
+各要素は domain, theme, coverage_role, parent_id, axis, analysis_axis_id, agree_pole_id, disagree_pole_id, tags, question_text, pole_a, pole_b, agree_meaning, disagree_meaning, question_intent, source_context を持たせてください。
 coverage_role は trunk または branch だけです。
+analysis_axis_id は「利用できる分析軸」の active な analysisAxisId だけを使ってください。
+agree_pole_id と disagree_pole_id は、その analysis_axis_id に属する poleAId または poleBId だけを使ってください。
+agree_pole_id と disagree_pole_id は同じ値にしてはいけません。
+tags は「利用できる補助タグ」の active な tagId をカンマ区切り文字列で1つ以上入れてください。
 question_text は、回答者が賛成または反対を選べる単一の意見文にしてください。「どちらですか」「A/B」の比較質問は禁止です。
 question_text は、賛成側にも反対側にも合理的な利点と代償があるトレードオフ命題にしてください。
 人によって賛成と反対が自然に割れる問いにしてください。既存ノートの自己像をそのまま肯定するだけの質問は禁止です。
 「外せない」「必要である」「大事である」だけで終わる一方向の肯定文は禁止です。
 pole_a は必ず「賛成」、pole_b は必ず「反対」にしてください。
-agree_meaning は賛成した時に選んだ価値観を、disagree_meaning は反対した時に選んだ価値観を、短い名詞句で書いてください。
+agree_meaning は賛成した時に選んだ価値観を、disagree_meaning は反対した時に選んだ価値観を、自然な短い名詞句で書いてください。
 agree_meaning と disagree_meaning に「賛成」「反対」「A側」「B側」「どちらでもない」などの回答操作名を入れることは禁止です。
+表示に使われる文言は、造語や四字熟語風の圧縮表現ではなく、自然な日本語にしてください。
 A2 は強く賛成、A1 はやや賛成、N0 はどちらでもない、B1 はやや反対、B2 は強く反対を意味します。
 `;
 }
@@ -332,7 +335,7 @@ export function assignQuestionIds(questions, bank) {
   }));
 }
 
-export function validateGeneratedQuestions(questions, request, bank) {
+export function validateGeneratedQuestions(questions, request, bank, analysisIndex = buildAnalysisCatalogIndex(parseAnalysisCatalog(readVaultFile(ANALYSIS_AXIS_CATALOG_PATH, "")))) {
   if (!Array.isArray(questions) || questions.length !== request.total) {
     throw new Error("generated question count is invalid");
   }
@@ -349,6 +352,10 @@ export function validateGeneratedQuestions(questions, request, bank) {
     "coverage_role",
     "parent_id",
     "axis",
+    "analysis_axis_id",
+    "agree_pole_id",
+    "disagree_pole_id",
+    "tags",
     "question_text",
     "pole_a",
     "pole_b",
@@ -387,6 +394,7 @@ export function validateGeneratedQuestions(questions, request, bank) {
     }
     assertMeaningLabel(question.agree_meaning, "agree_meaning");
     assertMeaningLabel(question.disagree_meaning, "disagree_meaning");
+    validateQuestionAnalysisRefs(question, analysisIndex);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(question.created_at)) {
       throw new Error("created_at is invalid");
     }
@@ -413,6 +421,10 @@ function appendQuestions(questions) {
     question.coverage_role,
     question.parent_id,
     question.axis,
+    question.analysis_axis_id,
+    question.agree_pole_id,
+    question.disagree_pole_id,
+    question.tags,
     question.question_text,
     question.pole_a,
     question.pole_b,
@@ -427,8 +439,9 @@ function appendQuestions(questions) {
 
 function updateSelfUnderstandingProfile() {
   const bank = parseQuestionBank(readVaultFile(QUESTION_BANK_PATH, QUESTION_BANK_HEADER));
+  const analysisCatalog = parseAnalysisCatalog(readVaultFile(ANALYSIS_AXIS_CATALOG_PATH, ""));
   const answers = parseAnswerLog(readVaultFile(QUESTION_LOG_PATH, ""));
-  const content = renderSelfUnderstandingProfile({ bank, answers });
+  const content = renderSelfUnderstandingProfile({ bank, answers, analysisCatalog });
   const current = readVaultFile(PROFILE_PATH, "");
   if (current.trim() !== content.trim()) {
     writeVaultFile(PROFILE_PATH, content);
@@ -439,12 +452,13 @@ function updateSelfUnderstandingProfile() {
 
 function updateSelfUnderstandingAssessmentState() {
   const bank = parseQuestionBank(readVaultFile(QUESTION_BANK_PATH, QUESTION_BANK_HEADER));
+  const analysisCatalog = parseAnalysisCatalog(readVaultFile(ANALYSIS_AXIS_CATALOG_PATH, ""));
   const answers = parseAnswerLog(readVaultFile(QUESTION_LOG_PATH, ""));
   const notes = REFERENCE_NOTE_PATHS.map((path) => ({
     path,
     content: readVaultFile(path, ""),
   }));
-  const content = renderSelfUnderstandingAssessmentState({ bank, answers, notes });
+  const content = renderSelfUnderstandingAssessmentState({ bank, answers, notes, analysisCatalog });
   const current = readVaultFile(ASSESSMENT_STATE_PATH, "");
   if (current.trim() !== content.trim()) {
     writeVaultFile(ASSESSMENT_STATE_PATH, content);
@@ -547,25 +561,160 @@ async function sendCompletionNotifications(jobId, addedCount) {
 
 function parseQuestionBank(content) {
   return parseMarkdownRows(content)
-    .filter((columns) => columns.length === 15)
     .filter((columns) => columns[0] !== "id")
-    .map((columns) => ({
-      id: columns[0],
-      status: columns[1],
-      domain: columns[2],
-      theme: columns[3],
-      coverage_role: columns[4],
-      parent_id: columns[5],
-      axis: columns[6],
-      question_text: columns[7],
-      pole_a: columns[8],
-      pole_b: columns[9],
-      agree_meaning: columns[10],
-      disagree_meaning: columns[11],
-      question_intent: columns[12],
-      source_context: columns[13],
-      created_at: columns[14],
-    }));
+    .map((columns) => {
+      if (columns.length !== 19) {
+        throw new Error("question bank schema is invalid");
+      }
+      return {
+        id: columns[0],
+        status: columns[1],
+        domain: columns[2],
+        theme: columns[3],
+        coverage_role: columns[4],
+        parent_id: columns[5],
+        axis: columns[6],
+        analysis_axis_id: columns[7],
+        agree_pole_id: columns[8],
+        disagree_pole_id: columns[9],
+        tags: columns[10],
+        question_text: columns[11],
+        pole_a: columns[12],
+        pole_b: columns[13],
+        agree_meaning: columns[14],
+        disagree_meaning: columns[15],
+        question_intent: columns[16],
+        source_context: columns[17],
+        created_at: columns[18],
+      };
+    });
+}
+
+export function parseAnalysisCatalog(content) {
+  if (!content.trim()) {
+    throw new Error("analysis axis catalog is missing");
+  }
+  const rows = parseMarkdownRows(content);
+  const catalog = {
+    categories: [],
+    axes: [],
+    tags: [],
+  };
+  let header = [];
+  for (const columns of rows) {
+    if (columns[0] === "category_id" || columns[0] === "analysis_axis_id" || columns[0] === "tag_id") {
+      header = columns;
+      continue;
+    }
+    if (!header.length) {
+      continue;
+    }
+    const row = Object.fromEntries(header.map((key, index) => [key, columns[index] || ""]));
+    if (header[0] === "category_id") {
+      catalog.categories.push({
+        categoryId: assertCatalogCell(row.category_id, "category_id"),
+        status: assertCatalogStatus(row.status),
+        label: assertCatalogCell(row.label, "category label"),
+        description: assertCatalogCell(row.description, "category description"),
+      });
+    } else if (header[0] === "analysis_axis_id") {
+      catalog.axes.push({
+        analysisAxisId: assertCatalogCell(row.analysis_axis_id, "analysis_axis_id"),
+        status: assertCatalogStatus(row.status),
+        categoryId: assertCatalogCell(row.category_id, "axis category_id"),
+        label: assertCatalogCell(row.label, "axis label"),
+        poleAId: assertCatalogCell(row.pole_a_id, "pole_a_id"),
+        poleALabel: assertCatalogCell(row.pole_a_label, "pole_a_label"),
+        poleBId: assertCatalogCell(row.pole_b_id, "pole_b_id"),
+        poleBLabel: assertCatalogCell(row.pole_b_label, "pole_b_label"),
+        description: assertCatalogCell(row.description, "axis description"),
+      });
+    } else if (header[0] === "tag_id") {
+      catalog.tags.push({
+        tagId: assertCatalogCell(row.tag_id, "tag_id"),
+        status: assertCatalogStatus(row.status),
+        label: assertCatalogCell(row.label, "tag label"),
+        description: assertCatalogCell(row.description, "tag description"),
+      });
+    }
+  }
+  if (!catalog.categories.length || !catalog.axes.length || !catalog.tags.length) {
+    throw new Error("analysis axis catalog is incomplete");
+  }
+  return catalog;
+}
+
+export function buildAnalysisCatalogIndex(catalog) {
+  const categoriesById = new Map();
+  const activeAxesById = new Map();
+  const activeTagsById = new Map();
+  const seenAxisIds = new Set();
+  const seenTagIds = new Set();
+  for (const category of catalog.categories) {
+    if (categoriesById.has(category.categoryId)) {
+      throw new Error("analysis category is duplicated");
+    }
+    categoriesById.set(category.categoryId, category);
+  }
+  for (const tag of catalog.tags) {
+    if (seenTagIds.has(tag.tagId)) {
+      throw new Error("analysis tag is duplicated");
+    }
+    seenTagIds.add(tag.tagId);
+    if (tag.status === "active") {
+      activeTagsById.set(tag.tagId, tag);
+    }
+  }
+  for (const axis of catalog.axes) {
+    if (seenAxisIds.has(axis.analysisAxisId)) {
+      throw new Error("analysis axis is duplicated");
+    }
+    seenAxisIds.add(axis.analysisAxisId);
+    const category = categoriesById.get(axis.categoryId);
+    if (!category) {
+      throw new Error("analysis axis references an unknown category");
+    }
+    if (axis.poleAId === axis.poleBId) {
+      throw new Error("analysis axis poles must be different");
+    }
+    if (axis.status === "active") {
+      activeAxesById.set(axis.analysisAxisId, {
+        ...axis,
+        categoryLabel: category.label,
+        polesById: new Map([
+          [axis.poleAId, { id: axis.poleAId, label: axis.poleALabel }],
+          [axis.poleBId, { id: axis.poleBId, label: axis.poleBLabel }],
+        ]),
+      });
+    }
+  }
+  return { categoriesById, activeAxesById, activeTagsById };
+}
+
+function validateQuestionAnalysisRefs(question, analysisIndex) {
+  const axis = analysisIndex.activeAxesById.get(question.analysis_axis_id);
+  if (!axis) {
+    throw new Error("analysis_axis_id is unknown");
+  }
+  if (!axis.polesById.has(question.agree_pole_id)) {
+    throw new Error("agree_pole_id is invalid");
+  }
+  if (!axis.polesById.has(question.disagree_pole_id)) {
+    throw new Error("disagree_pole_id is invalid");
+  }
+  if (question.agree_pole_id === question.disagree_pole_id) {
+    throw new Error("agree_pole_id and disagree_pole_id must be different");
+  }
+  const tags = splitCatalogList(question.tags);
+  if (!tags.length) {
+    throw new Error("tags is required");
+  }
+  for (const tag of tags) {
+    if (!analysisIndex.activeTagsById.has(tag)) {
+      throw new Error("tags contains an unknown tag");
+    }
+  }
+  return axis;
 }
 
 function parseAnswerLog(content) {
@@ -621,22 +770,26 @@ function parseMarkdownRows(content) {
     .filter((columns) => !columns.every((column) => /^:?-{3,}:?$/.test(column)));
 }
 
-export function renderSelfUnderstandingProfile({ bank, answers }) {
+export function renderSelfUnderstandingProfile({ bank, answers, analysisCatalog }) {
+  const analysisIndex = buildAnalysisCatalogIndex(analysisCatalog);
+  for (const question of bank) {
+    validateQuestionAnalysisRefs(question, analysisIndex);
+  }
   const evidenceAnswers = answers.filter(isAgreeDisagreeAnswer);
   const bankById = new Map(bank.map((question) => [question.id, question]));
   const answeredIds = new Set(evidenceAnswers.map((answer) => answer.id));
   const remaining = bank.filter((question) => question.status === "queued" && !answeredIds.has(question.id));
-  const axisSummaries = summarizeAnswersByAxis({ answers: evidenceAnswers, bankById });
+  const axisSummaries = summarizeAnswersByAnalysisAxis({ answers: evidenceAnswers, bankById, analysisIndex });
   const strongTrends = axisSummaries.filter((summary) => summary.direction !== "mixed" && summary.direction !== "neutral");
   const unstableAxes = axisSummaries.filter((summary) => summary.n0 > 0 || (summary.aTotal > 0 && summary.bTotal > 0));
-  const answeredAxes = new Set(evidenceAnswers.map((answer) => answer.axis));
-  const bankTrunkAxes = new Set(bank.filter((question) => question.coverage_role === "trunk").map((question) => question.axis));
-  const unexploredTrunks = PROFILE_TRUNK_AXES
-    .filter(([axis]) => !answeredAxes.has(axis))
-    .map(([axis, label]) => ({
-      axis,
-      label,
-      queued: bankTrunkAxes.has(axis) ? "queued" : "missing",
+  const answeredAxes = new Set(axisSummaries.map((summary) => summary.analysisAxisId));
+  const bankTrunkAxes = new Set(bank.filter((question) => question.coverage_role === "trunk").map((question) => question.analysis_axis_id));
+  const unexploredTrunks = [...analysisIndex.activeAxesById.values()]
+    .filter((axis) => !answeredAxes.has(axis.analysisAxisId))
+    .map((axis) => ({
+      axis: axis.analysisAxisId,
+      label: axis.label,
+      queued: bankTrunkAxes.has(axis.analysisAxisId) ? "queued" : "missing",
     }));
   const recentAnswers = evidenceAnswers.slice(-10).reverse();
 
@@ -661,47 +814,50 @@ export function renderSelfUnderstandingProfile({ bank, answers }) {
 | unanswered_branch | ${remaining.filter((question) => question.coverage_role === "branch").length} |
 | source_updated_through | ${profileCell(latestAnsweredDate(evidenceAnswers))} |
 
-## 軸別分布
+## 分析軸別分布
 
-| axis | theme | A2 | A1 | N0 | B1 | B2 | total | evidence_ids |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| analysis_axis_id | category | label | pole_a | pole_b | A2 | A1 | N0 | B1 | B2 | total | selected_poles | evidence_ids |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 ${axisSummaries.map((summary) => `| ${[
-    summary.axis,
-    summary.theme,
+    summary.analysisAxisId,
+    summary.categoryLabel,
+    summary.label,
+    summary.poleALabel,
+    summary.poleBLabel,
     summary.A2,
     summary.A1,
     summary.N0,
     summary.B1,
     summary.B2,
     summary.total,
+    poleCountSummary(summary),
     summary.evidenceIds.join(","),
-  ].map(profileCell).join(" | ")} |`).join("\n") || "| no_answers |  | 0 | 0 | 0 | 0 | 0 | 0 |  |"}
+  ].map(profileCell).join(" | ")} |`).join("\n") || "| no_answers |  |  |  |  | 0 | 0 | 0 | 0 | 0 | 0 |  |  |"}
 
 ## 強い傾向
 
-| axis | direction | semantic_direction | total | evidence_ids |
-| --- | --- | --- | --- | --- |
+| analysis_axis_id | tendency | total | evidence_ids |
+| --- | --- | --- | --- |
 ${strongTrends.map((summary) => `| ${[
-    summary.axis,
+    summary.analysisAxisId,
     summary.direction,
-    summary.semanticDirection,
     summary.total,
     summary.evidenceIds.join(","),
-  ].map(profileCell).join(" | ")} |`).join("\n") || "| no_strong_trend |  |  | 0 |  |"}
+  ].map(profileCell).join(" | ")} |`).join("\n") || "| no_strong_trend |  | 0 |  |"}
 
 ## 揺れている軸
 
-| axis | signal | evidence_ids |
+| analysis_axis_id | signal | evidence_ids |
 | --- | --- | --- |
 ${unstableAxes.map((summary) => `| ${[
-    summary.axis,
+    summary.analysisAxisId,
     unstableSignal(summary),
     summary.evidenceIds.join(","),
   ].map(profileCell).join(" | ")} |`).join("\n") || "| no_unstable_axis |  |  |"}
 
-## 未探索の幹
+## 未探索の分析軸
 
-| axis | label | bank_status |
+| analysis_axis_id | label | bank_status |
 | --- | --- | --- |
 ${unexploredTrunks.map((item) => `| ${[
     item.axis,
@@ -711,33 +867,38 @@ ${unexploredTrunks.map((item) => `| ${[
 
 ## 最近の根拠質問
 
-| id | asked_at | axis | answer |
-| --- | --- | --- | --- |
+| id | asked_at | analysis_axis_id | local_axis | answer |
+| --- | --- | --- | --- | --- |
 ${recentAnswers.map((answer) => `| ${[
     answer.id,
     answer.asked_at,
+    bankById.get(answer.id)?.analysis_axis_id || "",
     answer.axis,
     answer.answer,
-  ].map(profileCell).join(" | ")} |`).join("\n") || "| no_answers |  |  |  |"}
+  ].map(profileCell).join(" | ")} |`).join("\n") || "| no_answers |  |  |  |  |"}
 `;
 }
 
-export function renderSelfUnderstandingAssessmentState({ bank, answers, notes }) {
+export function renderSelfUnderstandingAssessmentState({ bank, answers, notes, analysisCatalog }) {
+  const analysisIndex = buildAnalysisCatalogIndex(analysisCatalog);
+  for (const question of bank) {
+    validateQuestionAnalysisRefs(question, analysisIndex);
+  }
   const evidenceAnswers = answers.filter(isAgreeDisagreeAnswer);
   const bankById = new Map(bank.map((question) => [question.id, question]));
   const answeredIds = new Set(evidenceAnswers.map((answer) => answer.id));
   const remaining = bank.filter((question) => question.status === "queued" && !answeredIds.has(question.id));
-  const axisSummaries = summarizeAnswersByAxis({ answers: evidenceAnswers, bankById });
+  const axisSummaries = summarizeAnswersByAnalysisAxis({ answers: evidenceAnswers, bankById, analysisIndex });
   const strongTrends = axisSummaries.filter((summary) => summary.direction !== "mixed" && summary.direction !== "neutral");
   const unstableAxes = axisSummaries.filter((summary) => summary.n0 > 0 || (summary.aTotal > 0 && summary.bTotal > 0));
-  const answeredAxes = new Set(evidenceAnswers.map((answer) => answer.axis));
-  const bankTrunkAxes = new Set(bank.filter((question) => question.coverage_role === "trunk").map((question) => question.axis));
-  const unexploredTrunks = PROFILE_TRUNK_AXES
-    .filter(([axis]) => !answeredAxes.has(axis))
-    .map(([axis, label]) => ({
-      axis,
-      label,
-      queued: bankTrunkAxes.has(axis),
+  const answeredAxes = new Set(axisSummaries.map((summary) => summary.analysisAxisId));
+  const bankTrunkAxes = new Set(bank.filter((question) => question.coverage_role === "trunk").map((question) => question.analysis_axis_id));
+  const unexploredTrunks = [...analysisIndex.activeAxesById.values()]
+    .filter((axis) => !answeredAxes.has(axis.analysisAxisId))
+    .map((axis) => ({
+      axis: axis.analysisAxisId,
+      label: axis.label,
+      queued: bankTrunkAxes.has(axis.analysisAxisId),
     }));
   const noteRefsByAxis = noteRefsByAnswerAxis({ answers: evidenceAnswers, bankById, notes });
   const probes = nextProbeRows({ unstableAxes, strongTrends, unexploredTrunks });
@@ -764,32 +925,33 @@ export function renderSelfUnderstandingAssessmentState({ bank, answers, notes })
 
 ## 作業仮説
 
-| hypothesis_id | axis | theme | direction | hypothesis | 根拠回答ID |
-| --- | --- | --- | --- | --- | --- |
+| hypothesis_id | analysis_axis_id | category | label | tendency | hypothesis | 根拠回答ID |
+| --- | --- | --- | --- | --- | --- | --- |
 ${axisSummaries.map((summary, index) => `| ${[
     `H-${String(index + 1).padStart(3, "0")}`,
-    summary.axis,
-    summary.theme,
+    summary.analysisAxisId,
+    summary.categoryLabel,
+    summary.label,
     summary.direction,
     axisHypothesis(summary),
     summary.evidenceIds.join(","),
-  ].map(assessmentCell).join(" | ")} |`).join("\n") || "| no_hypothesis |  |  |  |  |  |"}
+  ].map(assessmentCell).join(" | ")} |`).join("\n") || "| no_hypothesis |  |  |  |  |  |  |"}
 
 ## 既存ノートとの一致/緊張
 
-| axis | relation | 根拠回答ID | note_refs | observation |
+| analysis_axis_id | relation | 根拠回答ID | note_refs | observation |
 | --- | --- | --- | --- | --- |
 ${axisSummaries.map((summary) => `| ${[
-    summary.axis,
-    noteRelation(summary, noteRefsByAxis.get(summary.axis) || []),
+    summary.analysisAxisId,
+    noteRelation(summary, noteRefsByAxis.get(summary.analysisAxisId) || []),
     summary.evidenceIds.join(","),
-    (noteRefsByAxis.get(summary.axis) || []).join(","),
-    noteRelationObservation(summary, noteRefsByAxis.get(summary.axis) || []),
+    (noteRefsByAxis.get(summary.analysisAxisId) || []).join(","),
+    noteRelationObservation(summary, noteRefsByAxis.get(summary.analysisAxisId) || []),
   ].map(assessmentCell).join(" | ")} |`).join("\n") || "| no_relation | 未照合 |  |  | 回答ログがないため既存ノートとの照合対象がない。 |"}
 
 ## 次に検証する問い
 
-| priority | axis | next_probe | basis_answer_ids |
+| priority | analysis_axis_id | next_probe | basis_answer_ids |
 | --- | --- | --- | --- |
 ${probes.map((probe, index) => `| ${[
     index + 1,
@@ -814,22 +976,25 @@ function noteRefsByAnswerAxis({ answers, bankById, notes }) {
   const noteRefs = new Map();
   for (const answer of answers) {
     const question = bankById.get(answer.id);
+    if (!question) {
+      throw new Error(`answer references an unknown question: ${answer.id}`);
+    }
     const refs = [
       answer.source_context,
-      question ? question.source_context : "",
+      question.source_context,
     ].flatMap(splitSourceContext)
       .map((ref) => displayNoteRef(ref, notes))
       .filter(Boolean);
     if (!refs.length) {
       continue;
     }
-    const current = noteRefs.get(answer.axis) || [];
+    const current = noteRefs.get(question.analysis_axis_id) || [];
     for (const ref of refs) {
       if (!current.includes(ref)) {
         current.push(ref);
       }
     }
-    noteRefs.set(answer.axis, current);
+    noteRefs.set(question.analysis_axis_id, current);
   }
   return noteRefs;
 }
@@ -878,16 +1043,13 @@ function axisHypothesis(summary) {
   if (summary.scaleMode === "legacy" || summary.scaleMode === "mixed_scale") {
     return "移行前尺度が含まれるため、賛否尺度で同じ軸を再検証する。";
   }
-  if (summary.semanticDirection === "条件で変わる") {
-    return `${summary.theme}では、条件によって選ぶ価値観が分かれる。`;
+  if (summary.direction.endsWith("寄り")) {
+    return `${summary.label}では「${summary.semanticDirection}」に寄っている。`;
   }
-  if (summary.semanticDirection === "保留/条件依存") {
-    return `${summary.theme}では、場面条件によって判断を保留しやすい。`;
+  if (summary.direction === "neutral") {
+    return `${summary.label}では、場面条件によって判断を保留しやすい。`;
   }
-  if (summary.semanticDirection) {
-    return `${summary.theme}では「${summary.semanticDirection}」を選びやすい。`;
-  }
-  return `${summary.theme}では、条件によって賛成側と反対側の判断が分かれる。`;
+  return `${summary.label}では、条件によって両側の判断が分かれる。`;
 }
 
 function nextProbeRows({ unstableAxes, strongTrends, unexploredTrunks }) {
@@ -897,14 +1059,14 @@ function nextProbeRows({ unstableAxes, strongTrends, unexploredTrunks }) {
       axis: summary.axis,
       nextProbe: summary.n0 > 0
         ? "N0 が出たため、場面条件を分けても同じ判断になるかを検証する。"
-        : "選んだ意味ラベルが分かれているため、分岐条件を検証する。",
+        : "分析軸の両側回答があるため、分岐条件を検証する。",
       evidenceIds: summary.evidenceIds,
     });
   }
   for (const summary of strongTrends) {
     rows.push({
-      axis: summary.axis,
-      nextProbe: `${summary.semanticDirection || summary.direction}の傾向が出ているため、反対側にも合理性がある条件で傾向が保たれるかを検証する。`,
+      axis: summary.analysisAxisId,
+      nextProbe: `${summary.direction}の傾向が出ているため、反対側にも合理性がある条件で傾向が保たれるかを検証する。`,
       evidenceIds: summary.evidenceIds,
     });
   }
@@ -920,14 +1082,27 @@ function nextProbeRows({ unstableAxes, strongTrends, unexploredTrunks }) {
   return rows.slice(0, 8);
 }
 
-function summarizeAnswersByAxis({ answers, bankById }) {
+function summarizeAnswersByAnalysisAxis({ answers, bankById, analysisIndex }) {
   const summaries = new Map();
   for (const answer of answers) {
     const question = bankById.get(answer.id);
-    const axis = answer.axis;
-    const summary = summaries.get(axis) || {
-      axis,
-      theme: question ? question.theme : "",
+    if (!question) {
+      throw new Error(`answer references an unknown question: ${answer.id}`);
+    }
+    const axis = validateQuestionAnalysisRefs(question, analysisIndex);
+    const selectedPoleId = selectedPoleIdForAnswer(answer, question);
+    const selectedPoleLabel = selectedPoleId ? axis.polesById.get(selectedPoleId).label : "保留/条件依存";
+    const semanticScore = semanticScoreForPole(answer.answer, selectedPoleId, axis);
+    const summary = summaries.get(axis.analysisAxisId) || {
+      axis: axis.analysisAxisId,
+      analysisAxisId: axis.analysisAxisId,
+      categoryId: axis.categoryId,
+      categoryLabel: axis.categoryLabel,
+      label: axis.label,
+      poleAId: axis.poleAId,
+      poleALabel: axis.poleALabel,
+      poleBId: axis.poleBId,
+      poleBLabel: axis.poleBLabel,
       A2: 0,
       A1: 0,
       N0: 0,
@@ -939,59 +1114,67 @@ function summarizeAnswersByAxis({ answers, bankById }) {
       n0: 0,
       direction: "neutral",
       semanticDirection: "保留/条件依存",
-      meaningCounts: {},
+      poleCounts: {},
       scaleMode: "",
       evidenceIds: [],
     };
-    if (!summary.theme && question) {
-      summary.theme = question.theme;
-    }
     if (!Object.prototype.hasOwnProperty.call(summary, answer.answer)) {
       throw new Error(`answer is invalid in log: ${answer.answer}`);
     }
     summary[answer.answer] += 1;
     summary.total += 1;
-    summary.aTotal = summary.A2 + summary.A1;
-    summary.bTotal = summary.B1 + summary.B2;
+    if (semanticScore > 0) {
+      summary.aTotal += 1;
+    } else if (semanticScore < 0) {
+      summary.bTotal += 1;
+    }
     summary.n0 = summary.N0;
     summary.scaleMode = mergeScaleMode(summary.scaleMode, answer);
-    summary.direction = answerDirection(summary);
-    incrementCount(summary.meaningCounts, answerMeaning(answer, question));
+    if (selectedPoleId) {
+      incrementCount(summary.poleCounts, selectedPoleLabel);
+    }
     summary.semanticDirection = semanticDirection(summary);
+    summary.direction = analysisDirection(summary);
     summary.evidenceIds.push(answer.id);
-    summaries.set(axis, summary);
+    summaries.set(axis.analysisAxisId, summary);
   }
-  return [...summaries.values()].sort((left, right) => left.axis.localeCompare(right.axis));
+  return [...summaries.values()].sort((left, right) => left.analysisAxisId.localeCompare(right.analysisAxisId));
 }
 
-function answerMeaning(answer, question) {
-  if (!question) {
-    throw new Error(`answer references an unknown question: ${answer.id}`);
-  }
+function selectedPoleIdForAnswer(answer, question) {
   if (answer.answer === "A2" || answer.answer === "A1") {
-    return assertNonEmptyTableCell(question.agree_meaning, "agree_meaning");
+    return question.agree_pole_id;
   }
   if (answer.answer === "B1" || answer.answer === "B2") {
-    return assertNonEmptyTableCell(question.disagree_meaning, "disagree_meaning");
+    return question.disagree_pole_id;
   }
   if (answer.answer === "N0") {
-    return "保留/条件依存";
+    return "";
   }
   throw new Error(`answer is invalid in log: ${answer.answer}`);
 }
 
-function incrementCount(counts, key) {
-  counts[key] = (counts[key] || 0) + 1;
+function semanticScoreForPole(answer, selectedPoleId, axis) {
+  if (answer === "N0") {
+    return 0;
+  }
+  if (selectedPoleId === axis.poleAId) {
+    return 1;
+  }
+  if (selectedPoleId === axis.poleBId) {
+    return -1;
+  }
+  throw new Error("answer references an unknown analysis pole");
 }
 
 function semanticDirection(summary) {
   if (summary.aTotal > 0 && summary.bTotal > 0) {
     return "条件で変わる";
   }
-  if (summary.N0 > 0 && summary.N0 >= summary.aTotal && summary.N0 >= summary.bTotal) {
+  if (summary.n0 > 0 && summary.n0 >= summary.aTotal && summary.n0 >= summary.bTotal) {
     return "保留/条件依存";
   }
-  return Object.entries(summary.meaningCounts)
+  return Object.entries(summary.poleCounts)
     .sort((left, right) => {
       const countDiff = right[1] - left[1];
       return countDiff !== 0 ? countDiff : left[0].localeCompare(right[0]);
@@ -999,33 +1182,24 @@ function semanticDirection(summary) {
     .map(([label]) => label)[0] || "保留/条件依存";
 }
 
-function isAgreeDisagreeAnswer(answer) {
-  return answer.pole_a === "賛成" && answer.pole_b === "反対";
-}
-
-function answerDirection(summary) {
-  if (summary.aTotal > summary.bTotal && summary.aTotal > summary.N0) {
-    if (summary.scaleMode === "agree_disagree") {
-      return "賛成寄り";
-    }
-    if (summary.scaleMode === "legacy") {
-      return "旧A側寄り";
-    }
-    return "A2/A1寄り";
+function analysisDirection(summary) {
+  if (summary.aTotal > 0 && summary.bTotal > 0) {
+    return "mixed";
   }
-  if (summary.bTotal > summary.aTotal && summary.bTotal > summary.N0) {
-    if (summary.scaleMode === "agree_disagree") {
-      return "反対寄り";
-    }
-    if (summary.scaleMode === "legacy") {
-      return "旧B側寄り";
-    }
-    return "B1/B2寄り";
-  }
-  if (summary.N0 > 0 && summary.N0 >= summary.aTotal && summary.N0 >= summary.bTotal) {
+  if (summary.n0 > 0 && summary.n0 >= summary.aTotal && summary.n0 >= summary.bTotal) {
     return "neutral";
   }
+  if (summary.aTotal > summary.bTotal) {
+    return `${summary.poleALabel}寄り`;
+  }
+  if (summary.bTotal > summary.aTotal) {
+    return `${summary.poleBLabel}寄り`;
+  }
   return "mixed";
+}
+
+function isAgreeDisagreeAnswer(answer) {
+  return answer.pole_a === "賛成" && answer.pole_b === "反対";
 }
 
 function mergeScaleMode(current, answer) {
@@ -1041,12 +1215,33 @@ function unstableSignal(summary) {
     return "N0あり";
   }
   if (summary.scaleMode === "agree_disagree") {
-    return "意味ラベルの両側回答あり";
+    return "分析軸の両側回答あり";
   }
   if (summary.scaleMode === "legacy") {
     return "旧A/B両側回答あり";
   }
   return "尺度混在の両側回答あり";
+}
+
+function poleCountSummary(summary) {
+  return Object.entries(summary.poleCounts)
+    .sort((left, right) => {
+      const countDiff = right[1] - left[1];
+      return countDiff !== 0 ? countDiff : left[0].localeCompare(right[0]);
+    })
+    .map(([label, count]) => `${label}:${count}`)
+    .join(",");
+}
+
+function splitCatalogList(value) {
+  return String(value || "")
+    .split(",")
+    .map((item) => item.trim())
+    .filter(Boolean);
+}
+
+function incrementCount(counts, key) {
+  counts[key] = (counts[key] || 0) + 1;
 }
 
 function latestAnsweredDate(answers) {
@@ -1087,6 +1282,22 @@ function assertNonEmptyTableCell(value, field = "value") {
     throw new Error(`${field} is required`);
   }
   return text;
+}
+
+function assertCatalogCell(value, field) {
+  const text = assertTableCell(value, field);
+  if (!text) {
+    throw new Error(`${field} is required`);
+  }
+  return text;
+}
+
+function assertCatalogStatus(value) {
+  const status = assertCatalogCell(value, "catalog status");
+  if (status !== "active" && status !== "proposed" && status !== "retired") {
+    throw new Error("catalog status is invalid");
+  }
+  return status;
 }
 
 function assertAgreeDisagreeQuestionText(value) {

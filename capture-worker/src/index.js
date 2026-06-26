@@ -17,6 +17,7 @@ const FORM_CONTENT_TYPE_RE = /^application\/x-www-form-urlencoded(?:\s*;|$)/i;
 const URL_RE = /https?:\/\/[^\s<>"')\]]+/i;
 const BAD_FILENAME_CHARS_RE = /[\\/?%*:|"<>]/g;
 const QUESTION_BANK_PATH = "02_work/vault_ops/自己理解質問バンク.md";
+const ANALYSIS_AXIS_CATALOG_PATH = "02_work/vault_ops/自己理解分析軸カタログ.md";
 const QUESTION_LOG_PATH = "00_self/identity/自己理解質問ログ.md";
 const GENERATION_JOBS_PATH = "02_work/vault_ops/自己理解質問生成ジョブ.md";
 const NOTIFICATION_SUBSCRIPTIONS_PATH = "02_work/vault_ops/自己理解通知購読.md";
@@ -2959,8 +2960,8 @@ function renderInsights(insights) {
   const coverage = insights.coverage || {};
   const summarySignals = insights.summarySignals || {};
   answeredMetric.innerHTML = '<strong>' + total + '</strong><small>/ ' + queuedTotal + '問</small>';
-  coverageMetric.innerHTML = '<strong>' + (coverage.multiAnswerClusters || 0) + '</strong><small>/ ' + (coverage.clusters || 0) + 'テーマ</small>';
-  conditionalMetric.innerHTML = '<strong>' + (coverage.conditionalClusters || 0) + '</strong><small>テーマ</small>';
+  coverageMetric.innerHTML = '<strong>' + (coverage.multiAnswerClusters || 0) + '</strong><small>/ ' + (coverage.clusters || 0) + '軸</small>';
+  conditionalMetric.innerHTML = '<strong>' + (coverage.conditionalClusters || 0) + '</strong><small>軸</small>';
   updatedAt.textContent = insights.updatedAt ? "最終更新: " + insights.updatedAt : "";
   renderSummarySignals(summarySignals, coverage);
   renderClusters(insights.clusters || []);
@@ -2976,19 +2977,19 @@ function renderSummarySignals(summarySignals, coverage) {
     {
       label: "いま見えている輪郭",
       title: summarySignals.primary || "未回答",
-      detail: "複数回答があるテーマを優先して表示します。",
+      detail: "複数回答がある分析軸を優先して表示します。",
     },
     {
       label: "条件で変わる領域",
       title: namesOrFallback(summarySignals.conditional, "まだ目立つ条件差はありません"),
-      detail: "選んだ意味ラベルや保留が混ざるテーマです。",
+      detail: "選んだ側や保留が混ざる分析軸です。",
     },
     {
       label: "まだ薄い領域",
       title: namesOrFallback(summarySignals.thin, remainingTrunks.length ? "未回答の幹あり" : "追加回答待ち"),
       detail: remainingTrunks.length
         ? "未回答の幹: " + remainingTrunks.slice(0, 3).map((item) => item.label).join("、")
-        : "1問だけのテーマは断定せず仮説扱いにします。",
+        : "1問だけの分析軸は断定せず仮説扱いにします。",
     },
   ];
   for (const card of cards) {
@@ -3048,7 +3049,7 @@ function clusterScale(cluster) {
 function clusterDots(items) {
   return items.map((item) =>
     '<span class="cluster-answer-dot" data-score="' + escapeHtml(item.semanticScore ?? item.score) + '" title="' +
-      escapeHtml(item.answerLabel + " / " + (item.theme || item.axis || item.id)) + '"></span>'
+      escapeHtml(item.answerLabel + " / " + (item.analysisAxisLabel || item.theme || item.axis || item.id)) + '"></span>'
   ).join("");
 }
 
@@ -3135,7 +3136,7 @@ function renderAnswerLog(answers) {
     const row = document.createElement("div");
     row.className = "answer-log-row";
     row.innerHTML =
-      '<span class="pill">' + escapeHtml(answer.theme || answer.axis) + '</span>' +
+      '<span class="pill">' + escapeHtml(answer.analysisAxisLabel || answer.theme || answer.axis) + '</span>' +
       '<span class="answer-log-question">' + escapeHtml(answer.questionText || answer.id) + '</span>' +
       '<strong>' + escapeHtml(answer.answerLabel) + '</strong>' +
       '<time datetime="' + escapeHtml(answer.askedAt) + '">' + escapeHtml(shortDate(answer.askedAt)) + '</time>';
@@ -3903,6 +3904,7 @@ export async function appendSelfUnderstandingAnswer({
   const nextStateStartedAt = performance.now();
   const updatedState = buildSelfUnderstandingState({
     bankFile: state.bankFile,
+    catalogFile: state.catalogFile,
     logFile: {
       exists: true,
       sha: logFile.sha,
@@ -3921,16 +3923,25 @@ export async function appendSelfUnderstandingAnswer({
 }
 
 async function loadSelfUnderstandingState({ env, readVaultFile }) {
-  const [bankFile, logFile, jobsFile] = await Promise.all([
+  const [bankFile, catalogFile, logFile, jobsFile] = await Promise.all([
     readVaultFile({ env, path: QUESTION_BANK_PATH }),
+    readVaultFile({ env, path: ANALYSIS_AXIS_CATALOG_PATH }),
     readVaultFile({ env, path: QUESTION_LOG_PATH }),
     readVaultFile({ env, path: GENERATION_JOBS_PATH }),
   ]);
-  return buildSelfUnderstandingState({ bankFile, logFile, jobsFile });
+  return buildSelfUnderstandingState({ bankFile, catalogFile, logFile, jobsFile });
 }
 
-function buildSelfUnderstandingState({ bankFile, logFile, jobsFile }) {
+function buildSelfUnderstandingState({ bankFile, catalogFile, logFile, jobsFile }) {
+  const analysisCatalog = parseAnalysisCatalog(catalogFile.content);
+  const analysisIndex = buildAnalysisCatalogIndex(analysisCatalog);
   const questions = parseQuestionBank(bankFile.content);
+  for (const question of questions) {
+    const axis = validateQuestionAnalysisRefs(question, analysisIndex);
+    question.analysisAxisLabel = axis.label;
+    question.categoryId = axis.categoryId;
+    question.categoryLabel = axis.categoryLabel;
+  }
   const answerRows = parseAnswerLog(logFile.content);
   const evidenceAnswerRows = answerRows.filter((row) => isAgreeDisagreeAnswer(row));
   const answeredIds = new Set(evidenceAnswerRows.map((row) => row.id));
@@ -3938,6 +3949,9 @@ function buildSelfUnderstandingState({ bankFile, logFile, jobsFile }) {
   const remainingQuestions = queuedQuestions.filter((question) => !answeredIds.has(question.id));
   return {
     bankFile,
+    catalogFile,
+    analysisCatalog,
+    analysisIndex,
     questions,
     logFile,
     jobsFile,
@@ -3970,15 +3984,20 @@ function selfUnderstandingQuestionState(state) {
 function buildSelfUnderstandingInsights(state, now) {
   const questionsById = new Map(state.questions.map((question) => [question.id, question]));
   const evidenceAnswerRows = state.evidenceAnswerRows || state.answerRows.filter((row) => isAgreeDisagreeAnswer(row));
-  const answers = evidenceAnswerRows.map((answer, index) => enrichAnswerInsight(answer, questionsById.get(answer.id), index));
+  const answers = evidenceAnswerRows.map((answer, index) => enrichAnswerInsight(
+    answer,
+    questionsById.get(answer.id),
+    state.analysisIndex,
+    index,
+  ));
   const distribution = { A2: 0, A1: 0, N0: 0, B1: 0, B2: 0 };
   for (const answer of answers) {
     distribution[answer.answer] += 1;
   }
   const axisSummaries = summarizeAnswersByAxisForInsights(answers);
-  const clusters = summarizeAnswerClustersForInsights({ answers, questions: state.questions });
+  const clusters = summarizeAnswerClustersForInsights({ answers });
   const coverage = buildAnswerCoverage({ answers, clusters, remainingQuestions: state.remainingQuestions });
-  const summarySignals = buildSummarySignalsForInsights({ clusters, remainingQuestions: state.remainingQuestions });
+  const summarySignals = buildSummarySignalsForInsights({ clusters, remainingTrunks: coverage.remainingTrunks });
   return {
     totals: {
       answered: answers.length,
@@ -3997,60 +4016,66 @@ function buildSelfUnderstandingInsights(state, now) {
     tendencies: renderInsightTendencies({
       answers,
       clusters,
-      remainingQuestions: state.remainingQuestions,
+      remainingTrunks: coverage.remainingTrunks,
       summarySignals,
     }),
     updatedAt: formatTokyoDateTime(now),
   };
 }
 
-function enrichAnswerInsight(answer, question, index) {
+function enrichAnswerInsight(answer, question, analysisIndex, index) {
   if (!SELF_UNDERSTANDING_ANSWER_VALUES.has(answer.answer)) {
     throw new CaptureError(500, "Answer log contains an invalid answer");
   }
   if (!question) {
     throw new CaptureError(500, "Answer references an unknown question");
   }
-  const selectedMeaning = answerSelectedMeaning(answer.answer, question.agreeMeaning, question.disagreeMeaning);
+  const analysisAxis = validateQuestionAnalysisRefs(question, analysisIndex);
+  const selectedPoleId = answerSelectedPoleId(answer.answer, question.agreePoleId, question.disagreePoleId);
+  const selectedPoleLabel = selectedPoleId ? analysisAxis.polesById.get(selectedPoleId).label : "保留/条件依存";
+  const oppositePoleId = answerOppositePoleId(answer.answer, question.agreePoleId, question.disagreePoleId);
+  const oppositePoleLabel = oppositePoleId ? analysisAxis.polesById.get(oppositePoleId).label : "";
+  const semanticScore = answerSemanticScoreByPole(answer.answer, selectedPoleId, analysisAxis);
   return {
     id: answer.id,
     askedAt: answer.askedAt,
     domain: question.domain,
     theme: question.theme,
     axis: question.axis,
+    analysisAxisId: question.analysisAxisId,
+    analysisAxisLabel: analysisAxis.label,
+    analysisPoleAId: analysisAxis.poleAId,
+    analysisPoleALabel: analysisAxis.poleALabel,
+    analysisPoleBId: analysisAxis.poleBId,
+    analysisPoleBLabel: analysisAxis.poleBLabel,
+    categoryId: analysisAxis.categoryId,
+    categoryLabel: analysisAxis.categoryLabel,
+    agreePoleId: question.agreePoleId,
+    disagreePoleId: question.disagreePoleId,
+    tags: question.tags,
     coverageRole: question.coverageRole,
     parentId: question.parentId,
     questionText: question.questionText,
     agreeMeaning: question.agreeMeaning,
     disagreeMeaning: question.disagreeMeaning,
-    selectedMeaning,
-    oppositeMeaning: answerOppositeMeaning(answer.answer, question.agreeMeaning, question.disagreeMeaning),
+    selectedPoleId,
+    selectedMeaning: selectedPoleLabel,
+    oppositePoleId,
+    oppositeMeaning: oppositePoleLabel,
     answer: answer.answer,
     answerLabel: ANSWER_LABELS[answer.answer],
     score: ANSWER_SCORES[answer.answer],
+    semanticScore,
     order: index,
   };
 }
 
-function answerSelectedMeaning(answer, agreeMeaning, disagreeMeaning) {
+function answerSelectedPoleId(answer, agreePoleId, disagreePoleId) {
   if (answer === "A2" || answer === "A1") {
-    return agreeMeaning;
+    return agreePoleId;
   }
   if (answer === "B1" || answer === "B2") {
-    return disagreeMeaning;
-  }
-  if (answer === "N0") {
-    return "保留/条件依存";
-  }
-  throw new CaptureError(500, "Answer log contains an invalid answer");
-}
-
-function answerOppositeMeaning(answer, agreeMeaning, disagreeMeaning) {
-  if (answer === "A2" || answer === "A1") {
-    return disagreeMeaning;
-  }
-  if (answer === "B1" || answer === "B2") {
-    return agreeMeaning;
+    return disagreePoleId;
   }
   if (answer === "N0") {
     return "";
@@ -4058,20 +4083,55 @@ function answerOppositeMeaning(answer, agreeMeaning, disagreeMeaning) {
   throw new CaptureError(500, "Answer log contains an invalid answer");
 }
 
+function answerOppositePoleId(answer, agreePoleId, disagreePoleId) {
+  if (answer === "A2" || answer === "A1") {
+    return disagreePoleId;
+  }
+  if (answer === "B1" || answer === "B2") {
+    return agreePoleId;
+  }
+  if (answer === "N0") {
+    return "";
+  }
+  throw new CaptureError(500, "Answer log contains an invalid answer");
+}
+
+function answerSemanticScoreByPole(answer, selectedPoleId, analysisAxis) {
+  if (answer === "N0") {
+    return 0;
+  }
+  const intensity = Math.abs(ANSWER_SCORES[answer]);
+  if (selectedPoleId === analysisAxis.poleAId) {
+    return intensity;
+  }
+  if (selectedPoleId === analysisAxis.poleBId) {
+    return -intensity;
+  }
+  throw new CaptureError(500, "Answer references an unknown analysis pole");
+}
+
 function summarizeAnswersByAxisForInsights(answers) {
   const groups = new Map();
   for (const answer of answers) {
-    const key = answer.axis || "unknown";
+    const key = answer.analysisAxisId;
     if (!groups.has(key)) {
       groups.set(key, {
         axis: key,
-        label: answer.theme || key,
+        analysisAxisId: key,
+        label: answer.analysisAxisLabel,
+        categoryId: answer.categoryId,
+        categoryLabel: answer.categoryLabel,
+        poleAId: answer.analysisPoleAId,
+        poleALabel: answer.analysisPoleALabel,
+        poleBId: answer.analysisPoleBId,
+        poleBLabel: answer.analysisPoleBLabel,
+        poleCounts: {},
         total: 0,
         score: 0,
         counts: {
-          agree: 0,
+          poleA: 0,
           neutral: 0,
-          disagree: 0,
+          poleB: 0,
         },
         meaningCounts: {},
         evidenceIds: [],
@@ -4079,23 +4139,34 @@ function summarizeAnswersByAxisForInsights(answers) {
     }
     const group = groups.get(key);
     group.total += 1;
-    group.score += answer.score;
+    group.score += answer.semanticScore;
     group.evidenceIds.push(answer.id);
-    if (answer.score > 0) {
-      group.counts.agree += 1;
-    } else if (answer.score < 0) {
-      group.counts.disagree += 1;
+    if (answer.semanticScore > 0) {
+      group.counts.poleA += 1;
+    } else if (answer.semanticScore < 0) {
+      group.counts.poleB += 1;
     } else {
       group.counts.neutral += 1;
     }
     incrementCount(group.meaningCounts, answer.selectedMeaning);
+    if (answer.selectedPoleId) {
+      incrementCount(group.poleCounts, answer.selectedPoleId);
+    }
   }
   return [...groups.values()]
-    .map((group) => ({
-      ...group,
-      meaningCounts: sortedCountObject(group.meaningCounts),
-      direction: answerAxisDirection(group),
-    }))
+    .map((group) => {
+      const averageScore = group.total > 0 ? group.score / group.total : 0;
+      const dominantMeaning = dominantMeaningLabel(group);
+      return {
+        ...group,
+        averageScore: Number(averageScore.toFixed(2)),
+        scorePercent: scorePercent(averageScore),
+        meaningCounts: sortedCountObject(group.meaningCounts),
+        poleCounts: sortedCountObject(group.poleCounts),
+        dominantMeaning,
+        direction: answerClusterDirection(group, dominantMeaning),
+      };
+    })
     .sort((left, right) => {
       const scoreDiff = Math.abs(right.score) - Math.abs(left.score);
       if (scoreDiff !== 0) {
@@ -4106,75 +4177,61 @@ function summarizeAnswersByAxisForInsights(answers) {
     });
 }
 
-function answerAxisDirection(group) {
-  if (group.counts.agree > group.counts.disagree && group.counts.agree >= group.counts.neutral) {
-    return "賛成寄り";
-  }
-  if (group.counts.disagree > group.counts.agree && group.counts.disagree >= group.counts.neutral) {
-    return "反対寄り";
-  }
-  if (group.counts.neutral >= group.counts.agree && group.counts.neutral >= group.counts.disagree) {
-    return "中立寄り";
-  }
-  return "混在";
-}
-
-function summarizeAnswerClustersForInsights({ answers, questions }) {
-  const questionsById = new Map(questions.map((question) => [question.id, question]));
+function summarizeAnswerClustersForInsights({ answers }) {
   const groups = new Map();
   for (const answer of answers) {
-    const rootQuestion = rootQuestionForAnswer(answer, questionsById);
-    const key = rootQuestion ? rootQuestion.id : answer.axis || "unknown";
+    const key = answer.analysisAxisId;
     if (!groups.has(key)) {
       groups.set(key, {
         id: key,
-        label: rootQuestion ? rootQuestion.theme : answer.theme || answer.axis || "未分類",
-        rootAxis: rootQuestion ? rootQuestion.axis : answer.axis || "unknown",
-        rootAgreeMeaning: rootQuestion ? rootQuestion.agreeMeaning : answer.agreeMeaning,
-        rootDisagreeMeaning: rootQuestion ? rootQuestion.disagreeMeaning : answer.disagreeMeaning,
+        label: answer.analysisAxisLabel,
+        categoryId: answer.categoryId,
+        categoryLabel: answer.categoryLabel,
+        agreeMeaningLabel: answer.analysisPoleALabel,
+        disagreeMeaningLabel: answer.analysisPoleBLabel,
         total: 0,
         score: 0,
         counts: {
-          agree: 0,
+          poleA: 0,
           neutral: 0,
-          disagree: 0,
+          poleB: 0,
         },
-        agreeMeaningCounts: {},
-        disagreeMeaningCounts: {},
         meaningCounts: {},
         evidenceIds: [],
         items: [],
       });
     }
     const group = groups.get(key);
-    const semanticScore = answerSemanticScore(answer, rootQuestion);
     group.total += 1;
-    group.score += semanticScore;
+    group.score += answer.semanticScore;
     group.evidenceIds.push(answer.id);
-    if (answer.score > 0) {
-      group.counts.agree += 1;
-    } else if (answer.score < 0) {
-      group.counts.disagree += 1;
+    if (answer.semanticScore > 0) {
+      group.counts.poleA += 1;
+    } else if (answer.semanticScore < 0) {
+      group.counts.poleB += 1;
     } else {
       group.counts.neutral += 1;
     }
     incrementCount(group.meaningCounts, answer.selectedMeaning);
-    incrementCount(group.agreeMeaningCounts, answer.agreeMeaning);
-    incrementCount(group.disagreeMeaningCounts, answer.disagreeMeaning);
     group.items.push({
       id: answer.id,
       theme: answer.theme,
       axis: answer.axis,
+      analysisAxisId: answer.analysisAxisId,
+      analysisAxisLabel: answer.analysisAxisLabel,
       coverageRole: answer.coverageRole,
       questionText: answer.questionText,
       agreeMeaning: answer.agreeMeaning,
       disagreeMeaning: answer.disagreeMeaning,
+      agreePoleId: answer.agreePoleId,
+      disagreePoleId: answer.disagreePoleId,
+      selectedPoleId: answer.selectedPoleId,
       selectedMeaning: answer.selectedMeaning,
       oppositeMeaning: answer.oppositeMeaning,
       answer: answer.answer,
       answerLabel: answer.answerLabel,
       score: answer.score,
-      semanticScore,
+      semanticScore: answer.semanticScore,
       askedAt: answer.askedAt,
     });
   }
@@ -4185,8 +4242,8 @@ function summarizeAnswerClustersForInsights({ answers, questions }) {
       return {
         ...group,
         meaningCounts: sortedCountObject(group.meaningCounts),
-        agreeMeaningLabel: group.rootAgreeMeaning || topCountLabel(group.agreeMeaningCounts, "賛成側"),
-        disagreeMeaningLabel: group.rootDisagreeMeaning || topCountLabel(group.disagreeMeaningCounts, "反対側"),
+        agreeMeaningLabel: group.agreeMeaningLabel || "右側",
+        disagreeMeaningLabel: group.disagreeMeaningLabel || "左側",
         dominantMeaning,
         averageScore: Number(averageScore.toFixed(2)),
         scorePercent: scorePercent(averageScore),
@@ -4208,37 +4265,6 @@ function summarizeAnswerClustersForInsights({ answers, questions }) {
       const scoreDiff = Math.abs(right.averageScore) - Math.abs(left.averageScore);
       return scoreDiff !== 0 ? scoreDiff : left.label.localeCompare(right.label);
     });
-}
-
-function rootQuestionForAnswer(answer, questionsById) {
-  let question = questionsById.get(answer.id);
-  let guard = 0;
-  while (question && question.parentId && guard < 12) {
-    const parent = questionsById.get(question.parentId);
-    if (!parent) {
-      break;
-    }
-    question = parent;
-    guard += 1;
-  }
-  return question || null;
-}
-
-function answerSemanticScore(answer, rootQuestion) {
-  if (answer.answer === "N0") {
-    return 0;
-  }
-  if (!rootQuestion) {
-    return answer.score;
-  }
-  const intensity = Math.abs(answer.score);
-  if (answer.selectedMeaning === rootQuestion.agreeMeaning) {
-    return intensity;
-  }
-  if (answer.selectedMeaning === rootQuestion.disagreeMeaning) {
-    return -intensity;
-  }
-  return answer.score;
 }
 
 function incrementCount(counts, key) {
@@ -4324,18 +4350,18 @@ function answerClusterReading(group, averageScore, dominantMeaning) {
     return `「${dominantMeaning}」はまだ1問だけの仮説です。関連する枝質問で確かめる必要があります。`;
   }
   if (averageScore >= 1.2) {
-    return `このテーマでは「${dominantMeaning}」が強く出ています。`;
+    return `この分析軸では「${dominantMeaning}」が強く出ています。`;
   }
   if (averageScore > 0) {
-    return `このテーマではやや「${dominantMeaning}」に寄っています。`;
+    return `この分析軸ではやや「${dominantMeaning}」に寄っています。`;
   }
   if (averageScore <= -1.2) {
-    return `このテーマでは「${dominantMeaning}」が強く出ています。`;
+    return `この分析軸では「${dominantMeaning}」が強く出ています。`;
   }
   if (averageScore < 0) {
-    return `このテーマではやや「${dominantMeaning}」に寄っています。`;
+    return `この分析軸ではやや「${dominantMeaning}」に寄っています。`;
   }
-  return "このテーマでは中立に近い判断です。";
+  return "この分析軸では中立に近い判断です。";
 }
 
 function scorePercent(score) {
@@ -4343,25 +4369,30 @@ function scorePercent(score) {
 }
 
 function buildAnswerCoverage({ answers, clusters, remainingQuestions }) {
-  const answeredTrunks = new Set(clusters.map((cluster) => cluster.id));
-  const remainingTrunks = remainingQuestions
+  const answeredAxes = new Set(clusters.map((cluster) => cluster.id));
+  const remainingTrunksByAxis = new Map();
+  for (const question of remainingQuestions
     .filter((question) => question.coverageRole === "trunk")
-    .filter((question) => !answeredTrunks.has(question.id));
+    .filter((question) => !answeredAxes.has(question.analysisAxisId))) {
+    if (!remainingTrunksByAxis.has(question.analysisAxisId)) {
+      remainingTrunksByAxis.set(question.analysisAxisId, question);
+    }
+  }
   return {
     answered: answers.length,
     clusters: clusters.length,
     multiAnswerClusters: clusters.filter((cluster) => cluster.total >= 2).length,
     conditionalClusters: clusters.filter((cluster) => cluster.direction === "条件で変わる" || cluster.direction === "保留が多い").length,
     singleAnswerClusters: clusters.filter((cluster) => cluster.total < 2).length,
-    remainingTrunks: remainingTrunks.map((question) => ({
-      id: question.id,
-      label: question.theme || question.axis,
-      axis: question.axis,
+    remainingTrunks: [...remainingTrunksByAxis.values()].map((question) => ({
+      id: question.analysisAxisId,
+      label: question.analysisAxisLabel || question.theme || question.axis,
+      axis: question.analysisAxisId,
     })),
   };
 }
 
-function buildSummarySignalsForInsights({ clusters, remainingQuestions }) {
+function buildSummarySignalsForInsights({ clusters, remainingTrunks }) {
   const stable = clusters
     .filter((cluster) => cluster.total >= 2 && cluster.direction !== "条件で変わる" && cluster.direction !== "保留が多い")
     .sort((left, right) => Math.abs(right.averageScore) - Math.abs(left.averageScore))
@@ -4372,10 +4403,9 @@ function buildSummarySignalsForInsights({ clusters, remainingQuestions }) {
   const thin = clusters
     .filter((cluster) => cluster.total < 2)
     .slice(0, 4);
-  const remainingTrunks = remainingQuestions
-    .filter((question) => question.coverageRole === "trunk")
+  const remainingTrunkLabels = remainingTrunks
     .slice(0, 4)
-    .map((question) => question.theme || question.axis);
+    .map((question) => question.label);
   const primary = stable[0]
     ? `${stable[0].label}: ${stable[0].dominantMeaning || stable[0].direction}`
     : conditional[0]
@@ -4388,11 +4418,11 @@ function buildSummarySignalsForInsights({ clusters, remainingQuestions }) {
     stable,
     conditional,
     thin,
-    remainingTrunks,
+    remainingTrunks: remainingTrunkLabels,
   };
 }
 
-function renderInsightTendencies({ answers, clusters, remainingQuestions, summarySignals }) {
+function renderInsightTendencies({ answers, clusters, remainingTrunks, summarySignals }) {
   if (!answers.length) {
     return ["まだ回答がないため、傾向は未判定です。"];
   }
@@ -4422,12 +4452,11 @@ function renderInsightTendencies({ answers, clusters, remainingQuestions, summar
   if (!tendencies.length && thin.length) {
     tendencies.push(`${thin.join("、")} はまだ1問だけの仮説です。`);
   }
-  const remainingTrunks = remainingQuestions
-    .filter((question) => question.coverageRole === "trunk")
+  const remainingTrunkLabels = remainingTrunks
     .slice(0, 3)
-    .map((question) => question.theme || question.axis);
-  if (remainingTrunks.length) {
-    tendencies.push(`未回答の幹は ${remainingTrunks.join("、")} です。`);
+    .map((question) => question.label);
+  if (remainingTrunkLabels.length) {
+    tendencies.push(`未回答の幹は ${remainingTrunkLabels.join("、")} です。`);
   }
   return tendencies;
 }
@@ -4436,11 +4465,11 @@ function parseQuestionBank(content) {
   const rows = parseMarkdownRows(content);
   const questions = [];
   for (const columns of rows) {
-    if (columns.length !== 15) {
-      continue;
-    }
     if (columns[0] === "id" || columns[0] === "---") {
       continue;
+    }
+    if (columns.length !== 19) {
+      throw new CaptureError(500, "Question bank schema is invalid");
     }
     const status = columns[1];
     const coverageRole = columns[4];
@@ -4458,17 +4487,170 @@ function parseQuestionBank(content) {
       coverageRole,
       parentId: columns[5],
       axis: columns[6],
-      questionText: columns[7],
-      poleA: columns[8],
-      poleB: columns[9],
-      agreeMeaning: columns[10],
-      disagreeMeaning: columns[11],
-      questionIntent: columns[12],
-      sourceContext: columns[13],
-      createdAt: columns[14],
+      analysisAxisId: columns[7],
+      agreePoleId: columns[8],
+      disagreePoleId: columns[9],
+      tags: splitCatalogList(columns[10]),
+      questionText: columns[11],
+      poleA: columns[12],
+      poleB: columns[13],
+      agreeMeaning: columns[14],
+      disagreeMeaning: columns[15],
+      questionIntent: columns[16],
+      sourceContext: columns[17],
+      createdAt: columns[18],
     });
   }
   return questions;
+}
+
+function parseAnalysisCatalog(content) {
+  if (!content.trim()) {
+    throw new CaptureError(500, "Analysis axis catalog is missing");
+  }
+  const rows = parseMarkdownRows(content);
+  const catalog = {
+    categories: [],
+    axes: [],
+    tags: [],
+  };
+  let header = [];
+  for (const columns of rows) {
+    if (columns[0] === "category_id" || columns[0] === "analysis_axis_id" || columns[0] === "tag_id") {
+      header = columns;
+      continue;
+    }
+    if (!header.length) {
+      continue;
+    }
+    const row = Object.fromEntries(header.map((key, index) => [key, columns[index] || ""]));
+    if (header[0] === "category_id") {
+      catalog.categories.push({
+        categoryId: assertCatalogCell(row.category_id, "category_id"),
+        status: assertCatalogStatus(row.status),
+        label: assertCatalogCell(row.label, "category label"),
+        description: assertCatalogCell(row.description, "category description"),
+      });
+    } else if (header[0] === "analysis_axis_id") {
+      catalog.axes.push({
+        analysisAxisId: assertCatalogCell(row.analysis_axis_id, "analysis_axis_id"),
+        status: assertCatalogStatus(row.status),
+        categoryId: assertCatalogCell(row.category_id, "axis category_id"),
+        label: assertCatalogCell(row.label, "axis label"),
+        poleAId: assertCatalogCell(row.pole_a_id, "pole_a_id"),
+        poleALabel: assertCatalogCell(row.pole_a_label, "pole_a_label"),
+        poleBId: assertCatalogCell(row.pole_b_id, "pole_b_id"),
+        poleBLabel: assertCatalogCell(row.pole_b_label, "pole_b_label"),
+        description: assertCatalogCell(row.description, "axis description"),
+      });
+    } else if (header[0] === "tag_id") {
+      catalog.tags.push({
+        tagId: assertCatalogCell(row.tag_id, "tag_id"),
+        status: assertCatalogStatus(row.status),
+        label: assertCatalogCell(row.label, "tag label"),
+        description: assertCatalogCell(row.description, "tag description"),
+      });
+    }
+  }
+  if (!catalog.categories.length || !catalog.axes.length || !catalog.tags.length) {
+    throw new CaptureError(500, "Analysis axis catalog is incomplete");
+  }
+  return catalog;
+}
+
+function buildAnalysisCatalogIndex(catalog) {
+  const categoriesById = new Map();
+  const activeAxesById = new Map();
+  const activeTagsById = new Map();
+  const seenAxisIds = new Set();
+  const seenTagIds = new Set();
+  for (const category of catalog.categories) {
+    if (categoriesById.has(category.categoryId)) {
+      throw new CaptureError(500, "Analysis category is duplicated");
+    }
+    categoriesById.set(category.categoryId, category);
+  }
+  for (const tag of catalog.tags) {
+    if (seenTagIds.has(tag.tagId)) {
+      throw new CaptureError(500, "Analysis tag is duplicated");
+    }
+    seenTagIds.add(tag.tagId);
+    if (tag.status === "active") {
+      activeTagsById.set(tag.tagId, tag);
+    }
+  }
+  for (const axis of catalog.axes) {
+    if (seenAxisIds.has(axis.analysisAxisId)) {
+      throw new CaptureError(500, "Analysis axis is duplicated");
+    }
+    seenAxisIds.add(axis.analysisAxisId);
+    const category = categoriesById.get(axis.categoryId);
+    if (!category) {
+      throw new CaptureError(500, "Analysis axis references an unknown category");
+    }
+    if (axis.poleAId === axis.poleBId) {
+      throw new CaptureError(500, "Analysis axis poles must be different");
+    }
+    if (axis.status === "active") {
+      activeAxesById.set(axis.analysisAxisId, {
+        ...axis,
+        categoryLabel: category.label,
+        polesById: new Map([
+          [axis.poleAId, { id: axis.poleAId, label: axis.poleALabel }],
+          [axis.poleBId, { id: axis.poleBId, label: axis.poleBLabel }],
+        ]),
+      });
+    }
+  }
+  return { categoriesById, activeAxesById, activeTagsById };
+}
+
+function validateQuestionAnalysisRefs(question, analysisIndex) {
+  const axis = analysisIndex.activeAxesById.get(question.analysisAxisId);
+  if (!axis) {
+    throw new CaptureError(500, "Question references an unknown analysis axis");
+  }
+  if (!axis.polesById.has(question.agreePoleId)) {
+    throw new CaptureError(500, "Question agree_pole_id is invalid");
+  }
+  if (!axis.polesById.has(question.disagreePoleId)) {
+    throw new CaptureError(500, "Question disagree_pole_id is invalid");
+  }
+  if (question.agreePoleId === question.disagreePoleId) {
+    throw new CaptureError(500, "Question pole mapping must use two different poles");
+  }
+  if (!question.tags.length) {
+    throw new CaptureError(500, "Question tags are required");
+  }
+  for (const tag of question.tags) {
+    if (!analysisIndex.activeTagsById.has(tag)) {
+      throw new CaptureError(500, "Question references an unknown tag");
+    }
+  }
+  return axis;
+}
+
+function splitCatalogList(value) {
+  return String(value || "")
+    .split(",")
+    .map((item) => item.trim())
+    .filter(Boolean);
+}
+
+function assertCatalogCell(value, field) {
+  const text = String(value || "").trim();
+  if (!text || text.includes("|") || text.includes("\n") || text.includes("\r")) {
+    throw new CaptureError(500, `${field} is invalid`);
+  }
+  return text;
+}
+
+function assertCatalogStatus(value) {
+  const status = assertCatalogCell(value, "catalog status");
+  if (status !== "active" && status !== "proposed" && status !== "retired") {
+    throw new CaptureError(500, "Catalog status is invalid");
+  }
+  return status;
 }
 
 function parseAnswerLog(content) {
