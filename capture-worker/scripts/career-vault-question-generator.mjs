@@ -10,6 +10,7 @@ import webPush from "web-push";
 const VAULT_DIR = process.env.CAREER_VAULT_DIR || "/home/sota411/Documents/Obsidian Vault/キャリア設計";
 const QUESTION_BANK_PATH = "02_work/vault_ops/自己理解質問バンク.md";
 const ANALYSIS_AXIS_CATALOG_PATH = "02_work/vault_ops/自己理解分析軸カタログ.md";
+const TRAIT_CATALOG_PATH = "02_work/vault_ops/自己理解特性カタログ.md";
 const QUESTION_LOG_PATH = "00_self/identity/自己理解質問ログ.md";
 const PROFILE_PATH = "00_self/identity/自己理解プロフィール.md";
 const ASSESSMENT_STATE_PATH = "00_self/identity/自己理解アセスメント状態.md";
@@ -24,6 +25,7 @@ const REFERENCE_NOTE_PATHS = [
 ];
 const PROMPT_CONTEXT_PATHS = [
   ANALYSIS_AXIS_CATALOG_PATH,
+  TRAIT_CATALOG_PATH,
   QUESTION_LOG_PATH,
   PROFILE_PATH,
   ASSESSMENT_STATE_PATH,
@@ -51,8 +53,8 @@ const QUESTION_BANK_HEADER = `# 自己理解質問バンク
 
 ## 未回答キュー
 
-| id | status | domain | theme | coverage_role | parent_id | axis | analysis_axis_id | agree_pole_id | disagree_pole_id | tags | question_text | pole_a | pole_b | agree_meaning | disagree_meaning | question_intent | source_context | created_at |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| id | status | domain | theme | coverage_role | parent_id | axis | analysis_axis_id | agree_pole_id | disagree_pole_id | tags | trait_axis_id | agree_trait_pole_id | disagree_trait_pole_id | trait_source | question_text | pole_a | pole_b | agree_meaning | disagree_meaning | question_intent | source_context | created_at |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 `;
 const GENERATION_JOBS_HEADER = `# 自己理解質問生成ジョブ
 
@@ -127,11 +129,13 @@ function ensureCleanWorktree() {
 function generateQuestions(jobId) {
   const bank = parseQuestionBank(readVaultFile(QUESTION_BANK_PATH, QUESTION_BANK_HEADER));
   const analysisCatalog = parseAnalysisCatalog(readVaultFile(ANALYSIS_AXIS_CATALOG_PATH, ""));
+  const traitCatalog = parseTraitCatalog(readVaultFile(TRAIT_CATALOG_PATH, ""));
   const analysisIndex = buildAnalysisCatalogIndex(analysisCatalog);
+  const traitIndex = buildTraitCatalogIndex(traitCatalog);
   const answeredIds = new Set(parseAnswerLog(readVaultFile(QUESTION_LOG_PATH, "")).map((item) => item.id));
   const remaining = bank.filter((question) => question.status === "queued" && !answeredIds.has(question.id));
   const request = generationRequest(remaining);
-  const prompt = buildCodexPrompt({ jobId, bank, remaining, request, analysisCatalog });
+  const prompt = buildCodexPrompt({ jobId, bank, remaining, request, analysisCatalog, traitCatalog });
   const outputDir = mkdtempSync(join(tmpdir(), "career-vault-codex-"));
   const outputPath = join(outputDir, "last-message.txt");
   try {
@@ -149,7 +153,7 @@ function generateQuestions(jobId) {
       throw new Error(`codex exec failed: ${result.stderr || result.stdout}`);
     }
     const questions = JSON.parse(extractJson(readFileSync(outputPath, "utf8")));
-    return validateGeneratedQuestions(assignQuestionIds(questions, bank), request, bank, analysisIndex);
+    return validateGeneratedQuestions(assignQuestionIds(questions, bank), request, bank, analysisIndex, traitIndex);
   } finally {
     rmSync(outputDir, { recursive: true, force: true });
   }
@@ -263,12 +267,19 @@ function generationRequest(remaining) {
   return { trunk, branch, total: trunk + branch };
 }
 
-export function buildCodexPrompt({ jobId, bank, remaining, request, analysisCatalog, readFile = readVaultFile }) {
+export function buildCodexPrompt({ jobId, bank, remaining, request, analysisCatalog, traitCatalog, readFile = readVaultFile }) {
   const basePrompt = readFile(LOOP_PROMPT_PATH, "");
   const contextFiles = PROMPT_CONTEXT_PATHS.map((path) => `## ${path}\n\n${readFile(path, "")}`).join("\n\n");
   const catalog = analysisCatalog || parseAnalysisCatalog(readFile(ANALYSIS_AXIS_CATALOG_PATH, ""));
+  const traits = traitCatalog || parseTraitCatalog(readFile(TRAIT_CATALOG_PATH, ""));
+  const traitIndex = buildTraitCatalogIndex(traits);
+  const evidenceAnswers = parseAnswerLog(readFile(QUESTION_LOG_PATH, "")).filter(isAgreeDisagreeAnswer);
   const activeAxes = catalog.axes.filter((axis) => axis.status === "active");
   const activeTags = catalog.tags.filter((tag) => tag.status === "active");
+  const activeTraitAxes = traits.axes.filter((axis) => axis.status === "active");
+  const activeTraitSources = traits.sources.filter((source) => source.status === "active");
+  const traitCoverage = summarizeTraitCoverage({ bank, answers: evidenceAnswers, traitIndex });
+  const uncoveredTraits = traitCoverage.filter((item) => item.coverageStatus !== "covered");
   return `${basePrompt}
 
 # 今回の生成ジョブ
@@ -294,6 +305,20 @@ ${JSON.stringify(activeAxes, null, 2)}
 
 ${JSON.stringify(activeTags, null, 2)}
 
+# 心理特性カタログ
+
+## 利用できる心理特性軸
+
+${JSON.stringify(activeTraitAxes, null, 2)}
+
+## 利用できる心理特性ソース
+
+${JSON.stringify(activeTraitSources, null, 2)}
+
+# 未カバー心理特性
+
+${JSON.stringify(uncoveredTraits, null, 2)}
+
 # 参照文脈
 
 ${contextFiles}
@@ -301,12 +326,18 @@ ${contextFiles}
 # 出力形式
 
 次の JSON 配列だけを返してください。Markdown, 説明文, コードフェンスは禁止です。
-各要素は domain, theme, coverage_role, parent_id, axis, analysis_axis_id, agree_pole_id, disagree_pole_id, tags, question_text, pole_a, pole_b, agree_meaning, disagree_meaning, question_intent, source_context を持たせてください。
+各要素は domain, theme, coverage_role, parent_id, axis, analysis_axis_id, agree_pole_id, disagree_pole_id, tags, trait_axis_id, agree_trait_pole_id, disagree_trait_pole_id, trait_source, question_text, pole_a, pole_b, agree_meaning, disagree_meaning, question_intent, source_context を持たせてください。
 coverage_role は trunk または branch だけです。
 analysis_axis_id は「利用できる分析軸」の active な analysisAxisId だけを使ってください。
 agree_pole_id と disagree_pole_id は、その analysis_axis_id に属する poleAId または poleBId だけを使ってください。
 agree_pole_id と disagree_pole_id は同じ値にしてはいけません。
 tags は「利用できる補助タグ」の active な tagId をカンマ区切り文字列で1つ以上入れてください。
+trait_axis_id は「利用できる心理特性軸」の active な traitAxisId だけを使ってください。
+agree_trait_pole_id と disagree_trait_pole_id は、その trait_axis_id に属する poleAId または poleBId だけを使ってください。
+agree_trait_pole_id と disagree_trait_pole_id は同じ値にしてはいけません。
+trait_source は「利用できる心理特性ソース」の active な sourceId をカンマ区切り文字列で1つ以上入れてください。
+未カバー心理特性に missing_trunk または below_min_items がある場合は、狭い枝質問だけで埋めず、coverage_role: trunk の質問として心理特性の幹を増やしてください。
+心理特性の幹質問は、特定の状況だけの細い枝ではなく、仕事、学習、対人、意思決定をまたいで trait_axis_id の傾向が見える命題にしてください。
 question_text は、回答者が賛成または反対を選べる単一の意見文にしてください。「どちらですか」「A/B」の比較質問は禁止です。
 question_text は、賛成側にも反対側にも合理的な利点と代償があるトレードオフ命題にしてください。
 人によって賛成と反対が自然に割れる問いにしてください。既存ノートの自己像をそのまま肯定するだけの質問は禁止です。
@@ -335,7 +366,13 @@ export function assignQuestionIds(questions, bank) {
   }));
 }
 
-export function validateGeneratedQuestions(questions, request, bank, analysisIndex = buildAnalysisCatalogIndex(parseAnalysisCatalog(readVaultFile(ANALYSIS_AXIS_CATALOG_PATH, "")))) {
+export function validateGeneratedQuestions(
+  questions,
+  request,
+  bank,
+  analysisIndex = buildAnalysisCatalogIndex(parseAnalysisCatalog(readVaultFile(ANALYSIS_AXIS_CATALOG_PATH, ""))),
+  traitIndex = buildTraitCatalogIndex(parseTraitCatalog(readVaultFile(TRAIT_CATALOG_PATH, ""))),
+) {
   if (!Array.isArray(questions) || questions.length !== request.total) {
     throw new Error("generated question count is invalid");
   }
@@ -356,6 +393,10 @@ export function validateGeneratedQuestions(questions, request, bank, analysisInd
     "agree_pole_id",
     "disagree_pole_id",
     "tags",
+    "trait_axis_id",
+    "agree_trait_pole_id",
+    "disagree_trait_pole_id",
+    "trait_source",
     "question_text",
     "pole_a",
     "pole_b",
@@ -395,6 +436,7 @@ export function validateGeneratedQuestions(questions, request, bank, analysisInd
     assertMeaningLabel(question.agree_meaning, "agree_meaning");
     assertMeaningLabel(question.disagree_meaning, "disagree_meaning");
     validateQuestionAnalysisRefs(question, analysisIndex);
+    validateQuestionTraitRefs(question, traitIndex);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(question.created_at)) {
       throw new Error("created_at is invalid");
     }
@@ -425,6 +467,10 @@ function appendQuestions(questions) {
     question.agree_pole_id,
     question.disagree_pole_id,
     question.tags,
+    question.trait_axis_id,
+    question.agree_trait_pole_id,
+    question.disagree_trait_pole_id,
+    question.trait_source,
     question.question_text,
     question.pole_a,
     question.pole_b,
@@ -440,8 +486,9 @@ function appendQuestions(questions) {
 function updateSelfUnderstandingProfile() {
   const bank = parseQuestionBank(readVaultFile(QUESTION_BANK_PATH, QUESTION_BANK_HEADER));
   const analysisCatalog = parseAnalysisCatalog(readVaultFile(ANALYSIS_AXIS_CATALOG_PATH, ""));
+  const traitCatalog = parseTraitCatalog(readVaultFile(TRAIT_CATALOG_PATH, ""));
   const answers = parseAnswerLog(readVaultFile(QUESTION_LOG_PATH, ""));
-  const content = renderSelfUnderstandingProfile({ bank, answers, analysisCatalog });
+  const content = renderSelfUnderstandingProfile({ bank, answers, analysisCatalog, traitCatalog });
   const current = readVaultFile(PROFILE_PATH, "");
   if (current.trim() !== content.trim()) {
     writeVaultFile(PROFILE_PATH, content);
@@ -453,12 +500,13 @@ function updateSelfUnderstandingProfile() {
 function updateSelfUnderstandingAssessmentState() {
   const bank = parseQuestionBank(readVaultFile(QUESTION_BANK_PATH, QUESTION_BANK_HEADER));
   const analysisCatalog = parseAnalysisCatalog(readVaultFile(ANALYSIS_AXIS_CATALOG_PATH, ""));
+  const traitCatalog = parseTraitCatalog(readVaultFile(TRAIT_CATALOG_PATH, ""));
   const answers = parseAnswerLog(readVaultFile(QUESTION_LOG_PATH, ""));
   const notes = REFERENCE_NOTE_PATHS.map((path) => ({
     path,
     content: readVaultFile(path, ""),
   }));
-  const content = renderSelfUnderstandingAssessmentState({ bank, answers, notes, analysisCatalog });
+  const content = renderSelfUnderstandingAssessmentState({ bank, answers, notes, analysisCatalog, traitCatalog });
   const current = readVaultFile(ASSESSMENT_STATE_PATH, "");
   if (current.trim() !== content.trim()) {
     writeVaultFile(ASSESSMENT_STATE_PATH, content);
@@ -563,7 +611,7 @@ function parseQuestionBank(content) {
   return parseMarkdownRows(content)
     .filter((columns) => columns[0] !== "id")
     .map((columns) => {
-      if (columns.length !== 19) {
+      if (columns.length !== 23) {
         throw new Error("question bank schema is invalid");
       }
       return {
@@ -578,14 +626,18 @@ function parseQuestionBank(content) {
         agree_pole_id: columns[8],
         disagree_pole_id: columns[9],
         tags: columns[10],
-        question_text: columns[11],
-        pole_a: columns[12],
-        pole_b: columns[13],
-        agree_meaning: columns[14],
-        disagree_meaning: columns[15],
-        question_intent: columns[16],
-        source_context: columns[17],
-        created_at: columns[18],
+        trait_axis_id: columns[11],
+        agree_trait_pole_id: columns[12],
+        disagree_trait_pole_id: columns[13],
+        trait_source: columns[14],
+        question_text: columns[15],
+        pole_a: columns[16],
+        pole_b: columns[17],
+        agree_meaning: columns[18],
+        disagree_meaning: columns[19],
+        question_intent: columns[20],
+        source_context: columns[21],
+        created_at: columns[22],
       };
     });
 }
@@ -644,6 +696,54 @@ export function parseAnalysisCatalog(content) {
   return catalog;
 }
 
+export function parseTraitCatalog(content) {
+  if (!content.trim()) {
+    throw new Error("trait catalog is missing");
+  }
+  const rows = parseMarkdownRows(content);
+  const catalog = {
+    axes: [],
+    sources: [],
+  };
+  let header = [];
+  for (const columns of rows) {
+    if (columns[0] === "trait_axis_id" || columns[0] === "source_id") {
+      header = columns;
+      continue;
+    }
+    if (!header.length) {
+      continue;
+    }
+    const row = Object.fromEntries(header.map((key, index) => [key, columns[index] || ""]));
+    if (header[0] === "trait_axis_id") {
+      catalog.axes.push({
+        traitAxisId: assertCatalogCell(row.trait_axis_id, "trait_axis_id"),
+        status: assertCatalogStatus(row.status),
+        modelSources: assertCatalogCell(row.model_sources, "trait model_sources"),
+        label: assertCatalogCell(row.label, "trait label"),
+        poleAId: assertCatalogCell(row.pole_a_id, "trait pole_a_id"),
+        poleALabel: assertCatalogCell(row.pole_a_label, "trait pole_a_label"),
+        poleBId: assertCatalogCell(row.pole_b_id, "trait pole_b_id"),
+        poleBLabel: assertCatalogCell(row.pole_b_label, "trait pole_b_label"),
+        minItems: assertPositiveIntegerCatalogCell(row.min_items, "trait min_items"),
+        targetItems: assertPositiveIntegerCatalogCell(row.target_items, "trait target_items"),
+        description: assertCatalogCell(row.description, "trait description"),
+      });
+    } else if (header[0] === "source_id") {
+      catalog.sources.push({
+        sourceId: assertCatalogCell(row.source_id, "trait source_id"),
+        status: assertCatalogStatus(row.status),
+        label: assertCatalogCell(row.label, "trait source label"),
+        note: assertCatalogCell(row.note, "trait source note"),
+      });
+    }
+  }
+  if (!catalog.axes.length || !catalog.sources.length) {
+    throw new Error("trait catalog is incomplete");
+  }
+  return catalog;
+}
+
 export function buildAnalysisCatalogIndex(catalog) {
   const categoriesById = new Map();
   const activeAxesById = new Map();
@@ -691,6 +791,47 @@ export function buildAnalysisCatalogIndex(catalog) {
   return { categoriesById, activeAxesById, activeTagsById };
 }
 
+export function buildTraitCatalogIndex(catalog) {
+  if (!catalog || !Array.isArray(catalog.axes) || !Array.isArray(catalog.sources)) {
+    throw new Error("trait catalog is incomplete");
+  }
+  const activeAxesById = new Map();
+  const activeSourcesById = new Map();
+  const seenAxisIds = new Set();
+  const seenSourceIds = new Set();
+  for (const source of catalog.sources) {
+    if (seenSourceIds.has(source.sourceId)) {
+      throw new Error("trait source is duplicated");
+    }
+    seenSourceIds.add(source.sourceId);
+    if (source.status === "active") {
+      activeSourcesById.set(source.sourceId, source);
+    }
+  }
+  for (const axis of catalog.axes) {
+    if (seenAxisIds.has(axis.traitAxisId)) {
+      throw new Error("trait axis is duplicated");
+    }
+    seenAxisIds.add(axis.traitAxisId);
+    if (axis.poleAId === axis.poleBId) {
+      throw new Error("trait axis poles must be different");
+    }
+    if (axis.targetItems < axis.minItems) {
+      throw new Error("trait target_items must be greater than or equal to min_items");
+    }
+    if (axis.status === "active") {
+      activeAxesById.set(axis.traitAxisId, {
+        ...axis,
+        polesById: new Map([
+          [axis.poleAId, { id: axis.poleAId, label: axis.poleALabel }],
+          [axis.poleBId, { id: axis.poleBId, label: axis.poleBLabel }],
+        ]),
+      });
+    }
+  }
+  return { activeAxesById, activeSourcesById };
+}
+
 function validateQuestionAnalysisRefs(question, analysisIndex) {
   const axis = analysisIndex.activeAxesById.get(question.analysis_axis_id);
   if (!axis) {
@@ -712,6 +853,32 @@ function validateQuestionAnalysisRefs(question, analysisIndex) {
   for (const tag of tags) {
     if (!analysisIndex.activeTagsById.has(tag)) {
       throw new Error("tags contains an unknown tag");
+    }
+  }
+  return axis;
+}
+
+function validateQuestionTraitRefs(question, traitIndex) {
+  const axis = traitIndex.activeAxesById.get(question.trait_axis_id);
+  if (!axis) {
+    throw new Error("trait_axis_id is unknown");
+  }
+  if (!axis.polesById.has(question.agree_trait_pole_id)) {
+    throw new Error("agree_trait_pole_id is invalid");
+  }
+  if (!axis.polesById.has(question.disagree_trait_pole_id)) {
+    throw new Error("disagree_trait_pole_id is invalid");
+  }
+  if (question.agree_trait_pole_id === question.disagree_trait_pole_id) {
+    throw new Error("agree_trait_pole_id and disagree_trait_pole_id must be different");
+  }
+  const sources = splitCatalogList(question.trait_source);
+  if (!sources.length) {
+    throw new Error("trait_source is required");
+  }
+  for (const source of sources) {
+    if (!traitIndex.activeSourcesById.has(source)) {
+      throw new Error("trait_source contains an unknown source");
     }
   }
   return axis;
@@ -770,16 +937,25 @@ function parseMarkdownRows(content) {
     .filter((columns) => !columns.every((column) => /^:?-{3,}:?$/.test(column)));
 }
 
-export function renderSelfUnderstandingProfile({ bank, answers, analysisCatalog }) {
+export function renderSelfUnderstandingProfile({
+  bank,
+  answers,
+  analysisCatalog,
+  traitCatalog = parseTraitCatalog(readVaultFile(TRAIT_CATALOG_PATH, "")),
+}) {
   const analysisIndex = buildAnalysisCatalogIndex(analysisCatalog);
+  const traitIndex = buildTraitCatalogIndex(traitCatalog);
   for (const question of bank) {
     validateQuestionAnalysisRefs(question, analysisIndex);
+    validateQuestionTraitRefs(question, traitIndex);
   }
   const evidenceAnswers = answers.filter(isAgreeDisagreeAnswer);
   const bankById = new Map(bank.map((question) => [question.id, question]));
   const answeredIds = new Set(evidenceAnswers.map((answer) => answer.id));
   const remaining = bank.filter((question) => question.status === "queued" && !answeredIds.has(question.id));
   const axisSummaries = summarizeAnswersByAnalysisAxis({ answers: evidenceAnswers, bankById, analysisIndex });
+  const traitSummaries = summarizeAnswersByTraitAxis({ answers: evidenceAnswers, bankById, traitIndex });
+  const traitCoverage = summarizeTraitCoverage({ bank, answers: evidenceAnswers, traitIndex });
   const strongTrends = axisSummaries.filter((summary) => summary.direction !== "mixed" && summary.direction !== "neutral");
   const unstableAxes = axisSummaries.filter((summary) => summary.n0 > 0 || (summary.aTotal > 0 && summary.bTotal > 0));
   const answeredAxes = new Set(axisSummaries.map((summary) => summary.analysisAxisId));
@@ -792,6 +968,7 @@ export function renderSelfUnderstandingProfile({ bank, answers, analysisCatalog 
       queued: bankTrunkAxes.has(axis.analysisAxisId) ? "queued" : "missing",
     }));
   const recentAnswers = evidenceAnswers.slice(-10).reverse();
+  const uncoveredTraits = traitCoverage.filter((item) => item.coverageStatus !== "covered");
 
   return `# 自己理解プロフィール
 
@@ -834,6 +1011,41 @@ ${axisSummaries.map((summary) => `| ${[
     summary.evidenceIds.join(","),
   ].map(profileCell).join(" | ")} |`).join("\n") || "| no_answers |  |  |  |  | 0 | 0 | 0 | 0 | 0 | 0 |  |  |"}
 
+## 心理特性別分布
+
+| trait_axis_id | model_sources | label | pole_a | pole_b | A2 | A1 | N0 | B1 | B2 | total | selected_poles | evidence_ids |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+${traitSummaries.map((summary) => `| ${[
+    summary.traitAxisId,
+    summary.modelSources,
+    summary.label,
+    summary.poleALabel,
+    summary.poleBLabel,
+    summary.A2,
+    summary.A1,
+    summary.N0,
+    summary.B1,
+    summary.B2,
+    summary.total,
+    poleCountSummary(summary),
+    summary.evidenceIds.join(","),
+  ].map(profileCell).join(" | ")} |`).join("\n") || "| no_answers |  |  |  |  | 0 | 0 | 0 | 0 | 0 | 0 |  |  |"}
+
+## 未カバー心理特性
+
+| trait_axis_id | label | coverage_status | bank_total | trunk_total | answered_total | min_items | target_items |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+${uncoveredTraits.map((item) => `| ${[
+    item.traitAxisId,
+    item.label,
+    item.coverageStatus,
+    item.bankTotal,
+    item.trunkTotal,
+    item.answeredTotal,
+    item.minItems,
+    item.targetItems,
+  ].map(profileCell).join(" | ")} |`).join("\n") || "| no_uncovered_trait |  |  | 0 | 0 | 0 | 0 | 0 |"}
+
 ## 強い傾向
 
 | analysis_axis_id | tendency | total | evidence_ids |
@@ -867,28 +1079,39 @@ ${unexploredTrunks.map((item) => `| ${[
 
 ## 最近の根拠質問
 
-| id | asked_at | analysis_axis_id | local_axis | answer |
-| --- | --- | --- | --- | --- |
+| id | asked_at | analysis_axis_id | trait_axis_id | local_axis | answer |
+| --- | --- | --- | --- | --- | --- |
 ${recentAnswers.map((answer) => `| ${[
     answer.id,
     answer.asked_at,
     bankById.get(answer.id)?.analysis_axis_id || "",
+    bankById.get(answer.id)?.trait_axis_id || "",
     answer.axis,
     answer.answer,
-  ].map(profileCell).join(" | ")} |`).join("\n") || "| no_answers |  |  |  |  |"}
+  ].map(profileCell).join(" | ")} |`).join("\n") || "| no_answers |  |  |  |  |  |"}
 `;
 }
 
-export function renderSelfUnderstandingAssessmentState({ bank, answers, notes, analysisCatalog }) {
+export function renderSelfUnderstandingAssessmentState({
+  bank,
+  answers,
+  notes,
+  analysisCatalog,
+  traitCatalog = parseTraitCatalog(readVaultFile(TRAIT_CATALOG_PATH, "")),
+}) {
   const analysisIndex = buildAnalysisCatalogIndex(analysisCatalog);
+  const traitIndex = buildTraitCatalogIndex(traitCatalog);
   for (const question of bank) {
     validateQuestionAnalysisRefs(question, analysisIndex);
+    validateQuestionTraitRefs(question, traitIndex);
   }
   const evidenceAnswers = answers.filter(isAgreeDisagreeAnswer);
   const bankById = new Map(bank.map((question) => [question.id, question]));
   const answeredIds = new Set(evidenceAnswers.map((answer) => answer.id));
   const remaining = bank.filter((question) => question.status === "queued" && !answeredIds.has(question.id));
   const axisSummaries = summarizeAnswersByAnalysisAxis({ answers: evidenceAnswers, bankById, analysisIndex });
+  const traitSummaries = summarizeAnswersByTraitAxis({ answers: evidenceAnswers, bankById, traitIndex });
+  const traitCoverage = summarizeTraitCoverage({ bank, answers: evidenceAnswers, traitIndex });
   const strongTrends = axisSummaries.filter((summary) => summary.direction !== "mixed" && summary.direction !== "neutral");
   const unstableAxes = axisSummaries.filter((summary) => summary.n0 > 0 || (summary.aTotal > 0 && summary.bTotal > 0));
   const answeredAxes = new Set(axisSummaries.map((summary) => summary.analysisAxisId));
@@ -902,6 +1125,7 @@ export function renderSelfUnderstandingAssessmentState({ bank, answers, notes, a
     }));
   const noteRefsByAxis = noteRefsByAnswerAxis({ answers: evidenceAnswers, bankById, notes });
   const probes = nextProbeRows({ unstableAxes, strongTrends, unexploredTrunks });
+  const uncoveredTraits = traitCoverage.filter((item) => item.coverageStatus !== "covered");
 
   return `# 自己理解アセスメント状態
 
@@ -936,6 +1160,35 @@ ${axisSummaries.map((summary, index) => `| ${[
     axisHypothesis(summary),
     summary.evidenceIds.join(","),
   ].map(assessmentCell).join(" | ")} |`).join("\n") || "| no_hypothesis |  |  |  |  |  |  |"}
+
+## 心理特性仮説
+
+| hypothesis_id | trait_axis_id | model_sources | label | tendency | hypothesis | 根拠回答ID |
+| --- | --- | --- | --- | --- | --- | --- |
+${traitSummaries.map((summary, index) => `| ${[
+    `T-${String(index + 1).padStart(3, "0")}`,
+    summary.traitAxisId,
+    summary.modelSources,
+    summary.label,
+    summary.direction,
+    traitHypothesis(summary),
+    summary.evidenceIds.join(","),
+  ].map(assessmentCell).join(" | ")} |`).join("\n") || "| no_trait_hypothesis |  |  |  |  |  |  |"}
+
+## 心理特性カバレッジ
+
+| trait_axis_id | label | coverage_status | bank_total | trunk_total | answered_total | min_items | target_items |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+${uncoveredTraits.map((item) => `| ${[
+    item.traitAxisId,
+    item.label,
+    item.coverageStatus,
+    item.bankTotal,
+    item.trunkTotal,
+    item.answeredTotal,
+    item.minItems,
+    item.targetItems,
+  ].map(assessmentCell).join(" | ")} |`).join("\n") || "| no_uncovered_trait |  |  | 0 | 0 | 0 | 0 | 0 |"}
 
 ## 既存ノートとの一致/緊張
 
@@ -1052,6 +1305,19 @@ function axisHypothesis(summary) {
   return `${summary.label}では、条件によって両側の判断が分かれる。`;
 }
 
+function traitHypothesis(summary) {
+  if (summary.scaleMode === "legacy" || summary.scaleMode === "mixed_scale") {
+    return "移行前尺度が含まれるため、賛否尺度で同じ心理特性を再検証する。";
+  }
+  if (summary.direction.endsWith("寄り")) {
+    return `${summary.label}では「${summary.semanticDirection}」に寄る傾向がある。`;
+  }
+  if (summary.direction === "neutral") {
+    return `${summary.label}では、場面条件によって判断を保留しやすい。`;
+  }
+  return `${summary.label}では、条件によって両側の反応が分かれる。`;
+}
+
 function nextProbeRows({ unstableAxes, strongTrends, unexploredTrunks }) {
   const rows = [];
   for (const summary of unstableAxes) {
@@ -1141,12 +1407,145 @@ function summarizeAnswersByAnalysisAxis({ answers, bankById, analysisIndex }) {
   return [...summaries.values()].sort((left, right) => left.analysisAxisId.localeCompare(right.analysisAxisId));
 }
 
+function summarizeAnswersByTraitAxis({ answers, bankById, traitIndex }) {
+  const summaries = new Map();
+  for (const answer of answers) {
+    const question = bankById.get(answer.id);
+    if (!question) {
+      throw new Error(`answer references an unknown question: ${answer.id}`);
+    }
+    const axis = validateQuestionTraitRefs(question, traitIndex);
+    const selectedPoleId = selectedTraitPoleIdForAnswer(answer, question);
+    const selectedPoleLabel = selectedPoleId ? axis.polesById.get(selectedPoleId).label : "保留/条件依存";
+    const semanticScore = semanticScoreForTraitPole(answer.answer, selectedPoleId, axis);
+    const summary = summaries.get(axis.traitAxisId) || {
+      axis: axis.traitAxisId,
+      traitAxisId: axis.traitAxisId,
+      modelSources: axis.modelSources,
+      label: axis.label,
+      poleAId: axis.poleAId,
+      poleALabel: axis.poleALabel,
+      poleBId: axis.poleBId,
+      poleBLabel: axis.poleBLabel,
+      A2: 0,
+      A1: 0,
+      N0: 0,
+      B1: 0,
+      B2: 0,
+      total: 0,
+      aTotal: 0,
+      bTotal: 0,
+      n0: 0,
+      direction: "neutral",
+      semanticDirection: "保留/条件依存",
+      poleCounts: {},
+      scaleMode: "",
+      evidenceIds: [],
+    };
+    if (!Object.prototype.hasOwnProperty.call(summary, answer.answer)) {
+      throw new Error(`answer is invalid in log: ${answer.answer}`);
+    }
+    summary[answer.answer] += 1;
+    summary.total += 1;
+    if (semanticScore > 0) {
+      summary.aTotal += 1;
+    } else if (semanticScore < 0) {
+      summary.bTotal += 1;
+    }
+    summary.n0 = summary.N0;
+    summary.scaleMode = mergeScaleMode(summary.scaleMode, answer);
+    if (selectedPoleId) {
+      incrementCount(summary.poleCounts, selectedPoleLabel);
+    }
+    summary.semanticDirection = semanticDirection(summary);
+    summary.direction = analysisDirection(summary);
+    summary.evidenceIds.push(answer.id);
+    summaries.set(axis.traitAxisId, summary);
+  }
+  return [...summaries.values()].sort((left, right) => left.traitAxisId.localeCompare(right.traitAxisId));
+}
+
+function summarizeTraitCoverage({ bank, answers, traitIndex }) {
+  const rows = new Map([...traitIndex.activeAxesById.values()].map((axis) => [axis.traitAxisId, {
+    traitAxisId: axis.traitAxisId,
+    label: axis.label,
+    modelSources: axis.modelSources,
+    minItems: axis.minItems,
+    targetItems: axis.targetItems,
+    bankTotal: 0,
+    trunkTotal: 0,
+    branchTotal: 0,
+    queuedTotal: 0,
+    answeredTotal: 0,
+    evidenceIds: [],
+    questionGapToMin: axis.minItems,
+    questionGapToTarget: axis.targetItems,
+    coverageStatus: "missing_trunk",
+  }]));
+  const bankById = new Map(bank.map((question) => [question.id, question]));
+  for (const question of bank) {
+    const axis = validateQuestionTraitRefs(question, traitIndex);
+    const row = rows.get(axis.traitAxisId);
+    row.bankTotal += 1;
+    if (question.coverage_role === "trunk") {
+      row.trunkTotal += 1;
+    } else if (question.coverage_role === "branch") {
+      row.branchTotal += 1;
+    }
+    if (question.status === "queued") {
+      row.queuedTotal += 1;
+    }
+  }
+  for (const answer of answers) {
+    const question = bankById.get(answer.id);
+    if (!question) {
+      throw new Error(`answer references an unknown question: ${answer.id}`);
+    }
+    const axis = validateQuestionTraitRefs(question, traitIndex);
+    const row = rows.get(axis.traitAxisId);
+    row.answeredTotal += 1;
+    row.evidenceIds.push(answer.id);
+  }
+  for (const row of rows.values()) {
+    row.questionGapToMin = Math.max(0, row.minItems - row.bankTotal);
+    row.questionGapToTarget = Math.max(0, row.targetItems - row.bankTotal);
+    row.coverageStatus = traitCoverageStatus(row);
+  }
+  return [...rows.values()].sort((left, right) => left.traitAxisId.localeCompare(right.traitAxisId));
+}
+
+function traitCoverageStatus(row) {
+  if (row.trunkTotal === 0) {
+    return "missing_trunk";
+  }
+  if (row.questionGapToMin > 0) {
+    return "below_min_items";
+  }
+  if (row.questionGapToTarget > 0) {
+    return "below_target_items";
+  }
+  return "covered";
+}
+
 function selectedPoleIdForAnswer(answer, question) {
   if (answer.answer === "A2" || answer.answer === "A1") {
     return question.agree_pole_id;
   }
   if (answer.answer === "B1" || answer.answer === "B2") {
     return question.disagree_pole_id;
+  }
+  if (answer.answer === "N0") {
+    return "";
+  }
+  throw new Error(`answer is invalid in log: ${answer.answer}`);
+}
+
+function selectedTraitPoleIdForAnswer(answer, question) {
+  if (answer.answer === "A2" || answer.answer === "A1") {
+    return question.agree_trait_pole_id;
+  }
+  if (answer.answer === "B1" || answer.answer === "B2") {
+    return question.disagree_trait_pole_id;
   }
   if (answer.answer === "N0") {
     return "";
@@ -1165,6 +1564,19 @@ function semanticScoreForPole(answer, selectedPoleId, axis) {
     return -1;
   }
   throw new Error("answer references an unknown analysis pole");
+}
+
+function semanticScoreForTraitPole(answer, selectedPoleId, axis) {
+  if (answer === "N0") {
+    return 0;
+  }
+  if (selectedPoleId === axis.poleAId) {
+    return 1;
+  }
+  if (selectedPoleId === axis.poleBId) {
+    return -1;
+  }
+  throw new Error("answer references an unknown trait pole");
 }
 
 function semanticDirection(summary) {
@@ -1298,6 +1710,15 @@ function assertCatalogStatus(value) {
     throw new Error("catalog status is invalid");
   }
   return status;
+}
+
+function assertPositiveIntegerCatalogCell(value, field) {
+  const text = assertCatalogCell(value, field);
+  const number = Number.parseInt(text, 10);
+  if (!Number.isSafeInteger(number) || number <= 0 || String(number) !== text) {
+    throw new Error(`${field} must be a positive integer`);
+  }
+  return number;
 }
 
 function assertAgreeDisagreeQuestionText(value) {

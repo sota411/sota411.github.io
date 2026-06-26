@@ -4,6 +4,7 @@ import {
   assignQuestionIds,
   buildAnalysisCatalogIndex,
   buildCodexPrompt,
+  buildTraitCatalogIndex,
   codexCommandCandidates,
   codexExecArgs,
   extractJson,
@@ -12,6 +13,7 @@ import {
   parseCodexExecTimeoutMs,
   parsePorcelainPaths,
   parsePorcelainPath,
+  parseTraitCatalog,
   renderSelfUnderstandingAssessmentState,
   renderSelfUnderstandingProfile,
   resolveCodexExec,
@@ -123,6 +125,7 @@ function nonceFromHtml(html) {
 
 const QUESTION_BANK_PATH = "02_work/vault_ops/自己理解質問バンク.md";
 const ANALYSIS_AXIS_CATALOG_PATH = "02_work/vault_ops/自己理解分析軸カタログ.md";
+const TRAIT_CATALOG_PATH = "02_work/vault_ops/自己理解特性カタログ.md";
 const QUESTION_LOG_PATH = "00_self/identity/自己理解質問ログ.md";
 const ASSESSMENT_STATE_PATH = "00_self/identity/自己理解アセスメント状態.md";
 const GENERATION_JOBS_PATH = "02_work/vault_ops/自己理解質問生成ジョブ.md";
@@ -161,14 +164,35 @@ const ANALYSIS_CATALOG_MARKDOWN = `# 自己理解分析軸カタログ
 const TEST_ANALYSIS_CATALOG = parseAnalysisCatalog(ANALYSIS_CATALOG_MARKDOWN);
 const TEST_ANALYSIS_INDEX = buildAnalysisCatalogIndex(TEST_ANALYSIS_CATALOG);
 
+const TRAIT_CATALOG_MARKDOWN = `# 自己理解特性カタログ
+
+## Traits
+
+| trait_axis_id | status | model_sources | label | pole_a_id | pole_a_label | pole_b_id | pole_b_label | min_items | target_items | description |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| conscientiousness | active | Big Five / HEXACO | 勤勉性・計画性 | structured_persistent | 計画的に詰めてやり切る | adaptive_flexible | 動きながら柔軟に整える | 2 | 4 | 目標、品質、期限、責任に対する進め方を見る |
+| openness | active | Big Five / HEXACO | 開放性 | curious_exploratory | 新しい可能性を広く探る | practical_focused | 実用に絞って深く進める | 2 | 4 | 未知のテーマや探索に対する反応を見る |
+| extraversion | active | Big Five / HEXACO | 外向性 | outward_energy | 外に出して周囲と動く | reserved_independent | 内側で整えてから動く | 2 | 4 | 思考を外に出す速度を見る |
+| agreeableness | active | Big Five / HEXACO | 協調性 | patient_cooperative | 関係性を保ちながら合わせる | direct_challenging | 違和感を率直に出す | 2 | 4 | 受容と主張の出し方を見る |
+
+## Sources
+
+| source_id | status | label | note |
+| --- | --- | --- | --- |
+| career_context | active | キャリア文脈化 | 仕事、学習、就活、対人場面の具体的な判断に落とし込む |
+| big_five | active | Big Five 参考 | 性格特性の抽象軸として参考にする |
+`;
+const TEST_TRAIT_CATALOG = parseTraitCatalog(TRAIT_CATALOG_MARKDOWN);
+const TEST_TRAIT_INDEX = buildTraitCatalogIndex(TEST_TRAIT_CATALOG);
+
 const QUESTION_BANK_MARKDOWN = `# 自己理解質問バンク
 
 ## 未回答キュー
 
-| id | status | domain | theme | coverage_role | parent_id | axis | analysis_axis_id | agree_pole_id | disagree_pole_id | tags | question_text | pole_a | pole_b | agree_meaning | disagree_meaning | question_intent | source_context | created_at |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| SQ-20260624-001 | queued | personality_values | 意思決定 | trunk |  | uncertainty_basis | decision_basis | evidence_first | hypothesis_first | decision | 不確実な場面では、まずログや実行結果を見て判断材料を増やしたい。 | 賛成 | 反対 | 事実を集めてから進む | 仮説を置いて進む | 事実ベースの価値観が、直感的な仮説形成とどう並ぶかを見る | 価値観_面接軸.md | 2026-06-24 |
-| SQ-20260624-002 | queued | personality_values | 成長環境 | trunk |  | growth_environment | growth_condition | dense_feedback | self_directed_trial | growth | 成長できる環境として、強い人から深く問われ、判断の甘さをその場で見つけられる環境に惹かれる。 | 賛成 | 反対 | 強く問われる方が伸びる | 自分で試す方が伸びる | 成長環境への期待を見る | 企業選びの軸.md | 2026-06-24 |
+| id | status | domain | theme | coverage_role | parent_id | axis | analysis_axis_id | agree_pole_id | disagree_pole_id | tags | trait_axis_id | agree_trait_pole_id | disagree_trait_pole_id | trait_source | question_text | pole_a | pole_b | agree_meaning | disagree_meaning | question_intent | source_context | created_at |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| SQ-20260624-001 | queued | personality_values | 意思決定 | trunk |  | uncertainty_basis | decision_basis | evidence_first | hypothesis_first | decision | conscientiousness | structured_persistent | adaptive_flexible | career_context,big_five | 不確実な場面では、まずログや実行結果を見て判断材料を増やしたい。 | 賛成 | 反対 | 事実を集めてから進む | 仮説を置いて進む | 事実ベースの価値観が、直感的な仮説形成とどう並ぶかを見る | 価値観_面接軸.md | 2026-06-24 |
+| SQ-20260624-002 | queued | personality_values | 成長環境 | trunk |  | growth_environment | growth_condition | dense_feedback | self_directed_trial | growth | conscientiousness | structured_persistent | adaptive_flexible | career_context | 成長できる環境として、強い人から深く問われ、判断の甘さをその場で見つけられる環境に惹かれる。 | 賛成 | 反対 | 強く問われる方が伸びる | 自分で試す方が伸びる | 成長環境への期待を見る | 企業選びの軸.md | 2026-06-24 |
 `;
 
 const GENERATED_QUESTION = {
@@ -181,6 +205,10 @@ const GENERATED_QUESTION = {
   agree_pole_id: "breadth_first",
   disagree_pole_id: "depth_first",
   tags: "exploration",
+  trait_axis_id: "openness",
+  agree_trait_pole_id: "curious_exploratory",
+  disagree_trait_pole_id: "practical_focused",
+  trait_source: "career_context",
   question_text: "自己理解を進める時は、既存の強い傾向を深掘りするよりも、未探索の幹を増やしたい。",
   pole_a: "賛成",
   pole_b: "反対",
@@ -301,6 +329,10 @@ const EXISTING_GENERATION_BANK = [
     agree_pole_id: "evidence_first",
     disagree_pole_id: "hypothesis_first",
     tags: "decision",
+    trait_axis_id: "conscientiousness",
+    agree_trait_pole_id: "structured_persistent",
+    disagree_trait_pole_id: "adaptive_flexible",
+    trait_source: "career_context",
     question_text: "不確実な場面では、まずログや実行結果を見て判断材料を増やしたい。",
     pole_a: "賛成",
     pole_b: "反対",
@@ -313,7 +345,10 @@ const EXISTING_GENERATION_BANK = [
 ];
 
 function vaultStore(initialFiles = {}) {
-  const files = new Map(Object.entries(initialFiles));
+  const files = new Map(Object.entries({
+    [TRAIT_CATALOG_PATH]: { sha: "trait-catalog-sha", content: TRAIT_CATALOG_MARKDOWN },
+    ...initialFiles,
+  }));
   return {
     listVaultFiles: vi.fn(async ({ roots }) => [...files.keys()].filter((path) => roots.some((root) => path.startsWith(root)))),
     readVaultFile: vi.fn(async ({ path }) => {
@@ -403,6 +438,10 @@ describe("renderSelfUnderstandingProfile", () => {
         agree_pole_id: "evidence_first",
         disagree_pole_id: "hypothesis_first",
         tags: "decision",
+        trait_axis_id: "conscientiousness",
+        agree_trait_pole_id: "structured_persistent",
+        disagree_trait_pole_id: "adaptive_flexible",
+        trait_source: "career_context",
         question_text: "不確実な場面では、まずログや実行結果を見て判断材料を増やしたい。",
         pole_a: "賛成",
         pole_b: "反対",
@@ -424,6 +463,10 @@ describe("renderSelfUnderstandingProfile", () => {
         agree_pole_id: "dense_feedback",
         disagree_pole_id: "self_directed_trial",
         tags: "growth",
+        trait_axis_id: "conscientiousness",
+        agree_trait_pole_id: "structured_persistent",
+        disagree_trait_pole_id: "adaptive_flexible",
+        trait_source: "career_context",
         question_text: "成長できる環境として、強い人から深く問われ、判断の甘さをその場で見つけられる環境に惹かれる。",
         pole_a: "賛成",
         pole_b: "反対",
@@ -448,12 +491,14 @@ describe("renderSelfUnderstandingProfile", () => {
       },
     ];
 
-    const profile = renderSelfUnderstandingProfile({ bank, answers, analysisCatalog: TEST_ANALYSIS_CATALOG });
+    const profile = renderSelfUnderstandingProfile({ bank, answers, analysisCatalog: TEST_ANALYSIS_CATALOG, traitCatalog: TEST_TRAIT_CATALOG });
 
     expect(profile).toContain("# 自己理解プロフィール");
     expect(profile).toContain("選択して次へ進む回答だけを一次情報にする");
     expect(profile).toContain("| answered_total | 1 |");
     expect(profile).toContain("| decision_basis | 意思決定 | 事実を集めてから進むか、仮説を置いて進むか | 事実を集めてから進む | 仮説を置いて進む | 1 | 0 | 0 | 0 | 0 | 1 | 事実を集めてから進む:1 | SQ-20260624-001 |");
+    expect(profile).toContain("## 心理特性別分布");
+    expect(profile).toContain("| conscientiousness | Big Five / HEXACO | 勤勉性・計画性 | 計画的に詰めてやり切る | 動きながら柔軟に整える | 1 | 0 | 0 | 0 | 0 | 1 | 計画的に詰めてやり切る:1 | SQ-20260624-001 |");
     expect(profile).toContain("| decision_basis | 事実を集めてから進む寄り | 1 | SQ-20260624-001 |");
     expect(profile).toContain("| growth_condition | 自分で試す方が伸びるか、強く問われる方が伸びるか | queued |");
     expect(profile).not.toContain("reason");
@@ -473,6 +518,10 @@ describe("renderSelfUnderstandingProfile", () => {
         agree_pole_id: "dense_feedback",
         disagree_pole_id: "self_directed_trial",
         tags: "growth",
+        trait_axis_id: "conscientiousness",
+        agree_trait_pole_id: "structured_persistent",
+        disagree_trait_pole_id: "adaptive_flexible",
+        trait_source: "career_context",
         question_text: "成長できる環境として、強く惹かれるのはどちらですか。",
         pole_a: "強い人から深く問われ、判断の甘さをその場で見つけたい",
         pole_b: "自分で試す余白が大きく、失敗も含めて前に進めたい",
@@ -497,7 +546,7 @@ describe("renderSelfUnderstandingProfile", () => {
       },
     ];
 
-    const profile = renderSelfUnderstandingProfile({ bank, answers, analysisCatalog: TEST_ANALYSIS_CATALOG });
+    const profile = renderSelfUnderstandingProfile({ bank, answers, analysisCatalog: TEST_ANALYSIS_CATALOG, traitCatalog: TEST_TRAIT_CATALOG });
 
     expect(profile).toContain("リセット前の旧A/B回答は、プロフィールの根拠として扱わない。");
     expect(profile).toContain("| answered_total | 0 |");
@@ -524,6 +573,10 @@ describe("renderSelfUnderstandingAssessmentState", () => {
         agree_pole_id: "evidence_first",
         disagree_pole_id: "hypothesis_first",
         tags: "decision",
+        trait_axis_id: "conscientiousness",
+        agree_trait_pole_id: "structured_persistent",
+        disagree_trait_pole_id: "adaptive_flexible",
+        trait_source: "career_context",
         question_text: "不確実な場面では、まずログや実行結果を見て判断材料を増やしたい。",
         pole_a: "賛成",
         pole_b: "反対",
@@ -545,6 +598,10 @@ describe("renderSelfUnderstandingAssessmentState", () => {
         agree_pole_id: "dense_feedback",
         disagree_pole_id: "self_directed_trial",
         tags: "growth",
+        trait_axis_id: "conscientiousness",
+        agree_trait_pole_id: "structured_persistent",
+        disagree_trait_pole_id: "adaptive_flexible",
+        trait_source: "career_context",
         question_text: "成長できる環境として、強い人から深く問われ、判断の甘さをその場で見つけられる環境に惹かれる。",
         pole_a: "賛成",
         pole_b: "反対",
@@ -584,6 +641,7 @@ describe("renderSelfUnderstandingAssessmentState", () => {
       bank,
       answers,
       analysisCatalog: TEST_ANALYSIS_CATALOG,
+      traitCatalog: TEST_TRAIT_CATALOG,
       notes: [
         { path: "00_self/identity/価値観_面接軸.md", content: "事実と計測をもとに判断する。" },
         { path: "01_direction/criteria/企業選びの軸.md", content: "強い人から深く問われる環境。" },
@@ -592,10 +650,13 @@ describe("renderSelfUnderstandingAssessmentState", () => {
 
     expect(state).toContain("# 自己理解アセスメント状態");
     expect(state).toContain("## 作業仮説");
+    expect(state).toContain("## 心理特性仮説");
+    expect(state).toContain("## 心理特性カバレッジ");
     expect(state).toContain("## 既存ノートとの一致/緊張");
     expect(state).toContain("## 次に検証する問い");
     expect(state).toContain("根拠回答ID");
     expect(state).toContain("| H-001 | decision_basis | 意思決定 | 事実を集めてから進むか、仮説を置いて進むか | 事実を集めてから進む寄り |");
+    expect(state).toContain("| T-001 | conscientiousness | Big Five / HEXACO | 勤勉性・計画性 | neutral |");
     expect(state).toContain("事実を集めてから進むか、仮説を置いて進むかでは「事実を集めてから進む」に寄っている。");
     expect(state).toContain("| decision_basis | 一致候補 | SQ-20260624-001 | 価値観_面接軸.md |");
     expect(state).toContain("| growth_condition | 緊張候補 | SQ-20260624-002 | 企業選びの軸.md |");
@@ -616,6 +677,10 @@ describe("renderSelfUnderstandingAssessmentState", () => {
         agree_pole_id: "dense_feedback",
         disagree_pole_id: "self_directed_trial",
         tags: "growth",
+        trait_axis_id: "conscientiousness",
+        agree_trait_pole_id: "structured_persistent",
+        disagree_trait_pole_id: "adaptive_flexible",
+        trait_source: "career_context",
         question_text: "成長できる環境として、強く惹かれるのはどちらですか。",
         pole_a: "強い人から深く問われ、判断の甘さをその場で見つけたい",
         pole_b: "自分で試す余白が大きく、失敗も含めて前に進めたい",
@@ -644,6 +709,7 @@ describe("renderSelfUnderstandingAssessmentState", () => {
       bank,
       answers,
       analysisCatalog: TEST_ANALYSIS_CATALOG,
+      traitCatalog: TEST_TRAIT_CATALOG,
       notes: [{ path: "01_direction/criteria/企業選びの軸.md", content: "強い人から深く問われる環境。" }],
     });
 
@@ -874,6 +940,7 @@ describe("career-vault-question-generator validation", () => {
       remaining: EXISTING_GENERATION_BANK,
       request: { trunk: 1, branch: 0, total: 1 },
       analysisCatalog: TEST_ANALYSIS_CATALOG,
+      traitCatalog: TEST_TRAIT_CATALOG,
       readFile: (path) => {
         if (path === ASSESSMENT_STATE_PATH) {
           return "# 自己理解アセスメント状態\n\n状態ファイル本文";
@@ -888,6 +955,9 @@ describe("career-vault-question-generator validation", () => {
     expect(prompt).toContain(`## ${ASSESSMENT_STATE_PATH}\n\n# 自己理解アセスメント状態\n\n状態ファイル本文`);
     expect(prompt).toContain("agree_meaning");
     expect(prompt).toContain("disagree_meaning");
+    expect(prompt).toContain("trait_axis_id");
+    expect(prompt).toContain("agree_trait_pole_id");
+    expect(prompt).toContain("未カバー心理特性");
   });
 
   it("keeps generated ids and statuses under script control", () => {
@@ -909,54 +979,69 @@ describe("career-vault-question-generator validation", () => {
   it("rejects empty generated fields and invalid branch parents", () => {
     const valid = assignQuestionIds([GENERATED_QUESTION], EXISTING_GENERATION_BANK);
 
-    expect(validateGeneratedQuestions(valid, { trunk: 0, branch: 1, total: 1 }, EXISTING_GENERATION_BANK, TEST_ANALYSIS_INDEX)).toEqual(
+    expect(validateGeneratedQuestions(valid, { trunk: 0, branch: 1, total: 1 }, EXISTING_GENERATION_BANK, TEST_ANALYSIS_INDEX, TEST_TRAIT_INDEX)).toEqual(
       valid,
     );
     expect(() => validateGeneratedQuestions([
       { ...valid[0], question_text: "" },
-    ], { trunk: 0, branch: 1, total: 1 }, EXISTING_GENERATION_BANK, TEST_ANALYSIS_INDEX)).toThrow("question_text is required");
+    ], { trunk: 0, branch: 1, total: 1 }, EXISTING_GENERATION_BANK, TEST_ANALYSIS_INDEX, TEST_TRAIT_INDEX)).toThrow("question_text is required");
     expect(() => validateGeneratedQuestions([
       { ...valid[0], question_text: "自己理解を進める時、今の自分に必要なのはどちらですか。" },
-    ], { trunk: 0, branch: 1, total: 1 }, EXISTING_GENERATION_BANK, TEST_ANALYSIS_INDEX)).toThrow(
+    ], { trunk: 0, branch: 1, total: 1 }, EXISTING_GENERATION_BANK, TEST_ANALYSIS_INDEX, TEST_TRAIT_INDEX)).toThrow(
       "question_text must be a single agree/disagree statement",
     );
     expect(() => validateGeneratedQuestions([
       { ...valid[0], question_text: "作ったものに納得できる条件として、技術選定や設計判断を説明できることは外せない。" },
-    ], { trunk: 0, branch: 1, total: 1 }, EXISTING_GENERATION_BANK, TEST_ANALYSIS_INDEX)).toThrow(
+    ], { trunk: 0, branch: 1, total: 1 }, EXISTING_GENERATION_BANK, TEST_ANALYSIS_INDEX, TEST_TRAIT_INDEX)).toThrow(
       "question_text must not be one-sided",
     );
     expect(() => validateGeneratedQuestions([
       { ...valid[0], question_text: "新しい技術を学ぶ時は、とても重要な基礎理解である。" },
-    ], { trunk: 0, branch: 1, total: 1 }, EXISTING_GENERATION_BANK, TEST_ANALYSIS_INDEX)).toThrow(
+    ], { trunk: 0, branch: 1, total: 1 }, EXISTING_GENERATION_BANK, TEST_ANALYSIS_INDEX, TEST_TRAIT_INDEX)).toThrow(
       "question_text must not be one-sided",
     );
     expect(() => validateGeneratedQuestions([
       { ...valid[0], parent_id: "SQ-20260624-999" },
-    ], { trunk: 0, branch: 1, total: 1 }, EXISTING_GENERATION_BANK, TEST_ANALYSIS_INDEX)).toThrow(
+    ], { trunk: 0, branch: 1, total: 1 }, EXISTING_GENERATION_BANK, TEST_ANALYSIS_INDEX, TEST_TRAIT_INDEX)).toThrow(
       "branch parent_id must reference an existing question",
     );
     expect(() => validateGeneratedQuestions([
       { ...valid[0], pole_a: "A側" },
-    ], { trunk: 0, branch: 1, total: 1 }, EXISTING_GENERATION_BANK, TEST_ANALYSIS_INDEX)).toThrow("pole_a must be 賛成");
+    ], { trunk: 0, branch: 1, total: 1 }, EXISTING_GENERATION_BANK, TEST_ANALYSIS_INDEX, TEST_TRAIT_INDEX)).toThrow("pole_a must be 賛成");
     expect(() => validateGeneratedQuestions([
       { ...valid[0], pole_b: "B側" },
-    ], { trunk: 0, branch: 1, total: 1 }, EXISTING_GENERATION_BANK, TEST_ANALYSIS_INDEX)).toThrow("pole_b must be 反対");
+    ], { trunk: 0, branch: 1, total: 1 }, EXISTING_GENERATION_BANK, TEST_ANALYSIS_INDEX, TEST_TRAIT_INDEX)).toThrow("pole_b must be 反対");
     expect(() => validateGeneratedQuestions([
       { ...valid[0], agree_meaning: "賛成" },
-    ], { trunk: 0, branch: 1, total: 1 }, EXISTING_GENERATION_BANK, TEST_ANALYSIS_INDEX)).toThrow(
+    ], { trunk: 0, branch: 1, total: 1 }, EXISTING_GENERATION_BANK, TEST_ANALYSIS_INDEX, TEST_TRAIT_INDEX)).toThrow(
       "agree_meaning must describe a semantic value",
     );
     expect(() => validateGeneratedQuestions([
       { ...valid[0], disagree_meaning: "反対" },
-    ], { trunk: 0, branch: 1, total: 1 }, EXISTING_GENERATION_BANK, TEST_ANALYSIS_INDEX)).toThrow(
+    ], { trunk: 0, branch: 1, total: 1 }, EXISTING_GENERATION_BANK, TEST_ANALYSIS_INDEX, TEST_TRAIT_INDEX)).toThrow(
       "disagree_meaning must describe a semantic value",
+    );
+    expect(() => validateGeneratedQuestions([
+      { ...valid[0], trait_axis_id: "unknown_trait" },
+    ], { trunk: 0, branch: 1, total: 1 }, EXISTING_GENERATION_BANK, TEST_ANALYSIS_INDEX, TEST_TRAIT_INDEX)).toThrow(
+      "trait_axis_id is unknown",
+    );
+    expect(() => validateGeneratedQuestions([
+      { ...valid[0], agree_trait_pole_id: "unknown_pole" },
+    ], { trunk: 0, branch: 1, total: 1 }, EXISTING_GENERATION_BANK, TEST_ANALYSIS_INDEX, TEST_TRAIT_INDEX)).toThrow(
+      "agree_trait_pole_id is invalid",
+    );
+    expect(() => validateGeneratedQuestions([
+      { ...valid[0], trait_source: "unknown_source" },
+    ], { trunk: 0, branch: 1, total: 1 }, EXISTING_GENERATION_BANK, TEST_ANALYSIS_INDEX, TEST_TRAIT_INDEX)).toThrow(
+      "trait_source contains an unknown source",
     );
     expect(validateGeneratedQuestions([
       {
         ...valid[0],
         question_text: "曖昧な課題では、先に認識合わせをして合意を作り、個人で小さく試す時間は後回しにしたい。",
       },
-    ], { trunk: 0, branch: 1, total: 1 }, EXISTING_GENERATION_BANK, TEST_ANALYSIS_INDEX)).toEqual([
+    ], { trunk: 0, branch: 1, total: 1 }, EXISTING_GENERATION_BANK, TEST_ANALYSIS_INDEX, TEST_TRAIT_INDEX)).toEqual([
       {
         ...valid[0],
         question_text: "曖昧な課題では、先に認識合わせをして合意を作り、個人で小さく試す時間は後回しにしたい。",
@@ -967,7 +1052,7 @@ describe("career-vault-question-generator validation", () => {
         ...valid[0],
         question_text: "ユーザー価値がとても重要な施策でも、設計上の違和感が強いなら、まずリスクを減らしたい。",
       },
-    ], { trunk: 0, branch: 1, total: 1 }, EXISTING_GENERATION_BANK, TEST_ANALYSIS_INDEX)).toEqual([
+    ], { trunk: 0, branch: 1, total: 1 }, EXISTING_GENERATION_BANK, TEST_ANALYSIS_INDEX, TEST_TRAIT_INDEX)).toEqual([
       {
         ...valid[0],
         question_text: "ユーザー価値がとても重要な施策でも、設計上の違和感が強いなら、まずリスクを減らしたい。",
@@ -1454,6 +1539,8 @@ describe("createHandler PWA routes", () => {
     expect(() => new Function(answersScript)).not.toThrow();
     expect(memosScript).toContain("/api/captures/status");
     expect(answersScript).toContain("/api/self-understanding/insights");
+    expect(answersScript).toContain("renderTraits");
+    expect(answersScript).toContain("trait-list");
   });
 
   it("keeps the capture page protected by Cloudflare Access", async () => {
@@ -1659,6 +1746,10 @@ describe("createHandler self-understanding flow", () => {
       id: "SQ-20260624-001",
       axis: "uncertainty_basis",
       coverageRole: "trunk",
+      traitAxisId: "conscientiousness",
+      agreeTraitPoleId: "structured_persistent",
+      disagreeTraitPoleId: "adaptive_flexible",
+      traitSource: "career_context,big_five",
     });
     expect(body.remaining.total).toBe(2);
     expect(body.progress).toEqual({
@@ -1697,11 +1788,11 @@ describe("createHandler self-understanding flow", () => {
 
 ## 未回答キュー
 
-| id | status | domain | theme | coverage_role | parent_id | axis | analysis_axis_id | agree_pole_id | disagree_pole_id | tags | question_text | pole_a | pole_b | agree_meaning | disagree_meaning | question_intent | source_context | created_at |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| SQ-20260624-001 | queued | personality_values | 意思決定 | trunk |  | uncertainty_basis | decision_basis | evidence_first | hypothesis_first | decision | 不確実な場面では、まずログや実行結果を見て判断材料を増やしたい。 | 賛成 | 反対 | 事実を集めてから進む | 仮説を置いて進む | intent | context | 2026-06-24 |
-| SQ-20260624-002 | queued | personality_values | 成長環境 | trunk |  | growth_environment | growth_condition | dense_feedback | self_directed_trial | growth | 成長できる環境として、強い人から深く問われ、判断の甘さをその場で見つけられる環境に惹かれる。 | 賛成 | 反対 | 強く問われる方が伸びる | 自分で試す方が伸びる | intent | context | 2026-06-24 |
-| SQ-20260624-003 | retired | personality_values | 過去質問 | trunk |  | old_axis | decision_basis | evidence_first | hypothesis_first | decision | 過去の質問も、今後は賛否尺度で扱う。 | 賛成 | 反対 | 事実を集めてから進む | 仮説を置いて進む | intent | context | 2026-06-24 |
+| id | status | domain | theme | coverage_role | parent_id | axis | analysis_axis_id | agree_pole_id | disagree_pole_id | tags | trait_axis_id | agree_trait_pole_id | disagree_trait_pole_id | trait_source | question_text | pole_a | pole_b | agree_meaning | disagree_meaning | question_intent | source_context | created_at |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| SQ-20260624-001 | queued | personality_values | 意思決定 | trunk |  | uncertainty_basis | decision_basis | evidence_first | hypothesis_first | decision | conscientiousness | structured_persistent | adaptive_flexible | career_context | 不確実な場面では、まずログや実行結果を見て判断材料を増やしたい。 | 賛成 | 反対 | 事実を集めてから進む | 仮説を置いて進む | intent | context | 2026-06-24 |
+| SQ-20260624-002 | queued | personality_values | 成長環境 | trunk |  | growth_environment | growth_condition | dense_feedback | self_directed_trial | growth | conscientiousness | structured_persistent | adaptive_flexible | career_context | 成長できる環境として、強い人から深く問われ、判断の甘さをその場で見つけられる環境に惹かれる。 | 賛成 | 反対 | 強く問われる方が伸びる | 自分で試す方が伸びる | intent | context | 2026-06-24 |
+| SQ-20260624-003 | retired | personality_values | 過去質問 | trunk |  | old_axis | decision_basis | evidence_first | hypothesis_first | decision | conscientiousness | structured_persistent | adaptive_flexible | career_context | 過去の質問も、今後は賛否尺度で扱う。 | 賛成 | 反対 | 事実を集めてから進む | 仮説を置いて進む | intent | context | 2026-06-24 |
 `;
     const log = `# 自己理解質問ログ
 
@@ -2214,9 +2305,9 @@ describe("createHandler memo and answer insight views", () => {
 
 ## 未回答キュー
 
-| id | status | domain | theme | coverage_role | parent_id | axis | analysis_axis_id | agree_pole_id | disagree_pole_id | tags | question_text | pole_a | pole_b | agree_meaning | disagree_meaning | question_intent | source_context | created_at |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| SQ-20260624-001 | queued | personality_values | 意思決定 | trunk |  | uncertainty_basis | decision_basis | evidence_first | hypothesis_first |  | 不確実な場面では、まずログや実行結果を見て判断材料を増やしたい。 | 賛成 | 反対 | 事実を集めてから進む | 仮説を置いて進む | intent | context | 2026-06-24 |
+| id | status | domain | theme | coverage_role | parent_id | axis | analysis_axis_id | agree_pole_id | disagree_pole_id | tags | trait_axis_id | agree_trait_pole_id | disagree_trait_pole_id | trait_source | question_text | pole_a | pole_b | agree_meaning | disagree_meaning | question_intent | source_context | created_at |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| SQ-20260624-001 | queued | personality_values | 意思決定 | trunk |  | uncertainty_basis | decision_basis | evidence_first | hypothesis_first |  | conscientiousness | structured_persistent | adaptive_flexible | career_context | 不確実な場面では、まずログや実行結果を見て判断材料を増やしたい。 | 賛成 | 反対 | 事実を集めてから進む | 仮説を置いて進む | intent | context | 2026-06-24 |
 `;
     const store = vaultStore({
       [QUESTION_BANK_PATH]: { sha: "bank-sha", content: bank },
@@ -2234,15 +2325,40 @@ describe("createHandler memo and answer insight views", () => {
     expect(body.error).toBe("Question tags are required");
   });
 
+  it("fails self-understanding insights when a question row has an unknown trait axis", async () => {
+    const bank = `# 自己理解質問バンク
+
+## 未回答キュー
+
+| id | status | domain | theme | coverage_role | parent_id | axis | analysis_axis_id | agree_pole_id | disagree_pole_id | tags | trait_axis_id | agree_trait_pole_id | disagree_trait_pole_id | trait_source | question_text | pole_a | pole_b | agree_meaning | disagree_meaning | question_intent | source_context | created_at |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| SQ-20260624-001 | queued | personality_values | 意思決定 | trunk |  | uncertainty_basis | decision_basis | evidence_first | hypothesis_first | decision | unknown_trait | structured_persistent | adaptive_flexible | career_context | 不確実な場面では、まずログや実行結果を見て判断材料を増やしたい。 | 賛成 | 反対 | 事実を集めてから進む | 仮説を置いて進む | intent | context | 2026-06-24 |
+`;
+    const store = vaultStore({
+      [QUESTION_BANK_PATH]: { sha: "bank-sha", content: bank },
+      [ANALYSIS_AXIS_CATALOG_PATH]: { sha: "catalog-sha", content: ANALYSIS_CATALOG_MARKDOWN },
+    });
+    const handler = createHandler({
+      verifyAccessJwt: vi.fn().mockResolvedValue(),
+      readVaultFile: store.readVaultFile,
+    });
+
+    const response = await handler(new Request("https://capture.sota411.me/api/self-understanding/insights"), BASE_ENV);
+    const body = await response.json();
+
+    expect(response.status).toBe(500);
+    expect(body.error).toBe("Question references an unknown trait axis");
+  });
+
   it("dedupes unanswered trunk questions by analysis axis in insight summaries", async () => {
     const bank = `# 自己理解質問バンク
 
 ## 未回答キュー
 
-| id | status | domain | theme | coverage_role | parent_id | axis | analysis_axis_id | agree_pole_id | disagree_pole_id | tags | question_text | pole_a | pole_b | agree_meaning | disagree_meaning | question_intent | source_context | created_at |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| SQ-20260624-001 | queued | personality_values | 探索範囲 | trunk |  | scope_balance | career_breadth | breadth_first | depth_first | exploration | 自己理解を進める時は、既存の強い傾向を深掘りするよりも、未探索の幹を増やしたい。 | 賛成 | 反対 | 選択肢を広げる | 強い傾向を深掘りする | intent | context | 2026-06-24 |
-| SQ-20260624-002 | queued | personality_values | キャリア探索 | trunk |  | career_optionality | career_breadth | breadth_first | depth_first | exploration | キャリア初期は、早く領域を絞るよりも、複数領域で実績を作りたい。 | 賛成 | 反対 | 選択肢を広げる | 強い傾向を深掘りする | intent | context | 2026-06-24 |
+| id | status | domain | theme | coverage_role | parent_id | axis | analysis_axis_id | agree_pole_id | disagree_pole_id | tags | trait_axis_id | agree_trait_pole_id | disagree_trait_pole_id | trait_source | question_text | pole_a | pole_b | agree_meaning | disagree_meaning | question_intent | source_context | created_at |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| SQ-20260624-001 | queued | personality_values | 探索範囲 | trunk |  | scope_balance | career_breadth | breadth_first | depth_first | exploration | openness | curious_exploratory | practical_focused | career_context | 自己理解を進める時は、既存の強い傾向を深掘りするよりも、未探索の幹を増やしたい。 | 賛成 | 反対 | 選択肢を広げる | 強い傾向を深掘りする | intent | context | 2026-06-24 |
+| SQ-20260624-002 | queued | personality_values | キャリア探索 | trunk |  | career_optionality | career_breadth | breadth_first | depth_first | exploration | openness | curious_exploratory | practical_focused | career_context | キャリア初期は、早く領域を絞るよりも、複数領域で実績を作りたい。 | 賛成 | 反対 | 選択肢を広げる | 強い傾向を深掘りする | intent | context | 2026-06-24 |
 `;
     const store = vaultStore({
       [QUESTION_BANK_PATH]: { sha: "bank-sha", content: bank },
@@ -2273,11 +2389,11 @@ describe("createHandler memo and answer insight views", () => {
 
 ## 未回答キュー
 
-| id | status | domain | theme | coverage_role | parent_id | axis | analysis_axis_id | agree_pole_id | disagree_pole_id | tags | question_text | pole_a | pole_b | agree_meaning | disagree_meaning | question_intent | source_context | created_at |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| SQ-20260624-001 | queued | personality_values | 意思決定 | trunk |  | uncertainty_basis | decision_basis | evidence_first | hypothesis_first | decision | 不確実な場面では、まずログや実行結果を見て判断材料を増やしたい。 | 賛成 | 反対 | 事実を集めてから進む | 仮説を置いて進む | intent | context | 2026-06-24 |
-| SQ-20260624-002 | queued | personality_values | 成長環境 | trunk |  | growth_environment | growth_condition | dense_feedback | self_directed_trial | growth | 成長できる環境として、強い人から深く問われ、判断の甘さをその場で見つけられる環境に惹かれる。 | 賛成 | 反対 | 強く問われる方が伸びる | 自分で試す方が伸びる | intent | context | 2026-06-24 |
-| SQ-20260624-003 | queued | personality_values | 意思決定の深掘り | branch | SQ-20260624-001 | evidence_threshold | decision_basis | evidence_first | hypothesis_first | decision | 後戻りしにくい判断では、期限を切るより追加検証を優先したい。 | 賛成 | 反対 | 事実を集めてから進む | 仮説を置いて進む | intent | context | 2026-06-24 |
+| id | status | domain | theme | coverage_role | parent_id | axis | analysis_axis_id | agree_pole_id | disagree_pole_id | tags | trait_axis_id | agree_trait_pole_id | disagree_trait_pole_id | trait_source | question_text | pole_a | pole_b | agree_meaning | disagree_meaning | question_intent | source_context | created_at |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| SQ-20260624-001 | queued | personality_values | 意思決定 | trunk |  | uncertainty_basis | decision_basis | evidence_first | hypothesis_first | decision | conscientiousness | structured_persistent | adaptive_flexible | career_context | 不確実な場面では、まずログや実行結果を見て判断材料を増やしたい。 | 賛成 | 反対 | 事実を集めてから進む | 仮説を置いて進む | intent | context | 2026-06-24 |
+| SQ-20260624-002 | queued | personality_values | 成長環境 | trunk |  | growth_environment | growth_condition | dense_feedback | self_directed_trial | growth | conscientiousness | structured_persistent | adaptive_flexible | career_context | 成長できる環境として、強い人から深く問われ、判断の甘さをその場で見つけられる環境に惹かれる。 | 賛成 | 反対 | 強く問われる方が伸びる | 自分で試す方が伸びる | intent | context | 2026-06-24 |
+| SQ-20260624-003 | queued | personality_values | 意思決定の深掘り | branch | SQ-20260624-001 | evidence_threshold | decision_basis | evidence_first | hypothesis_first | decision | conscientiousness | structured_persistent | adaptive_flexible | career_context | 後戻りしにくい判断では、期限を切るより追加検証を優先したい。 | 賛成 | 反対 | 事実を集めてから進む | 仮説を置いて進む | intent | context | 2026-06-24 |
 `;
     const log = `# 自己理解質問ログ
 
@@ -2346,6 +2462,24 @@ describe("createHandler memo and answer insight views", () => {
         confidence: "仮説",
       }),
     ]));
+    expect(body.traitSummaries).toEqual(expect.arrayContaining([
+      expect.objectContaining({
+        id: "conscientiousness",
+        label: "勤勉性・計画性",
+        total: 3,
+        direction: "動きながら柔軟に整える寄り",
+        confidence: "輪郭あり",
+        meaningCounts: {
+          "計画的に詰めてやり切る": 1,
+          "動きながら柔軟に整える": 2,
+        },
+        evidenceIds: ["SQ-20260624-001", "SQ-20260624-002", "SQ-20260624-003"],
+      }),
+    ]));
+    expect(body.traitCoverage).toMatchObject({
+      totalTraits: 4,
+      answeredTraits: 1,
+    });
     expect(body.coverage).toMatchObject({
       clusters: 2,
       multiAnswerClusters: 1,
@@ -2371,10 +2505,10 @@ describe("createHandler memo and answer insight views", () => {
 
 ## 未回答キュー
 
-| id | status | domain | theme | coverage_role | parent_id | axis | analysis_axis_id | agree_pole_id | disagree_pole_id | tags | question_text | pole_a | pole_b | agree_meaning | disagree_meaning | question_intent | source_context | created_at |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| SQ-20260625-007 | queued | personality_values | 価値提供先 | trunk |  | value_recipient | impact_target | broad_impact | close_depth | impact,value_delivery | 価値提供を考える時は、身近なユーザーの深い課題よりも、広い社会や業界に波及する課題を優先して向き合いたい。 | 賛成 | 反対 | 広く影響する課題を選ぶ | 深く理解できる相手を選ぶ | intent | context | 2026-06-25 |
-| SQ-20260625-019 | queued | personality_values | 価値提供先の深掘り | branch | SQ-20260625-007 | value_recipient_specificity | impact_target | close_depth | broad_impact | impact,value_delivery | 解像度高く課題を理解できる相手が身近にいるなら、社会や業界への波及性が小さくても、その相手の課題を優先して向き合いたい。 | 賛成 | 反対 | 深く理解できる相手を選ぶ | 広く影響する課題を選ぶ | intent | context | 2026-06-25 |
+| id | status | domain | theme | coverage_role | parent_id | axis | analysis_axis_id | agree_pole_id | disagree_pole_id | tags | trait_axis_id | agree_trait_pole_id | disagree_trait_pole_id | trait_source | question_text | pole_a | pole_b | agree_meaning | disagree_meaning | question_intent | source_context | created_at |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| SQ-20260625-007 | queued | personality_values | 価値提供先 | trunk |  | value_recipient | impact_target | broad_impact | close_depth | impact,value_delivery | openness | curious_exploratory | practical_focused | career_context | 価値提供を考える時は、身近なユーザーの深い課題よりも、広い社会や業界に波及する課題を優先して向き合いたい。 | 賛成 | 反対 | 広く影響する課題を選ぶ | 深く理解できる相手を選ぶ | intent | context | 2026-06-25 |
+| SQ-20260625-019 | queued | personality_values | 価値提供先の深掘り | branch | SQ-20260625-007 | value_recipient_specificity | impact_target | close_depth | broad_impact | impact,value_delivery | openness | practical_focused | curious_exploratory | career_context | 解像度高く課題を理解できる相手が身近にいるなら、社会や業界への波及性が小さくても、その相手の課題を優先して向き合いたい。 | 賛成 | 反対 | 深く理解できる相手を選ぶ | 広く影響する課題を選ぶ | intent | context | 2026-06-25 |
 `;
     const log = `# 自己理解質問ログ
 

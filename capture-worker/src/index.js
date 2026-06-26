@@ -18,6 +18,7 @@ const URL_RE = /https?:\/\/[^\s<>"')\]]+/i;
 const BAD_FILENAME_CHARS_RE = /[\\/?%*:|"<>]/g;
 const QUESTION_BANK_PATH = "02_work/vault_ops/自己理解質問バンク.md";
 const ANALYSIS_AXIS_CATALOG_PATH = "02_work/vault_ops/自己理解分析軸カタログ.md";
+const TRAIT_CATALOG_PATH = "02_work/vault_ops/自己理解特性カタログ.md";
 const QUESTION_LOG_PATH = "00_self/identity/自己理解質問ログ.md";
 const GENERATION_JOBS_PATH = "02_work/vault_ops/自己理解質問生成ジョブ.md";
 const NOTIFICATION_SUBSCRIPTIONS_PATH = "02_work/vault_ops/自己理解通知購読.md";
@@ -1077,6 +1078,20 @@ a:focus-visible {
   font-size: 14px;
   font-weight: 650;
   line-height: 1.65;
+}
+
+.trait-cluster[data-coverage="thin"] {
+  border-style: dashed;
+}
+
+.trait-coverage-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  color: #555555;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.45;
 }
 
 .cluster-scale {
@@ -2907,6 +2922,7 @@ const answeredMetric = document.getElementById("answered-metric");
 const coverageMetric = document.getElementById("coverage-metric");
 const conditionalMetric = document.getElementById("conditional-metric");
 const summarySignalList = document.getElementById("summary-signal-list");
+const traitList = document.getElementById("trait-list");
 const clusterList = document.getElementById("cluster-list");
 const distributionDonut = document.getElementById("answer-donut");
 const distributionLegend = document.getElementById("answer-legend");
@@ -2964,6 +2980,7 @@ function renderInsights(insights) {
   conditionalMetric.innerHTML = '<strong>' + (coverage.conditionalClusters || 0) + '</strong><small>軸</small>';
   updatedAt.textContent = insights.updatedAt ? "最終更新: " + insights.updatedAt : "";
   renderSummarySignals(summarySignals, coverage);
+  renderTraits(insights.traitSummaries || [], insights.traitCoverage || {});
   renderClusters(insights.clusters || []);
   renderDistribution(insights.distribution, total);
   renderAnswerLog(insights.recentAnswers || []);
@@ -3006,6 +3023,62 @@ function renderSummarySignals(summarySignals, coverage) {
 function namesOrFallback(items, fallback) {
   const names = (items || []).slice(0, 2).map((item) => item.label).filter(Boolean);
   return names.length ? names.join("、") : fallback;
+}
+
+function renderTraits(traits, coverage) {
+  traitList.innerHTML = "";
+  if (!traits.length) {
+    traitList.innerHTML = '<p class="empty-state">心理特性を集計できる回答がありません。</p>';
+    return;
+  }
+  const undercoveredIds = new Set((coverage.undercoveredTraits || []).map((trait) => trait.id));
+  for (const trait of traits) {
+    const article = document.createElement("article");
+    article.className = "profile-cluster trait-cluster";
+    article.dataset.coverage = undercoveredIds.has(trait.id) ? "thin" : "ready";
+    article.innerHTML =
+      '<div class="profile-cluster-header">' +
+        '<h3 class="profile-cluster-title">' + escapeHtml(trait.label) + '</h3>' +
+        '<span class="profile-cluster-confidence">' + escapeHtml(trait.confidence) + '</span>' +
+      '</div>' +
+      '<p class="profile-cluster-reading">' + escapeHtml(trait.direction + " / " + trait.reading) + '</p>' +
+      traitScale(trait) +
+      '<div class="trait-coverage-row">' +
+        '<span>回答 ' + Number(trait.total || 0) + ' / 目標 ' + Number(trait.targetItems || 0) + '</span>' +
+        '<span>根拠 ' + (trait.evidenceIds || []).length + '件</span>' +
+      '</div>' +
+      '<details class="cluster-evidence">' +
+        '<summary>根拠質問 ' + (trait.evidenceIds || []).length + '件</summary>' +
+        '<div class="cluster-evidence-list">' + traitEvidenceRows(trait.items || []) + '</div>' +
+      '</details>';
+    traitList.append(article);
+  }
+}
+
+function traitScale(trait) {
+  const percent = clampPercent(trait.scorePercent);
+  const position = Math.round(percent / 5) * 5;
+  return '<div>' +
+    '<span class="cluster-scale" aria-label="' + escapeHtml(trait.direction) + '">' +
+      '<span class="cluster-scale-marker" data-position="' + position + '"></span>' +
+    '</span>' +
+    '<div class="cluster-scale-labels"><span>' + escapeHtml(trait.poleBLabel || "左側") + '</span><span>保留</span><span>' + escapeHtml(trait.poleALabel || "右側") + '</span></div>' +
+  '</div>';
+}
+
+function traitEvidenceRows(items) {
+  if (!items.length) {
+    return '<p class="empty-state">根拠質問がありません。</p>';
+  }
+  return items.map((item) =>
+    '<div class="cluster-evidence-row">' +
+      '<span>' + escapeHtml(item.questionText || item.id) + '</span>' +
+      '<span class="cluster-evidence-answer">' +
+        '<strong>' + escapeHtml(item.answerLabel) + '</strong>' +
+        '<small>' + escapeHtml(item.selectedTraitMeaning || "") + '</small>' +
+      '</span>' +
+    '</div>'
+  ).join("");
 }
 
 function renderClusters(clusters) {
@@ -3905,6 +3978,7 @@ export async function appendSelfUnderstandingAnswer({
   const updatedState = buildSelfUnderstandingState({
     bankFile: state.bankFile,
     catalogFile: state.catalogFile,
+    traitFile: state.traitFile,
     logFile: {
       exists: true,
       sha: logFile.sha,
@@ -3923,24 +3997,31 @@ export async function appendSelfUnderstandingAnswer({
 }
 
 async function loadSelfUnderstandingState({ env, readVaultFile }) {
-  const [bankFile, catalogFile, logFile, jobsFile] = await Promise.all([
+  const [bankFile, catalogFile, traitFile, logFile, jobsFile] = await Promise.all([
     readVaultFile({ env, path: QUESTION_BANK_PATH }),
     readVaultFile({ env, path: ANALYSIS_AXIS_CATALOG_PATH }),
+    readVaultFile({ env, path: TRAIT_CATALOG_PATH }),
     readVaultFile({ env, path: QUESTION_LOG_PATH }),
     readVaultFile({ env, path: GENERATION_JOBS_PATH }),
   ]);
-  return buildSelfUnderstandingState({ bankFile, catalogFile, logFile, jobsFile });
+  return buildSelfUnderstandingState({ bankFile, catalogFile, traitFile, logFile, jobsFile });
 }
 
-function buildSelfUnderstandingState({ bankFile, catalogFile, logFile, jobsFile }) {
+function buildSelfUnderstandingState({ bankFile, catalogFile, traitFile, logFile, jobsFile }) {
   const analysisCatalog = parseAnalysisCatalog(catalogFile.content);
   const analysisIndex = buildAnalysisCatalogIndex(analysisCatalog);
+  const traitCatalog = parseTraitCatalog(traitFile.content);
+  const traitIndex = buildTraitCatalogIndex(traitCatalog);
   const questions = parseQuestionBank(bankFile.content);
   for (const question of questions) {
     const axis = validateQuestionAnalysisRefs(question, analysisIndex);
+    const traitAxis = validateQuestionTraitRefs(question, traitIndex);
     question.analysisAxisLabel = axis.label;
     question.categoryId = axis.categoryId;
     question.categoryLabel = axis.categoryLabel;
+    question.traitAxisLabel = traitAxis.label;
+    question.traitPoleALabel = traitAxis.poleALabel;
+    question.traitPoleBLabel = traitAxis.poleBLabel;
   }
   const answerRows = parseAnswerLog(logFile.content);
   const evidenceAnswerRows = answerRows.filter((row) => isAgreeDisagreeAnswer(row));
@@ -3950,8 +4031,11 @@ function buildSelfUnderstandingState({ bankFile, catalogFile, logFile, jobsFile 
   return {
     bankFile,
     catalogFile,
+    traitFile,
     analysisCatalog,
     analysisIndex,
+    traitCatalog,
+    traitIndex,
     questions,
     logFile,
     jobsFile,
@@ -3988,6 +4072,7 @@ function buildSelfUnderstandingInsights(state, now) {
     answer,
     questionsById.get(answer.id),
     state.analysisIndex,
+    state.traitIndex,
     index,
   ));
   const distribution = { A2: 0, A1: 0, N0: 0, B1: 0, B2: 0 };
@@ -3996,6 +4081,12 @@ function buildSelfUnderstandingInsights(state, now) {
   }
   const axisSummaries = summarizeAnswersByAxisForInsights(answers);
   const clusters = summarizeAnswerClustersForInsights({ answers });
+  const traitSummaries = summarizeAnswersByTraitForInsights(answers, state.traitIndex);
+  const traitCoverage = buildTraitCoverage({
+    answers,
+    traitIndex: state.traitIndex,
+    remainingQuestions: state.remainingQuestions,
+  });
   const coverage = buildAnswerCoverage({ answers, clusters, remainingQuestions: state.remainingQuestions });
   const summarySignals = buildSummarySignalsForInsights({ clusters, remainingTrunks: coverage.remainingTrunks });
   return {
@@ -4009,6 +4100,8 @@ function buildSelfUnderstandingInsights(state, now) {
     distribution,
     axisSummaries,
     clusters,
+    traitSummaries,
+    traitCoverage,
     coverage,
     summarySignals,
     strongestTendency: summarySignals.primary || "未回答",
@@ -4023,7 +4116,7 @@ function buildSelfUnderstandingInsights(state, now) {
   };
 }
 
-function enrichAnswerInsight(answer, question, analysisIndex, index) {
+function enrichAnswerInsight(answer, question, analysisIndex, traitIndex, index) {
   if (!SELF_UNDERSTANDING_ANSWER_VALUES.has(answer.answer)) {
     throw new CaptureError(500, "Answer log contains an invalid answer");
   }
@@ -4031,11 +4124,15 @@ function enrichAnswerInsight(answer, question, analysisIndex, index) {
     throw new CaptureError(500, "Answer references an unknown question");
   }
   const analysisAxis = validateQuestionAnalysisRefs(question, analysisIndex);
+  const traitAxis = validateQuestionTraitRefs(question, traitIndex);
   const selectedPoleId = answerSelectedPoleId(answer.answer, question.agreePoleId, question.disagreePoleId);
   const selectedPoleLabel = selectedPoleId ? analysisAxis.polesById.get(selectedPoleId).label : "保留/条件依存";
   const oppositePoleId = answerOppositePoleId(answer.answer, question.agreePoleId, question.disagreePoleId);
   const oppositePoleLabel = oppositePoleId ? analysisAxis.polesById.get(oppositePoleId).label : "";
   const semanticScore = answerSemanticScoreByPole(answer.answer, selectedPoleId, analysisAxis);
+  const selectedTraitPoleId = answerSelectedPoleId(answer.answer, question.agreeTraitPoleId, question.disagreeTraitPoleId);
+  const selectedTraitPoleLabel = selectedTraitPoleId ? traitAxis.polesById.get(selectedTraitPoleId).label : "保留/条件依存";
+  const traitSemanticScore = answerSemanticScoreByPole(answer.answer, selectedTraitPoleId, traitAxis);
   return {
     id: answer.id,
     askedAt: answer.askedAt,
@@ -4050,6 +4147,15 @@ function enrichAnswerInsight(answer, question, analysisIndex, index) {
     analysisPoleBLabel: analysisAxis.poleBLabel,
     categoryId: analysisAxis.categoryId,
     categoryLabel: analysisAxis.categoryLabel,
+    traitAxisId: question.traitAxisId,
+    traitAxisLabel: traitAxis.label,
+    traitPoleAId: traitAxis.poleAId,
+    traitPoleALabel: traitAxis.poleALabel,
+    traitPoleBId: traitAxis.poleBId,
+    traitPoleBLabel: traitAxis.poleBLabel,
+    agreeTraitPoleId: question.agreeTraitPoleId,
+    disagreeTraitPoleId: question.disagreeTraitPoleId,
+    traitSource: question.traitSource,
     agreePoleId: question.agreePoleId,
     disagreePoleId: question.disagreePoleId,
     tags: question.tags,
@@ -4060,12 +4166,15 @@ function enrichAnswerInsight(answer, question, analysisIndex, index) {
     disagreeMeaning: question.disagreeMeaning,
     selectedPoleId,
     selectedMeaning: selectedPoleLabel,
+    selectedTraitPoleId,
+    selectedTraitMeaning: selectedTraitPoleLabel,
     oppositePoleId,
     oppositeMeaning: oppositePoleLabel,
     answer: answer.answer,
     answerLabel: ANSWER_LABELS[answer.answer],
     score: ANSWER_SCORES[answer.answer],
     semanticScore,
+    traitSemanticScore,
     order: index,
   };
 }
@@ -4267,6 +4376,96 @@ function summarizeAnswerClustersForInsights({ answers }) {
     });
 }
 
+function summarizeAnswersByTraitForInsights(answers, traitIndex) {
+  const groups = new Map();
+  for (const trait of traitIndex.activeTraitsById.values()) {
+    groups.set(trait.traitAxisId, {
+      id: trait.traitAxisId,
+      traitAxisId: trait.traitAxisId,
+      label: trait.label,
+      poleAId: trait.poleAId,
+      poleALabel: trait.poleALabel,
+      poleBId: trait.poleBId,
+      poleBLabel: trait.poleBLabel,
+      minItems: trait.minItems,
+      targetItems: trait.targetItems,
+      total: 0,
+      score: 0,
+      counts: {
+        poleA: 0,
+        neutral: 0,
+        poleB: 0,
+      },
+      meaningCounts: {},
+      poleCounts: {},
+      evidenceIds: [],
+      items: [],
+    });
+  }
+  for (const answer of answers) {
+    const group = groups.get(answer.traitAxisId);
+    if (!group) {
+      throw new CaptureError(500, "Answer references an unknown trait axis");
+    }
+    group.total += 1;
+    group.score += answer.traitSemanticScore;
+    group.evidenceIds.push(answer.id);
+    if (answer.traitSemanticScore > 0) {
+      group.counts.poleA += 1;
+    } else if (answer.traitSemanticScore < 0) {
+      group.counts.poleB += 1;
+    } else {
+      group.counts.neutral += 1;
+    }
+    incrementCount(group.meaningCounts, answer.selectedTraitMeaning);
+    if (answer.selectedTraitPoleId) {
+      incrementCount(group.poleCounts, answer.selectedTraitPoleId);
+    }
+    group.items.push({
+      id: answer.id,
+      theme: answer.theme,
+      questionText: answer.questionText,
+      answer: answer.answer,
+      answerLabel: answer.answerLabel,
+      selectedTraitMeaning: answer.selectedTraitMeaning,
+      selectedTraitPoleId: answer.selectedTraitPoleId,
+      traitSemanticScore: answer.traitSemanticScore,
+      askedAt: answer.askedAt,
+    });
+  }
+  return [...groups.values()]
+    .map((group) => {
+      const averageScore = group.total > 0 ? group.score / group.total : 0;
+      const dominantMeaning = group.total > 0 ? dominantMeaningLabel(group) : "未回答";
+      const direction = group.total > 0 ? answerClusterDirection(group, dominantMeaning) : "未回答";
+      return {
+        ...group,
+        meaningCounts: sortedCountObject(group.meaningCounts),
+        poleCounts: sortedCountObject(group.poleCounts),
+        dominantMeaning,
+        averageScore: Number(averageScore.toFixed(2)),
+        scorePercent: scorePercent(averageScore),
+        direction,
+        confidence: traitSummaryConfidence(group),
+        reading: traitSummaryReading(group, averageScore, dominantMeaning, direction),
+        coveragePercent: Math.round(Math.min(1, group.total / group.targetItems) * 100),
+        items: group.items.sort((left, right) => left.id.localeCompare(right.id)),
+      };
+    })
+    .sort((left, right) => {
+      const coverageDiff = traitConfidenceRank(right.confidence) - traitConfidenceRank(left.confidence);
+      if (coverageDiff !== 0) {
+        return coverageDiff;
+      }
+      const totalDiff = right.total - left.total;
+      if (totalDiff !== 0) {
+        return totalDiff;
+      }
+      const scoreDiff = Math.abs(right.averageScore) - Math.abs(left.averageScore);
+      return scoreDiff !== 0 ? scoreDiff : left.label.localeCompare(right.label);
+    });
+}
+
 function incrementCount(counts, key) {
   if (!key) {
     return;
@@ -4364,6 +4563,52 @@ function answerClusterReading(group, averageScore, dominantMeaning) {
   return "この分析軸では中立に近い判断です。";
 }
 
+function traitSummaryConfidence(group) {
+  if (group.total >= group.targetItems) {
+    return "十分";
+  }
+  if (group.total >= group.minItems) {
+    return "輪郭あり";
+  }
+  if (group.total > 0) {
+    return "仮説";
+  }
+  return "未検証";
+}
+
+function traitConfidenceRank(value) {
+  if (value === "十分") {
+    return 4;
+  }
+  if (value === "輪郭あり") {
+    return 3;
+  }
+  if (value === "仮説") {
+    return 2;
+  }
+  return 1;
+}
+
+function traitSummaryReading(group, averageScore, dominantMeaning, direction) {
+  if (group.total === 0) {
+    return "この特性を読む回答がまだありません。次の質問生成で幹として補う対象です。";
+  }
+  if (direction === "条件で変わる") {
+    const labels = topMeaningLabels(group);
+    return labels.length >= 2
+      ? `「${labels[0]}」と「${labels[1]}」が場面によって分かれています。`
+      : "場面によって反応が分かれています。";
+  }
+  if (direction === "保留が多い") {
+    return "保留が多く、場面条件を分ける追加質問が必要です。";
+  }
+  const coverageNote = group.total < group.minItems ? "まだ仮説です。" : "一定の根拠があります。";
+  if (Math.abs(averageScore) >= 1.2) {
+    return `「${dominantMeaning}」が強く出ています。${coverageNote}`;
+  }
+  return `やや「${dominantMeaning}」に寄っています。${coverageNote}`;
+}
+
 function scorePercent(score) {
   return Math.round(((Math.max(-2, Math.min(2, score)) + 2) / 4) * 100);
 }
@@ -4389,6 +4634,38 @@ function buildAnswerCoverage({ answers, clusters, remainingQuestions }) {
       label: question.analysisAxisLabel || question.theme || question.axis,
       axis: question.analysisAxisId,
     })),
+  };
+}
+
+function buildTraitCoverage({ answers, traitIndex, remainingQuestions }) {
+  const answeredByTrait = new Map();
+  for (const answer of answers) {
+    answeredByTrait.set(answer.traitAxisId, (answeredByTrait.get(answer.traitAxisId) || 0) + 1);
+  }
+  const remainingByTrait = new Map();
+  for (const question of remainingQuestions) {
+    remainingByTrait.set(question.traitAxisId, (remainingByTrait.get(question.traitAxisId) || 0) + 1);
+  }
+  const traits = [...traitIndex.activeTraitsById.values()].map((trait) => {
+    const answered = answeredByTrait.get(trait.traitAxisId) || 0;
+    const queued = remainingByTrait.get(trait.traitAxisId) || 0;
+    return {
+      id: trait.traitAxisId,
+      label: trait.label,
+      answered,
+      queued,
+      minItems: trait.minItems,
+      targetItems: trait.targetItems,
+      totalAvailable: answered + queued,
+      needsGeneration: answered + queued < trait.targetItems,
+    };
+  });
+  return {
+    totalTraits: traits.length,
+    answeredTraits: traits.filter((trait) => trait.answered > 0).length,
+    undercoveredTraits: traits.filter((trait) => trait.answered < trait.minItems),
+    generationTargets: traits.filter((trait) => trait.needsGeneration),
+    traits,
   };
 }
 
@@ -4468,7 +4745,7 @@ function parseQuestionBank(content) {
     if (columns[0] === "id" || columns[0] === "---") {
       continue;
     }
-    if (columns.length !== 19) {
+    if (columns.length !== 23) {
       throw new CaptureError(500, "Question bank schema is invalid");
     }
     const status = columns[1];
@@ -4491,14 +4768,18 @@ function parseQuestionBank(content) {
       agreePoleId: columns[8],
       disagreePoleId: columns[9],
       tags: splitCatalogList(columns[10]),
-      questionText: columns[11],
-      poleA: columns[12],
-      poleB: columns[13],
-      agreeMeaning: columns[14],
-      disagreeMeaning: columns[15],
-      questionIntent: columns[16],
-      sourceContext: columns[17],
-      createdAt: columns[18],
+      traitAxisId: columns[11],
+      agreeTraitPoleId: columns[12],
+      disagreeTraitPoleId: columns[13],
+      traitSource: columns[14],
+      questionText: columns[15],
+      poleA: columns[16],
+      poleB: columns[17],
+      agreeMeaning: columns[18],
+      disagreeMeaning: columns[19],
+      questionIntent: columns[20],
+      sourceContext: columns[21],
+      createdAt: columns[22],
     });
   }
   return questions;
@@ -4558,6 +4839,54 @@ function parseAnalysisCatalog(content) {
   return catalog;
 }
 
+function parseTraitCatalog(content) {
+  if (!content.trim()) {
+    throw new CaptureError(500, "Trait catalog is missing");
+  }
+  const rows = parseMarkdownRows(content);
+  const catalog = {
+    traits: [],
+    sources: [],
+  };
+  let header = [];
+  for (const columns of rows) {
+    if (columns[0] === "trait_axis_id" || columns[0] === "source_id") {
+      header = columns;
+      continue;
+    }
+    if (!header.length) {
+      continue;
+    }
+    const row = Object.fromEntries(header.map((key, index) => [key, columns[index] || ""]));
+    if (header[0] === "trait_axis_id") {
+      catalog.traits.push({
+        traitAxisId: assertCatalogCell(row.trait_axis_id, "trait_axis_id"),
+        status: assertCatalogStatus(row.status),
+        modelSources: assertCatalogCell(row.model_sources, "trait model_sources"),
+        label: assertCatalogCell(row.label, "trait label"),
+        poleAId: assertCatalogCell(row.pole_a_id, "trait pole_a_id"),
+        poleALabel: assertCatalogCell(row.pole_a_label, "trait pole_a_label"),
+        poleBId: assertCatalogCell(row.pole_b_id, "trait pole_b_id"),
+        poleBLabel: assertCatalogCell(row.pole_b_label, "trait pole_b_label"),
+        minItems: assertCatalogInteger(row.min_items, "trait min_items"),
+        targetItems: assertCatalogInteger(row.target_items, "trait target_items"),
+        description: assertCatalogCell(row.description, "trait description"),
+      });
+    } else if (header[0] === "source_id") {
+      catalog.sources.push({
+        sourceId: assertCatalogCell(row.source_id, "source_id"),
+        status: assertCatalogStatus(row.status),
+        label: assertCatalogCell(row.label, "source label"),
+        note: assertCatalogCell(row.note, "source note"),
+      });
+    }
+  }
+  if (!catalog.traits.length || !catalog.sources.length) {
+    throw new CaptureError(500, "Trait catalog is incomplete");
+  }
+  return catalog;
+}
+
 function buildAnalysisCatalogIndex(catalog) {
   const categoriesById = new Map();
   const activeAxesById = new Map();
@@ -4605,6 +4934,44 @@ function buildAnalysisCatalogIndex(catalog) {
   return { categoriesById, activeAxesById, activeTagsById };
 }
 
+function buildTraitCatalogIndex(catalog) {
+  const activeTraitsById = new Map();
+  const activeSourcesById = new Map();
+  const seenTraitIds = new Set();
+  const seenSourceIds = new Set();
+  for (const source of catalog.sources) {
+    if (seenSourceIds.has(source.sourceId)) {
+      throw new CaptureError(500, "Trait source is duplicated");
+    }
+    seenSourceIds.add(source.sourceId);
+    if (source.status === "active") {
+      activeSourcesById.set(source.sourceId, source);
+    }
+  }
+  for (const trait of catalog.traits) {
+    if (seenTraitIds.has(trait.traitAxisId)) {
+      throw new CaptureError(500, "Trait axis is duplicated");
+    }
+    seenTraitIds.add(trait.traitAxisId);
+    if (trait.poleAId === trait.poleBId) {
+      throw new CaptureError(500, "Trait axis poles must be different");
+    }
+    if (trait.minItems > trait.targetItems) {
+      throw new CaptureError(500, "Trait axis min_items must not exceed target_items");
+    }
+    if (trait.status === "active") {
+      activeTraitsById.set(trait.traitAxisId, {
+        ...trait,
+        polesById: new Map([
+          [trait.poleAId, { id: trait.poleAId, label: trait.poleALabel }],
+          [trait.poleBId, { id: trait.poleBId, label: trait.poleBLabel }],
+        ]),
+      });
+    }
+  }
+  return { activeTraitsById, activeSourcesById };
+}
+
 function validateQuestionAnalysisRefs(question, analysisIndex) {
   const axis = analysisIndex.activeAxesById.get(question.analysisAxisId);
   if (!axis) {
@@ -4630,6 +4997,32 @@ function validateQuestionAnalysisRefs(question, analysisIndex) {
   return axis;
 }
 
+function validateQuestionTraitRefs(question, traitIndex) {
+  const axis = traitIndex.activeTraitsById.get(question.traitAxisId);
+  if (!axis) {
+    throw new CaptureError(500, "Question references an unknown trait axis");
+  }
+  if (!axis.polesById.has(question.agreeTraitPoleId)) {
+    throw new CaptureError(500, "Question agree_trait_pole_id is invalid");
+  }
+  if (!axis.polesById.has(question.disagreeTraitPoleId)) {
+    throw new CaptureError(500, "Question disagree_trait_pole_id is invalid");
+  }
+  if (question.agreeTraitPoleId === question.disagreeTraitPoleId) {
+    throw new CaptureError(500, "Question trait pole mapping must use two different poles");
+  }
+  const sources = splitCatalogList(question.traitSource);
+  if (!sources.length) {
+    throw new CaptureError(500, "Question trait_source is invalid");
+  }
+  for (const source of sources) {
+    if (!traitIndex.activeSourcesById.has(source)) {
+      throw new CaptureError(500, "Question trait_source is invalid");
+    }
+  }
+  return axis;
+}
+
 function splitCatalogList(value) {
   return String(value || "")
     .split(",")
@@ -4643,6 +5036,14 @@ function assertCatalogCell(value, field) {
     throw new CaptureError(500, `${field} is invalid`);
   }
   return text;
+}
+
+function assertCatalogInteger(value, field) {
+  const text = assertCatalogCell(value, field);
+  if (!/^[1-9]\d*$/.test(text)) {
+    throw new CaptureError(500, `${field} is invalid`);
+  }
+  return Number(text);
 }
 
 function assertCatalogStatus(value) {
@@ -6124,6 +6525,14 @@ function renderAnswersPage() {
               <h2 id="summary-signal-title">自己像の要約</h2>
             </div>
             <div id="summary-signal-list" class="summary-signal-grid"></div>
+          </section>
+
+          <section class="view-section" aria-labelledby="trait-title">
+            <div class="answer-section-header">
+              <h2 id="trait-title">心理特性</h2>
+              <span>抽象軸別</span>
+            </div>
+            <div id="trait-list" class="profile-cluster-list trait-list"></div>
           </section>
 
           <section class="view-section" aria-labelledby="cluster-title">
