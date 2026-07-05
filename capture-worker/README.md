@@ -73,7 +73,7 @@ SRS は四択の正誤で更新します。
 
 オフライン学習は、最初にオンラインで `/study` を開いた後に有効です。Service Worker が `/study`, `/assets/capture.css`, `/assets/study.js`, `/assets/study-decks.json`, manifest, favicon, 192px icon を cache します。以後の `/study` と学習 asset は stale-while-revalidate で返し、`/` は network-first の cache fallback で返します。Cloudflare Access のログインリダイレクトを cache しないよう、Service Worker は `response.ok && !response.redirected` の場合だけ `cache.put` します。
 
-デッキを追加する場合は `capture-worker/src/decks/` に deck module を追加し、`capture-worker/src/decks/index.js` の `STUDY_DECKS` 配列へ入れます。各 deck は `id`, `title`, `description`, `version`, `cards` を持ちます。四択を作るため、deck ごとに一意な `back` を4件以上入れてください。カードの `id` は学習履歴のキーに使うため、文言修正後も変えないでください。
+デッキを追加する場合は `capture-worker/src/decks/` に deck module を追加し、`capture-worker/src/decks/index.js` の `STUDY_DECKS` 配列へ入れます。各 deck は `id`, `title`, `description`, `version`, `cards` を持ちます。四択を作るため、deck ごとに一意な `front` を4件以上入れてください。`example` に ` // ` 区切りの出力を書くと、画面ではコードと出力に分けて表示します。カードの `id` は学習履歴のキーに使うため、文言修正後も変えないでください。
 
 自己理解質問生成のローカル確認コマンド:
 

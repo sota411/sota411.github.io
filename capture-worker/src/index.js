@@ -926,15 +926,41 @@ a:focus-visible {
   overflow-wrap: anywhere;
 }
 
-.study-example {
+.study-example-panel {
+  display: grid;
+  gap: 10px;
+}
+
+.study-example-block {
+  display: grid;
+  gap: 5px;
+}
+
+.study-example-label {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 850;
+}
+
+.study-example-code,
+.study-example-output {
   margin: 0;
   overflow-x: auto;
   border-radius: 7px;
-  background: #eeeeec;
   padding: 14px;
-  color: #1e1e1e;
   font: 13px/1.65 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   white-space: pre-wrap;
+}
+
+.study-example-code {
+  background: #eeeeec;
+  color: #1e1e1e;
+}
+
+.study-example-output {
+  border: 1px solid var(--line);
+  background: #ffffff;
+  color: #444444;
 }
 
 .study-tag-row {
@@ -965,6 +991,14 @@ a:focus-visible {
 .study-choice-panel {
   display: grid;
   gap: 14px;
+}
+
+.study-question {
+  margin: 0;
+  color: var(--ink);
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1.55;
 }
 
 .study-choice-list {
@@ -4056,14 +4090,14 @@ function buildChoices(deck, card, choiceCount = 4) {
     throw new Error("choiceCount must be an integer greater than 1");
   }
 
-  const correctText = requiredChoiceText(card.back, "card.back");
+  const correctText = requiredChoiceText(card.front, "card.front");
   const seen = new Set([correctText]);
   const distractors = [];
   for (const candidate of deck.cards) {
     if (!candidate || candidate.id === card.id) {
       continue;
     }
-    const text = requiredChoiceText(candidate.back, "candidate.back");
+    const text = requiredChoiceText(candidate.front, "candidate.front");
     if (seen.has(text)) {
       continue;
     }
@@ -4220,6 +4254,7 @@ async function initStudy() {
   dom.backToDecks.addEventListener("click", () => showDecks(dom, state));
   dom.summaryBack.addEventListener("click", () => showDecks(dom, state));
   dom.startQuiz.addEventListener("click", () => showChoices(dom, state));
+  dom.backToLesson.addEventListener("click", () => showLesson(dom, state));
   dom.nextCard.addEventListener("click", () => renderCurrentCard(dom, state));
 
   setStudyStatus(dom, "読み込み中...");
@@ -4242,11 +4277,16 @@ function readStudyDom() {
     cardFront: document.getElementById("study-card-front"),
     answerPanel: document.getElementById("study-answer-panel"),
     cardBack: document.getElementById("study-card-back"),
-    cardExample: document.getElementById("study-card-example"),
+    examplePanel: document.getElementById("study-example-panel"),
+    exampleCode: document.getElementById("study-card-example-code"),
+    exampleOutputBlock: document.getElementById("study-example-output-block"),
+    exampleOutput: document.getElementById("study-card-example-output"),
     cardTags: document.getElementById("study-card-tags"),
     startQuiz: document.getElementById("study-start-quiz"),
     choicePanel: document.getElementById("study-choice-panel"),
+    question: document.getElementById("study-question"),
     choiceList: document.getElementById("study-choice-list"),
+    backToLesson: document.getElementById("study-back-to-lesson"),
     resultPanel: document.getElementById("study-result-panel"),
     resultTitle: document.getElementById("study-result-title"),
     resultDetail: document.getElementById("study-result-detail"),
@@ -4390,6 +4430,8 @@ function renderCurrentCard(dom, state) {
   dom.answerPanel.hidden = false;
   dom.startQuiz.hidden = false;
   dom.choicePanel.hidden = true;
+  dom.question.textContent = questionTextForCard(item.card);
+  dom.backToLesson.hidden = true;
   dom.resultPanel.hidden = true;
   dom.resultTitle.textContent = "";
   dom.resultDetail.textContent = "";
@@ -4404,13 +4446,44 @@ function renderCurrentCard(dom, state) {
 }
 
 function renderExample(dom, card) {
-  if ("example" in card && card.example) {
-    dom.cardExample.hidden = false;
-    dom.cardExample.textContent = card.example;
+  const example = splitStudyExample(card);
+  if (!example.code) {
+    dom.examplePanel.hidden = true;
+    dom.exampleCode.textContent = "";
+    dom.exampleOutputBlock.hidden = true;
+    dom.exampleOutput.textContent = "";
     return;
   }
-  dom.cardExample.hidden = true;
-  dom.cardExample.textContent = "";
+  dom.examplePanel.hidden = false;
+  dom.exampleCode.textContent = example.code;
+  dom.exampleOutputBlock.hidden = !example.output;
+  dom.exampleOutput.textContent = example.output;
+}
+
+function splitStudyExample(card) {
+  if (!card || typeof card !== "object" || !("example" in card) || !card.example) {
+    return { code: "", output: "" };
+  }
+  let code = card.example;
+  let output = "";
+  if ("exampleOutput" in card && card.exampleOutput) {
+    output = card.exampleOutput;
+  } else {
+    const outputMarker = " // ";
+    const outputIndex = code.lastIndexOf(outputMarker);
+    if (outputIndex !== -1) {
+      output = code.slice(outputIndex + outputMarker.length).trim();
+      code = code.slice(0, outputIndex).trimEnd();
+    }
+  }
+  return { code, output };
+}
+
+function questionTextForCard(card) {
+  if ("quizPrompt" in card && card.quizPrompt.trim()) {
+    return card.quizPrompt;
+  }
+  return "説明に合う用語、メソッド、またはクエリを選んでください。";
 }
 
 function renderTags(dom, tags) {
@@ -4432,6 +4505,7 @@ function renderChoices(dom, state) {
     const button = document.createElement("button");
     button.className = "study-choice-button";
     button.type = "button";
+    button.dataset.cardId = choice.cardId;
     button.dataset.correct = choice.correct ? "true" : "false";
     button.textContent = choice.text;
     button.addEventListener("click", () => answerChoice(dom, state, choice).catch((error) => setStudyStatus(dom, errorMessage(error), "error")));
@@ -4447,9 +4521,23 @@ function showChoices(dom, state) {
   dom.choicePanel.hidden = false;
   dom.startQuiz.hidden = true;
   dom.resultPanel.hidden = true;
+  dom.backToLesson.hidden = false;
   const firstChoice = dom.choiceList.children[0];
   if (firstChoice && typeof firstChoice.focus === "function") {
     firstChoice.focus();
+  }
+}
+
+function showLesson(dom, state) {
+  if (!state.queue.length) {
+    return;
+  }
+  dom.answerPanel.hidden = false;
+  dom.choicePanel.hidden = true;
+  dom.startQuiz.hidden = false;
+  dom.resultPanel.hidden = true;
+  if (typeof dom.startQuiz.focus === "function") {
+    dom.startQuiz.focus();
   }
 }
 
@@ -4473,12 +4561,13 @@ async function answerChoice(dom, state, choice) {
     state.sessionStats[grade] += 1;
     state.completedCount += 1;
     markChoices(dom, choice);
+    dom.backToLesson.hidden = true;
     dom.answerPanel.hidden = false;
     dom.resultPanel.hidden = false;
     dom.resultTitle.textContent = choice.correct ? "正解" : "不正解";
     dom.resultDetail.textContent = choice.correct
       ? "次回は " + formatStudyDue(nextReview, nowMs) + " に出題します。"
-      : "正解は「" + item.card.back + "」です。10分後にもう一度出題します。";
+      : "正解は「" + item.card.front + "」です。10分後にもう一度出題します。";
     dom.nextCard.hidden = false;
     if (typeof dom.nextCard.focus === "function") {
       dom.nextCard.focus();
@@ -4495,7 +4584,7 @@ function markChoices(dom, selectedChoice) {
     if (button.dataset.correct === "true") {
       button.dataset.state = "correct";
     }
-    if (!selectedChoice.correct && button.textContent === selectedChoice.text) {
+    if (!selectedChoice.correct && button.dataset.cardId === selectedChoice.cardId) {
       button.dataset.state = "wrong";
     }
   }
@@ -4518,12 +4607,16 @@ function renderSessionComplete(dom, state, message) {
   dom.cardFront.textContent = "セッション完了";
   dom.cardBack.textContent = message;
   dom.answerPanel.hidden = !message;
-  dom.cardExample.hidden = true;
-  dom.cardExample.textContent = "";
+  dom.examplePanel.hidden = true;
+  dom.exampleCode.textContent = "";
+  dom.exampleOutputBlock.hidden = true;
+  dom.exampleOutput.textContent = "";
   dom.cardTags.textContent = "";
   dom.startQuiz.hidden = true;
   dom.choicePanel.hidden = true;
+  dom.question.textContent = "";
   dom.choiceList.textContent = "";
+  dom.backToLesson.hidden = true;
   dom.resultPanel.hidden = true;
   dom.resultTitle.textContent = "";
   dom.resultDetail.textContent = "";
@@ -8035,7 +8128,16 @@ function renderStudyPage() {
               <p id="study-card-front" class="study-card-front">読み込み中...</p>
               <div id="study-answer-panel" hidden>
                 <p id="study-card-back" class="study-card-back"></p>
-                <pre id="study-card-example" class="study-example" hidden></pre>
+                <div id="study-example-panel" class="study-example-panel" hidden>
+                  <div class="study-example-block">
+                    <span class="study-example-label">コード</span>
+                    <pre id="study-card-example-code" class="study-example-code"></pre>
+                  </div>
+                  <div id="study-example-output-block" class="study-example-block" hidden>
+                    <span class="study-example-label">出力</span>
+                    <pre id="study-card-example-output" class="study-example-output"></pre>
+                  </div>
+                </div>
               </div>
               <div id="study-card-tags" class="study-tag-row"></div>
             </article>
@@ -8044,7 +8146,11 @@ function renderStudyPage() {
             </div>
             <section id="study-choice-panel" class="study-choice-panel" aria-labelledby="study-choice-title" hidden>
               <h3 id="study-choice-title" class="visually-hidden">確認問題</h3>
+              <p id="study-question" class="study-question"></p>
               <div id="study-choice-list" class="study-choice-list"></div>
+              <div class="study-card-actions">
+                <button id="study-back-to-lesson" class="study-secondary-button" type="button">解説に戻る</button>
+              </div>
             </section>
             <section id="study-result-panel" class="study-result-panel" role="status" aria-live="polite" aria-atomic="true" hidden>
               <p id="study-result-title" class="study-result-title"></p>

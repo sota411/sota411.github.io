@@ -44,13 +44,13 @@ function validateDeck(deck, deckIds) {
   }
 
   const cardIds = new Set();
-  const cardBacks = new Set();
+  const cardFronts = new Set();
   for (const card of deck.cards) {
     validateCard(deck.id, card, cardIds);
-    cardBacks.add(card.back);
+    cardFronts.add(card.front);
   }
-  if (cardBacks.size < 4) {
-    throw new Error(`study deck ${deck.id} must include at least four unique card backs`);
+  if (cardFronts.size < 4) {
+    throw new Error(`study deck ${deck.id} must include at least four unique card fronts`);
   }
 }
 
@@ -67,6 +67,12 @@ function validateCard(deckId, card, cardIds) {
   cardIds.add(card.id);
   if ("example" in card && typeof card.example !== "string") {
     throw new Error(`study card ${deckId}:${card.id} example must be a string`);
+  }
+  if ("exampleOutput" in card && typeof card.exampleOutput !== "string") {
+    throw new Error(`study card ${deckId}:${card.id} exampleOutput must be a string`);
+  }
+  if ("quizPrompt" in card && typeof card.quizPrompt !== "string") {
+    throw new Error(`study card ${deckId}:${card.id} quizPrompt must be a string`);
   }
   if ("tags" in card) {
     if (!Array.isArray(card.tags)) {

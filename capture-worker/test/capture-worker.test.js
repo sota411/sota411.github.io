@@ -268,11 +268,16 @@ async function runStudyScript(script, decks, options = {}) {
     "study-card-front",
     "study-answer-panel",
     "study-card-back",
-    "study-card-example",
+    "study-example-panel",
+    "study-card-example-code",
+    "study-example-output-block",
+    "study-card-example-output",
     "study-card-tags",
     "study-start-quiz",
     "study-choice-panel",
+    "study-question",
     "study-choice-list",
+    "study-back-to-lesson",
     "study-result-panel",
     "study-result-title",
     "study-result-detail",
@@ -2472,12 +2477,18 @@ describe("createHandler study flow", () => {
     expect(topbar).toContain('href="/study" aria-current="page"');
     expect(html).toContain('id="study-deck-view"');
     expect(html).toContain('id="study-session-view"');
+    expect(html).toContain('id="study-example-panel"');
+    expect(html).toContain('id="study-card-example-code"');
+    expect(html).toContain('id="study-card-example-output"');
     expect(html).toContain('id="study-start-quiz"');
     expect(html).toContain('id="study-choice-panel"');
+    expect(html).toContain('id="study-question"');
     expect(html).toContain('id="study-choice-list"');
+    expect(html).toContain('id="study-back-to-lesson"');
     expect(html).toContain('id="study-result-panel"');
     expect(html).toContain('role="status" aria-live="polite" aria-atomic="true"');
     expect(html).toContain("四択で確認");
+    expect(html).toContain("解説に戻る");
     expect(html).toContain("次のカード");
   });
 
@@ -2511,7 +2522,7 @@ describe("createHandler study flow", () => {
       ],
     };
 
-    expect(() => validateStudyDecks([deck])).toThrow("study deck too-small must include at least four unique card backs");
+    expect(() => validateStudyDecks([deck])).toThrow("study deck too-small must include at least four unique card fronts");
   });
 
   it("serves the study script as a parseable static asset", async () => {
@@ -2525,8 +2536,10 @@ describe("createHandler study flow", () => {
     expect(script).toContain("scheduleReview");
     expect(script).toContain("buildQueue");
     expect(script).toContain("buildChoices");
+    expect(script).toContain("splitStudyExample");
     expect(script).toContain("/assets/study-decks.json");
     expect(script).toContain("study-start-quiz");
+    expect(script).toContain("study-back-to-lesson");
     expect(script).toContain("正解");
     expect(script).toContain("不正解");
     expect(script).toContain('navigator.serviceWorker.register("/service-worker.js")');
@@ -2611,9 +2624,30 @@ describe("createHandler study flow", () => {
 
     expect(choices).toHaveLength(4);
     expect(choices.filter((choice) => choice.correct)).toHaveLength(1);
-    expect(choices.map((choice) => choice.text)).toContain("Correct answer");
+    expect(choices.map((choice) => choice.text)).toContain("Target");
+    expect(choices.map((choice) => choice.text)).not.toContain("Correct answer");
     expect(new Set(choices.map((choice) => choice.text)).size).toBe(4);
     expect(buildChoices(deck, deck.cards[0])).toEqual(choices);
+  });
+
+  it("splits inline example output from code", async () => {
+    const handler = createHandler({ verifyAccessJwt: vi.fn().mockResolvedValue() });
+    const response = await handler(new Request("https://capture.sota411.me/assets/study.js"), BASE_ENV);
+    const script = await response.text();
+    const { splitStudyExample } = new Function(script + "; return { splitStudyExample };")();
+
+    expect(splitStudyExample({ example: "[1, 2].map((n) => n * 2) // [2, 4]" })).toEqual({
+      code: "[1, 2].map((n) => n * 2)",
+      output: "[2, 4]",
+    });
+    expect(splitStudyExample({ example: "SELECT id FROM users;" })).toEqual({
+      code: "SELECT id FROM users;",
+      output: "",
+    });
+    expect(splitStudyExample({ example: "run()", exampleOutput: "done" })).toEqual({
+      code: "run()",
+      output: "done",
+    });
   });
 
   it("runs the study browser flow and stores reviews locally only", async () => {
@@ -2625,7 +2659,7 @@ describe("createHandler study flow", () => {
       title: "Sample Deck",
       description: "Sample cards",
       cards: [
-        { id: "one", front: "One", back: "First card", tags: ["sample"] },
+        { id: "one", front: "One", back: "First card", example: "[1].map((n) => n + 1) // [2]", tags: ["sample"] },
         { id: "two", front: "Two", back: "Second card" },
         { id: "three", front: "Three", back: "Third card" },
         { id: "four", front: "Four", back: "Fourth card" },
@@ -2641,11 +2675,25 @@ describe("createHandler study flow", () => {
     expect(result.document.getElementById("study-card-front").textContent).toBe("One");
     expect(result.document.getElementById("study-answer-panel").hidden).toBe(false);
     expect(result.document.getElementById("study-card-back").textContent).toBe("First card");
+    expect(result.document.getElementById("study-example-panel").hidden).toBe(false);
+    expect(result.document.getElementById("study-card-example-code").textContent).toBe("[1].map((n) => n + 1)");
+    expect(result.document.getElementById("study-example-output-block").hidden).toBe(false);
+    expect(result.document.getElementById("study-card-example-output").textContent).toBe("[2]");
 
     await result.document.getElementById("study-start-quiz").click();
     expect(result.document.getElementById("study-answer-panel").hidden).toBe(true);
     expect(result.document.getElementById("study-choice-panel").hidden).toBe(false);
+    expect(result.document.getElementById("study-question").textContent).toBe("説明に合う用語、メソッド、またはクエリを選んでください。");
+    expect(result.document.getElementById("study-choice-list").children.map((child) => child.textContent)).toContain("One");
+    expect(result.document.getElementById("study-choice-list").children.map((child) => child.textContent)).not.toContain("First card");
+    await result.document.getElementById("study-back-to-lesson").click();
+    expect(result.document.getElementById("study-answer-panel").hidden).toBe(false);
+    expect(result.document.getElementById("study-choice-panel").hidden).toBe(true);
+    expect(result.document.getElementById("study-start-quiz").hidden).toBe(false);
+
+    await result.document.getElementById("study-start-quiz").click();
     const correctChoice = result.document.getElementById("study-choice-list").children.find((child) => child.dataset.correct === "true");
+    expect(correctChoice.textContent).toBe("One");
     await correctChoice.click();
     for (let index = 0; index < 8; index += 1) {
       await Promise.resolve();
