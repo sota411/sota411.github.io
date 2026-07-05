@@ -1,8 +1,10 @@
-export default {
+import { withGeneratedQuestions } from "./study-question-helpers.js";
+
+export default withGeneratedQuestions({
   id: "git-linux-commands",
   title: "git / Linux コマンド",
   description: "履歴操作、差分確認、パイプ、検索、権限、ログ確認で迷いやすいコマンドです。",
-  version: 1,
+  version: 2,
   cards: [
     {
       id: "git-status",
@@ -261,4 +263,4 @@ export default {
       tags: ["linux"],
     },
   ],
-};
+});

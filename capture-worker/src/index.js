@@ -998,12 +998,30 @@ a:focus-visible {
   gap: 14px;
 }
 
+.study-question-type {
+  width: fit-content;
+  min-height: 25px;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 999px;
+  background: #e8efeb;
+  color: #2f6f4e;
+  padding: 0 10px;
+  font-size: 12px;
+  font-weight: 850;
+}
+
 .study-question {
   margin: 0;
   color: var(--ink);
   font-size: 17px;
   font-weight: 800;
   line-height: 1.55;
+}
+
+.study-question-code-block {
+  display: grid;
+  gap: 5px;
 }
 
 .study-choice-list {
@@ -3929,19 +3947,22 @@ const STUDY_JS = `const STUDY_DB_NAME = "capture-study";
 const STUDY_DB_VERSION = 1;
 const REVIEW_STORE = "reviews";
 const HISTORY_STORE = "history";
-const NEW_CARDS_PER_SESSION = 10;
+const NEW_QUESTIONS_PER_SESSION = 10;
+const RETRY_INSERT_OFFSET = 3;
 const TEN_MINUTES_MS = 10 * 60 * 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-function studyCardKey(deckId, cardId) {
-  return deckId + ":" + cardId;
+function studyQuestionKey(deckId, questionId) {
+  return deckId + ":" + questionId;
 }
 
-function createDefaultReviewState(deckId, cardId, nowMs) {
+function createDefaultReviewState(deckId, cardId, questionId, questionType, nowMs) {
   return {
-    cardKey: studyCardKey(deckId, cardId),
+    cardKey: studyQuestionKey(deckId, questionId),
     deckId,
     cardId,
+    questionId,
+    questionType,
     ease: 2.5,
     intervalDays: 0,
     repetition: 0,
@@ -3996,10 +4017,14 @@ function normalizeReviewState(state) {
   const cardKey = requiredString(state.cardKey, "cardKey");
   const deckId = requiredString(state.deckId, "deckId");
   const cardId = requiredString(state.cardId, "cardId");
+  const questionId = requiredString(state.questionId, "questionId");
+  const questionType = requiredString(state.questionType, "questionType");
   return {
     cardKey,
     deckId,
     cardId,
+    questionId,
+    questionType,
     ease: requiredFiniteNumber(state.ease, "ease"),
     intervalDays: requiredFiniteNumber(state.intervalDays, "intervalDays"),
     repetition: requiredFiniteNumber(state.repetition, "repetition"),
@@ -4028,7 +4053,7 @@ function roundEase(value) {
   return Math.round(value * 100) / 100;
 }
 
-function buildQueue(deck, reviews, nowMs, newLimit = NEW_CARDS_PER_SESSION, rng = Math.random) {
+function buildQueue(deck, reviews, nowMs, newLimit = NEW_QUESTIONS_PER_SESSION, rng = Math.random) {
   if (!deck || typeof deck !== "object" || !Array.isArray(deck.cards)) {
     throw new Error("deck must include cards");
   }
@@ -4041,44 +4066,55 @@ function buildQueue(deck, reviews, nowMs, newLimit = NEW_CARDS_PER_SESSION, rng 
   if (typeof rng !== "function") {
     throw new Error("rng must be a function");
   }
-  const cardsById = new Map(deck.cards.map((card) => [card.id, card]));
-  const reviewByCardId = new Map();
+  const questions = flattenStudyQuestions(deck);
+  const questionById = new Map(questions.map((item) => [item.question.id, item]));
+  const reviewByQuestionId = new Map();
   const dueItems = [];
   for (const review of reviews) {
-    if (review.deckId !== deck.id || !cardsById.has(review.cardId)) {
+    if (review.deckId !== deck.id || typeof review.questionId !== "string" || !questionById.has(review.questionId)) {
       continue;
     }
-    reviewByCardId.set(review.cardId, review);
+    reviewByQuestionId.set(review.questionId, review);
     if (Number(review.dueAt) <= nowMs) {
       dueItems.push({
-        card: cardsById.get(review.cardId),
+        ...questionById.get(review.questionId),
         review,
         cardKey: review.cardKey,
       });
     }
   }
   const newItems = [];
-  for (const card of deck.cards) {
+  for (const item of questions) {
     if (newItems.length >= newLimit) {
       break;
     }
-    if (!reviewByCardId.has(card.id)) {
+    if (!reviewByQuestionId.has(item.question.id)) {
       newItems.push({
-        card,
+        ...item,
         review: null,
-        cardKey: studyCardKey(deck.id, card.id),
+        cardKey: studyQuestionKey(deck.id, item.question.id),
       });
     }
   }
   return shuffleItems(dueItems, rng).concat(shuffleItems(newItems, rng));
 }
 
-function buildChoices(deck, card, choiceCount = 4, rng = Math.random) {
-  if (!deck || typeof deck !== "object" || !Array.isArray(deck.cards)) {
-    throw new Error("deck must include cards");
+function flattenStudyQuestions(deck) {
+  const items = [];
+  for (const card of deck.cards) {
+    if (!card || typeof card !== "object" || !Array.isArray(card.questions)) {
+      throw new Error("study card must include questions");
+    }
+    for (const question of card.questions) {
+      items.push({ card, question });
+    }
   }
-  if (!card || typeof card !== "object") {
-    throw new Error("card must be an object");
+  return items;
+}
+
+function buildChoices(question, choiceCount = 4, rng = Math.random) {
+  if (!question || typeof question !== "object" || !Array.isArray(question.choices)) {
+    throw new Error("question must include choices");
   }
   if (!Number.isInteger(choiceCount) || choiceCount < 2) {
     throw new Error("choiceCount must be an integer greater than 1");
@@ -4087,48 +4123,14 @@ function buildChoices(deck, card, choiceCount = 4, rng = Math.random) {
     throw new Error("rng must be a function");
   }
 
-  const correctText = requiredChoiceText(card.front, "card.front");
-  const seen = new Set([correctText]);
-  const cardTags = new Set(Array.isArray(card.tags) ? card.tags : []);
-  const sameTagCandidates = [];
-  const otherCandidates = [];
-  for (const candidate of deck.cards) {
-    if (!candidate || candidate.id === card.id) {
-      continue;
-    }
-    const text = requiredChoiceText(candidate.front, "candidate.front");
-    if (seen.has(text)) {
-      continue;
-    }
-    seen.add(text);
-    const choice = {
-      cardId: candidate.id,
-      text,
-      correct: false,
-    };
-    if (sharesStudyTag(cardTags, candidate.tags)) {
-      sameTagCandidates.push(choice);
-    } else {
-      otherCandidates.push(choice);
-    }
+  if (question.choices.length !== choiceCount) {
+    throw new Error("question choices must match choiceCount");
   }
-
-  const choices = shuffleItems(sameTagCandidates, rng)
-    .concat(shuffleItems(otherCandidates, rng))
-    .slice(0, choiceCount - 1);
-  const correctChoice = {
-    cardId: card.id,
-    text: correctText,
-    correct: true,
-  };
-  return shuffleItems(choices.concat(correctChoice), rng);
-}
-
-function sharesStudyTag(cardTags, candidateTags) {
-  if (!cardTags.size || !Array.isArray(candidateTags)) {
-    return false;
-  }
-  return candidateTags.some((tag) => cardTags.has(tag));
+  return shuffleItems(question.choices.map((choice) => ({
+    id: requiredChoiceText(choice.id, "choice.id"),
+    text: requiredChoiceText(choice.text, "choice.text"),
+    correct: choice.correct === true,
+  })), rng);
 }
 
 function shuffleItems(items, rng = Math.random) {
@@ -4206,6 +4208,8 @@ async function saveReview(review, grade, nowMs) {
       cardKey: review.cardKey,
       deckId: review.deckId,
       cardId: review.cardId,
+      questionId: review.questionId,
+      questionType: review.questionType,
       grade,
     });
     tx.oncomplete = () => {
@@ -4243,6 +4247,7 @@ async function initStudy() {
     currentDeck: null,
     queue: [],
     currentChoices: [],
+    lastAnsweredItem: null,
     sessionTotal: 0,
     completedCount: 0,
     sessionStats: { again: 0, good: 0 },
@@ -4263,6 +4268,7 @@ async function initStudy() {
   dom.backToDecks.addEventListener("click", () => showDecks(dom, state));
   dom.summaryBack.addEventListener("click", () => showDecks(dom, state));
   dom.nextCard.addEventListener("click", () => renderCurrentCard(dom, state));
+  dom.repeatCard.addEventListener("click", () => repeatLastQuestion(dom, state));
 
   setStudyStatus(dom, "読み込み中...");
   state.decks = await fetchStudyDecks();
@@ -4291,12 +4297,16 @@ function readStudyDom() {
     exampleOutput: document.getElementById("study-card-example-output"),
     cardTags: document.getElementById("study-card-tags"),
     choicePanel: document.getElementById("study-choice-panel"),
+    questionType: document.getElementById("study-question-type"),
     question: document.getElementById("study-question"),
+    questionCodeBlock: document.getElementById("study-question-code-block"),
+    questionCode: document.getElementById("study-question-code"),
     choiceList: document.getElementById("study-choice-list"),
     resultPanel: document.getElementById("study-result-panel"),
     resultTitle: document.getElementById("study-result-title"),
     resultDetail: document.getElementById("study-result-detail"),
     nextCard: document.getElementById("study-next-card"),
+    repeatCard: document.getElementById("study-repeat-card"),
     summary: document.getElementById("study-summary"),
     summaryList: document.getElementById("study-summary-list"),
     summaryBack: document.getElementById("study-summary-back"),
@@ -4332,7 +4342,7 @@ function createDeckCard(deck, stats, onStart) {
   metrics.className = "study-metric-row";
   metrics.append(
     metricItem("期限", stats.due),
-    metricItem("新規", stats.newCards),
+    metricItem("新規", stats.newQuestions),
     metricItem("習得", stats.mastered)
   );
 
@@ -4365,12 +4375,15 @@ function metricItem(label, value) {
 }
 
 function deckStats(deck, reviews, nowMs) {
-  const reviewByKey = new Map(reviews.filter((review) => review.deckId === deck.id).map((review) => [review.cardKey, review]));
+  const questions = flattenStudyQuestions(deck);
+  const reviewByQuestionId = new Map(reviews
+    .filter((review) => review.deckId === deck.id && typeof review.questionId === "string")
+    .map((review) => [review.questionId, review]));
   let due = 0;
-  let newCards = 0;
+  let newQuestions = 0;
   let mastered = 0;
-  for (const card of deck.cards) {
-    const review = reviewByKey.get(studyCardKey(deck.id, card.id));
+  for (const item of questions) {
+    const review = reviewByQuestionId.get(item.question.id);
     if (review) {
       if (Number(review.dueAt) <= nowMs) {
         due += 1;
@@ -4379,18 +4392,19 @@ function deckStats(deck, reviews, nowMs) {
         mastered += 1;
       }
     } else {
-      newCards += 1;
+      newQuestions += 1;
     }
   }
-  const masteredPercent = deck.cards.length ? Math.round(mastered / deck.cards.length * 100) : 0;
-  return { due, newCards, mastered, masteredPercent };
+  const masteredPercent = questions.length ? Math.round(mastered / questions.length * 100) : 0;
+  return { due, newQuestions, mastered, masteredPercent };
 }
 
 function startSession(dom, state, deck) {
   const nowMs = Date.now();
   state.currentDeck = deck;
-  state.queue = buildQueue(deck, state.reviews, nowMs, NEW_CARDS_PER_SESSION, Math.random);
+  state.queue = buildQueue(deck, state.reviews, nowMs, NEW_QUESTIONS_PER_SESSION, Math.random);
   state.currentChoices = [];
+  state.lastAnsweredItem = null;
   state.sessionTotal = state.queue.length;
   state.completedCount = 0;
   state.sessionStats = { again: 0, good: 0 };
@@ -4415,6 +4429,7 @@ function showDecks(dom, state) {
   dom.deckView.hidden = false;
   dom.summary.hidden = true;
   state.currentChoices = [];
+  state.lastAnsweredItem = null;
   state.currentDeck = null;
   state.queue = [];
   renderDeckList(dom, state);
@@ -4431,23 +4446,60 @@ function renderCurrentCard(dom, state) {
     return;
   }
   dom.summary.hidden = true;
+  state.lastAnsweredItem = null;
   dom.cardFront.textContent = "";
   dom.cardBack.textContent = "";
   dom.lessonPanel.hidden = true;
   dom.answerPanel.hidden = true;
   dom.choicePanel.hidden = false;
-  dom.question.textContent = questionTextForCard(item.card);
+  dom.questionType.textContent = questionTypeLabel(item.question.type);
+  dom.question.textContent = item.question.prompt;
+  renderQuestionCode(dom, item.question);
   dom.resultPanel.hidden = true;
   dom.resultTitle.textContent = "";
   dom.resultDetail.textContent = "";
   dom.nextCard.hidden = true;
+  dom.repeatCard.hidden = true;
   clearExample(dom);
   dom.cardTags.textContent = "";
-  state.currentChoices = buildChoices(state.currentDeck, item.card, 4, Math.random);
+  state.currentChoices = buildChoices(item.question, 4, Math.random);
   renderChoices(dom, state);
   const currentNumber = state.completedCount + 1;
   dom.progressLabel.textContent = currentNumber + " / " + state.sessionTotal;
   dom.progressFill.style.width = state.sessionTotal ? Math.round(state.completedCount / state.sessionTotal * 100) + "%" : "0%";
+}
+
+function renderQuestionCode(dom, question) {
+  if ("code" in question && question.code) {
+    dom.questionCodeBlock.hidden = false;
+    dom.questionCode.textContent = question.code;
+    return;
+  }
+  clearQuestionCode(dom);
+}
+
+function clearQuestionCode(dom) {
+  dom.questionCodeBlock.hidden = true;
+  dom.questionCode.textContent = "";
+}
+
+function questionTypeLabel(type) {
+  if (type === "choose-api") {
+    return "用途";
+  }
+  if (type === "code-output") {
+    return "出力";
+  }
+  if (type === "code-fill") {
+    return "穴埋め";
+  }
+  if (type === "behavior") {
+    return "挙動";
+  }
+  if (type === "compare") {
+    return "比較";
+  }
+  throw new Error("Unknown study question type: " + type);
 }
 
 function renderExample(dom, card) {
@@ -4488,13 +4540,6 @@ function splitStudyExample(card) {
   return { code, output };
 }
 
-function questionTextForCard(card) {
-  if ("quizPrompt" in card && card.quizPrompt.trim()) {
-    return card.quizPrompt;
-  }
-  throw new Error("study card " + card.id + " quizPrompt is required");
-}
-
 function renderTags(dom, tags) {
   dom.cardTags.textContent = "";
   if (!Array.isArray(tags)) {
@@ -4514,7 +4559,7 @@ function renderChoices(dom, state) {
     const button = document.createElement("button");
     button.className = "study-choice-button";
     button.type = "button";
-    button.dataset.cardId = choice.cardId;
+    button.dataset.choiceId = choice.id;
     button.dataset.correct = choice.correct ? "true" : "false";
     button.textContent = choice.text;
     button.addEventListener("click", () => answerChoice(dom, state, choice).catch((error) => setStudyStatus(dom, errorMessage(error), "error")));
@@ -4537,34 +4582,87 @@ async function answerChoice(dom, state, choice) {
   state.isAnswering = true;
   const nowMs = Date.now();
   const grade = choice.correct ? "good" : "again";
-  const review = item.review || createDefaultReviewState(state.currentDeck.id, item.card.id, nowMs);
-  const nextReview = scheduleReview(review, grade, nowMs);
+  const correctText = correctChoiceText(item.question);
   try {
+    if (item.practiceOnly) {
+      state.queue.shift();
+      state.lastAnsweredItem = { ...item };
+      markChoices(dom, choice);
+      renderAnsweredQuestion(dom, item, choice, correctText, "この練習では間隔を更新しません。");
+      return;
+    }
+    const review = item.review || createDefaultReviewState(state.currentDeck.id, item.card.id, item.question.id, item.question.type, nowMs);
+    const nextReview = scheduleReview(review, grade, nowMs);
     await saveReview(nextReview, grade, nowMs);
     state.queue.shift();
+    const answeredItem = { ...item, review: nextReview, cardKey: nextReview.cardKey };
+    state.lastAnsweredItem = answeredItem;
+    if (!choice.correct) {
+      requeueWrongQuestion(state, answeredItem);
+    }
     replaceReview(state, nextReview);
     state.sessionStats[grade] += 1;
     state.completedCount += 1;
     markChoices(dom, choice);
-    dom.cardFront.textContent = item.card.front;
-    dom.cardBack.textContent = item.card.back;
-    dom.lessonPanel.hidden = false;
-    dom.answerPanel.hidden = false;
-    renderExample(dom, item.card);
-    renderTags(dom, item.card.tags);
-    dom.resultPanel.hidden = false;
-    dom.resultTitle.textContent = choice.correct ? "正解" : "不正解";
-    dom.resultDetail.textContent = choice.correct
+    const resultDetail = choice.correct
       ? "次回は " + formatStudyDue(nextReview, nowMs) + " に出題します。"
-      : "正解は「" + item.card.front + "」です。10分後にもう一度出題します。";
-    dom.nextCard.hidden = false;
-    if (typeof dom.nextCard.focus === "function") {
-      dom.nextCard.focus();
-    }
+      : "正解は「" + correctText + "」です。このセッション内でもう一度出題します。";
+    renderAnsweredQuestion(dom, item, choice, correctText, resultDetail);
     dom.progressFill.style.width = state.sessionTotal ? Math.round(state.completedCount / state.sessionTotal * 100) + "%" : "0%";
   } finally {
     state.isAnswering = false;
   }
+}
+
+function correctChoiceText(question) {
+  const correctChoice = question.choices.find((candidate) => candidate.correct === true);
+  if (!correctChoice) {
+    throw new Error("study question " + question.id + " must include a correct choice");
+  }
+  return correctChoice.text;
+}
+
+function requeueWrongQuestion(state, item) {
+  const retryItem = { ...item };
+  const insertIndex = Math.min(RETRY_INSERT_OFFSET, state.queue.length);
+  state.queue.splice(insertIndex, 0, retryItem);
+  state.sessionTotal += 1;
+}
+
+function repeatLastQuestion(dom, state) {
+  if (!state.lastAnsweredItem) {
+    return;
+  }
+  state.queue.unshift({ ...state.lastAnsweredItem, practiceOnly: true });
+  renderCurrentCard(dom, state);
+}
+
+function renderAnsweredQuestion(dom, item, choice, correctText, resultDetail) {
+  dom.cardFront.textContent = item.card.front;
+  dom.cardBack.textContent = item.question.explanation;
+  dom.lessonPanel.hidden = false;
+  dom.answerPanel.hidden = false;
+  renderAnswerExample(dom, item, correctText);
+  renderTags(dom, item.card.tags);
+  dom.resultPanel.hidden = false;
+  dom.resultTitle.textContent = choice.correct ? "正解" : "不正解";
+  dom.resultDetail.textContent = resultDetail;
+  dom.nextCard.hidden = false;
+  dom.repeatCard.hidden = false;
+  if (typeof dom.nextCard.focus === "function") {
+    dom.nextCard.focus();
+  }
+}
+
+function renderAnswerExample(dom, item, correctText) {
+  if (item.question.type === "code-output") {
+    dom.examplePanel.hidden = false;
+    dom.exampleCode.textContent = item.question.code;
+    dom.exampleOutputBlock.hidden = false;
+    dom.exampleOutput.textContent = correctText;
+    return;
+  }
+  renderExample(dom, item.card);
 }
 
 function markChoices(dom, selectedChoice) {
@@ -4573,7 +4671,7 @@ function markChoices(dom, selectedChoice) {
     if (button.dataset.correct === "true") {
       button.dataset.state = "correct";
     }
-    if (!selectedChoice.correct && button.dataset.cardId === selectedChoice.cardId) {
+    if (!selectedChoice.correct && button.dataset.choiceId === selectedChoice.id) {
       button.dataset.state = "wrong";
     }
   }
@@ -4600,12 +4698,15 @@ function renderSessionComplete(dom, state, message) {
   clearExample(dom);
   dom.cardTags.textContent = "";
   dom.choicePanel.hidden = true;
+  dom.questionType.textContent = "";
   dom.question.textContent = "";
+  clearQuestionCode(dom);
   dom.choiceList.textContent = "";
   dom.resultPanel.hidden = true;
   dom.resultTitle.textContent = "";
   dom.resultDetail.textContent = "";
   dom.nextCard.hidden = true;
+  dom.repeatCard.hidden = true;
   dom.progressLabel.textContent = state.sessionTotal + " / " + state.sessionTotal;
   dom.progressFill.style.width = "100%";
   dom.summary.hidden = false;
@@ -8111,7 +8212,12 @@ function renderStudyPage() {
           <section class="view-section" aria-labelledby="study-choice-title">
             <section id="study-choice-panel" class="study-choice-panel" aria-labelledby="study-choice-title" hidden>
               <h3 id="study-choice-title" class="visually-hidden">確認問題</h3>
+              <span id="study-question-type" class="study-question-type"></span>
               <p id="study-question" class="study-question"></p>
+              <div id="study-question-code-block" class="study-question-code-block" hidden>
+                <span class="study-example-label">コード</span>
+                <pre id="study-question-code" class="study-example-code"></pre>
+              </div>
               <div id="study-choice-list" class="study-choice-list"></div>
             </section>
             <div id="study-lesson-panel" class="study-lesson-panel">
@@ -8136,7 +8242,10 @@ function renderStudyPage() {
             <section id="study-result-panel" class="study-result-panel" role="status" aria-live="polite" aria-atomic="true" hidden>
               <p id="study-result-title" class="study-result-title"></p>
               <p id="study-result-detail" class="study-result-detail"></p>
-              <button id="study-next-card" class="study-primary-button" type="button" hidden>次のカード</button>
+              <div class="study-card-actions">
+                <button id="study-next-card" class="study-primary-button" type="button" hidden>次の問題</button>
+                <button id="study-repeat-card" class="study-secondary-button" type="button" hidden>この問題をもう一度</button>
+              </div>
             </section>
           </section>
 

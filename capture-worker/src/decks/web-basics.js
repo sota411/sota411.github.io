@@ -1,8 +1,10 @@
-export default {
+import { withGeneratedQuestions } from "./study-question-helpers.js";
+
+export default withGeneratedQuestions({
   id: "web-basics",
   title: "Web 基礎知識",
   description: "HTTP、ブラウザセキュリティ、Cookie、CORS、キャッシュ、認証の基本です。",
-  version: 1,
+  version: 2,
   cards: [
     {
       id: "http-get",
@@ -240,4 +242,4 @@ export default {
       tags: ["browser"],
     },
   ],
-};
+});

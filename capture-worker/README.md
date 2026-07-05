@@ -60,20 +60,24 @@
 
 ## 学習ページ
 
-`GET /study` は、JS/TS メソッド、git/Linux コマンド、Web 基礎、SQL 文法を暗記するためのフラッシュカード画面です。画面本体は他ページと同じく Cloudflare Access で本人だけに制限します。カード内容は公開してよい静的データとして `GET /assets/study-decks.json` で返します。各カードはまず `quizPrompt` を問題文として表示し、4択で答えると正誤、用語、説明、例を表示します。
+`GET /study` は、JS/TS メソッド、git/Linux コマンド、Web 基礎、SQL 文法を練習するための4択学習画面です。画面本体は他ページと同じく Cloudflare Access で本人だけに制限します。カード内容は公開してよい静的データとして `GET /assets/study-decks.json` で返します。
+
+学習単位は用語カードではなく、各カードにぶら下がる `questions[]` です。回答前は問題文、必要なコード、4択だけを表示し、用語名、説明、正解、出力は表示しません。回答後に正誤、正解、対象用語、説明、コードと出力を表示します。問題タイプは `choose-api`, `code-output`, `code-fill`, `behavior`, `compare` の5種類です。
 
 学習履歴はブラウザの IndexedDB `capture-study` に保存します。store は `reviews` と `history` です。回答履歴は端末ローカルだけに残り、Worker API や Vault へは送信しません。既存の共有復元用 DB `career-vault-capture` には触れません。
 
-SRS は4択の正誤で更新します。
+SRS は4択の正誤で、`deckId:questionId` をキーに更新します。旧カード単位の進捗は `questionId` を持たないため、新しい問題単位の集計には使いません。不正解の問題は 10分後の due として保存しつつ、セッション内では数問後に再出題します。
 
 | 結果 | 次回 |
 |---|---|
 | 正解 | 1日後、3日後、その後は ease 倍の間隔で出題します。 |
-| 不正解 | 10分後に再出題し、反復回数をリセットします。 |
+| 不正解 | 10分後に再出題し、反復回数をリセットします。セッション内でも数問後に再挑戦します。 |
 
 オフライン学習は、最初にオンラインで `/study` を開いた後に有効です。Service Worker が `/study`, `/assets/capture.css`, `/assets/study.js`, `/assets/study-decks.json`, manifest, favicon, 192px icon を cache します。以後の `/study` と学習 asset は stale-while-revalidate で返し、`/` は network-first の cache fallback で返します。Cloudflare Access のログインリダイレクトを cache しないよう、Service Worker は `response.ok && !response.redirected` の場合だけ `cache.put` します。
 
-デッキを追加する場合は `capture-worker/src/decks/` に deck module を追加し、`capture-worker/src/decks/index.js` の `STUDY_DECKS` 配列へ入れます。各 deck は `id`, `title`, `description`, `version`, `cards` を持ちます。各 card は `id`, `front`, `back`, `quizPrompt` を必須にします。`quizPrompt` は出題文で、`back` と同じ文にはしません。4択を作るため、deck ごとに一意な `front` を4件以上入れてください。`example` に ` // ` 区切りの出力を書くと、画面ではコードと出力に分けて表示します。カードの `id` は学習履歴のキーに使うため、文言修正後も変えないでください。
+デッキを追加する場合は `capture-worker/src/decks/` に deck module を追加し、`capture-worker/src/decks/index.js` の `STUDY_DECKS` 配列へ入れます。各 deck は `id`, `title`, `description`, `version`, `cards` を持ちます。各 card は `id`, `front`, `back`, `questions` を必須にします。既存デッキは `withGeneratedQuestions()` で `quizPrompt`, `example`, `tags` から `questions[]` を生成しています。
+
+各 question は `id`, `type`, `prompt`, `explanation`, `choices` を持ちます。`code-output` と `code-fill` は `code` も必須です。`choices` は4件固定で、`correct: true` は1件だけにします。`choose-api` の `prompt` には正解の `front` を含めません。`example` に ` // ` 区切りの出力を書くと、画面ではコードと出力に分けて表示します。question の `id` は学習履歴のキーに使うため、文言修正後も変えないでください。
 
 自己理解質問生成のローカル確認コマンド:
 

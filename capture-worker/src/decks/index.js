@@ -2,6 +2,7 @@ import jsTsMethods from "./js-ts-methods.js";
 import gitLinuxCommands from "./git-linux-commands.js";
 import webBasics from "./web-basics.js";
 import sqlGrammar from "./sql-grammar.js";
+import { STUDY_QUESTION_TYPES } from "./study-question-helpers.js";
 
 export const STUDY_DECKS = [
   jsTsMethods,
@@ -44,17 +45,13 @@ function validateDeck(deck, deckIds) {
   }
 
   const cardIds = new Set();
-  const cardFronts = new Set();
+  const questionIds = new Set();
   for (const card of deck.cards) {
-    validateCard(deck.id, card, cardIds);
-    cardFronts.add(card.front);
-  }
-  if (cardFronts.size < 4) {
-    throw new Error(`study deck ${deck.id} must include at least four unique card fronts`);
+    validateCard(deck.id, card, cardIds, questionIds);
   }
 }
 
-function validateCard(deckId, card, cardIds) {
+function validateCard(deckId, card, cardIds, questionIds) {
   if (!card || typeof card !== "object" || Array.isArray(card)) {
     throw new Error(`study deck ${deckId} card must be an object`);
   }
@@ -71,9 +68,8 @@ function validateCard(deckId, card, cardIds) {
   if ("exampleOutput" in card && typeof card.exampleOutput !== "string") {
     throw new Error(`study card ${deckId}:${card.id} exampleOutput must be a string`);
   }
-  assertNonEmptyString(card.quizPrompt, `study card ${deckId}:${card.id} quizPrompt`);
-  if (card.quizPrompt.trim() === card.back.trim()) {
-    throw new Error(`study card ${deckId}:${card.id} quizPrompt must not match back`);
+  if ("quizPrompt" in card && typeof card.quizPrompt !== "string") {
+    throw new Error(`study card ${deckId}:${card.id} quizPrompt must be a string`);
   }
   if ("tags" in card) {
     if (!Array.isArray(card.tags)) {
@@ -83,6 +79,74 @@ function validateCard(deckId, card, cardIds) {
       assertNonEmptyString(tag, `study card ${deckId}:${card.id} tag`);
     }
   }
+  if (!Array.isArray(card.questions) || !card.questions.length) {
+    throw new Error(`study card ${deckId}:${card.id} questions must be a non-empty array`);
+  }
+  for (const question of card.questions) {
+    validateQuestion(deckId, card, question, questionIds);
+  }
+}
+
+function validateQuestion(deckId, card, question, questionIds) {
+  if (!question || typeof question !== "object" || Array.isArray(question)) {
+    throw new Error(`study card ${deckId}:${card.id} question must be an object`);
+  }
+  const label = `study question ${deckId}:${card.id}:${question.id}`;
+  assertNonEmptyString(question.id, `study question ${deckId}:${card.id} id`);
+  const questionKey = `${deckId}:${question.id}`;
+  if (questionIds.has(questionKey)) {
+    throw new Error(`duplicate study question id: ${questionKey}`);
+  }
+  questionIds.add(questionKey);
+  assertNonEmptyString(question.type, `${label} type`);
+  if (!STUDY_QUESTION_TYPES.has(question.type)) {
+    throw new Error(`${label} type is unknown`);
+  }
+  assertNonEmptyString(question.prompt, `${label} prompt`);
+  assertNonEmptyString(question.explanation, `${label} explanation`);
+  if (question.type === "choose-api" && includesAnswerText(question.prompt, card.front)) {
+    throw new Error(`${label} choose-api prompt must not contain the answer text`);
+  }
+  if ((question.type === "code-output" || question.type === "code-fill") && !("code" in question)) {
+    throw new Error(`${label} code must be a non-empty string`);
+  }
+  if ("code" in question) {
+    assertNonEmptyString(question.code, `${label} code`);
+  }
+  if (!Array.isArray(question.choices) || question.choices.length !== 4) {
+    throw new Error(`${label} choices must contain exactly four choices`);
+  }
+  const choiceIds = new Set();
+  const choiceTexts = new Set();
+  let correctCount = 0;
+  for (const choice of question.choices) {
+    if (!choice || typeof choice !== "object" || Array.isArray(choice)) {
+      throw new Error(`${label} choice must be an object`);
+    }
+    assertNonEmptyString(choice.id, `${label} choice id`);
+    assertNonEmptyString(choice.text, `${label} choice text`);
+    if (typeof choice.correct !== "boolean") {
+      throw new Error(`${label} choice ${choice.id} correct must be a boolean`);
+    }
+    if (choiceIds.has(choice.id)) {
+      throw new Error(`${label} choice id must be unique`);
+    }
+    if (choiceTexts.has(choice.text)) {
+      throw new Error(`${label} choice text must be unique`);
+    }
+    choiceIds.add(choice.id);
+    choiceTexts.add(choice.text);
+    if (choice.correct) {
+      correctCount += 1;
+    }
+  }
+  if (correctCount !== 1) {
+    throw new Error(`${label} choices must contain exactly one correct choice`);
+  }
+}
+
+function includesAnswerText(prompt, answer) {
+  return prompt.toLocaleLowerCase("ja-JP").includes(answer.toLocaleLowerCase("ja-JP"));
 }
 
 function assertNonEmptyString(value, label) {

@@ -279,12 +279,16 @@ async function runStudyScript(script, decks, options = {}) {
     "study-card-example-output",
     "study-card-tags",
     "study-choice-panel",
+    "study-question-type",
     "study-question",
+    "study-question-code-block",
+    "study-question-code",
     "study-choice-list",
     "study-result-panel",
     "study-result-title",
     "study-result-detail",
     "study-next-card",
+    "study-repeat-card",
     "study-summary",
     "study-summary-list",
     "study-summary-back",
@@ -320,6 +324,128 @@ async function runStudyScript(script, decks, options = {}) {
     randomSpy?.mockRestore();
   }
   return { document, fetch, indexedDB, navigator, window };
+}
+
+function studyQuestion(id, overrides = {}) {
+  const type = overrides.type || "choose-api";
+  const question = {
+    id,
+    type,
+    prompt: overrides.prompt || "目的に合うものを選んでください。",
+    explanation: overrides.explanation || "正しい説明です。",
+    choices: overrides.choices || [
+      { id: "correct", text: "Correct", correct: true },
+      { id: "wrong-a", text: "Wrong A", correct: false },
+      { id: "wrong-b", text: "Wrong B", correct: false },
+      { id: "wrong-c", text: "Wrong C", correct: false },
+    ],
+  };
+  if ("code" in overrides) {
+    question.code = overrides.code;
+  }
+  return question;
+}
+
+function sampleStudyDeck() {
+  return {
+    id: "sample",
+    title: "Sample Deck",
+    description: "Sample questions",
+    version: 2,
+    cards: [
+      {
+        id: "one",
+        front: "Array.prototype.map",
+        back: "配列の各要素を変換し、同じ長さの新しい配列を返す。",
+        example: "[1].map((n) => n + 1) // [2]",
+        tags: ["array"],
+        questions: [
+          studyQuestion("one-output", {
+            type: "code-output",
+            prompt: "このコードの出力はどれ？",
+            code: "[1].map((n) => n + 1)",
+            explanation: "1 に 1 を足した値を配列に入れて返します。",
+            choices: [
+              { id: "one-output", text: "[2]", correct: true },
+              { id: "two-output", text: "2", correct: false },
+              { id: "three-output", text: "[1]", correct: false },
+              { id: "four-output", text: "undefined", correct: false },
+            ],
+          }),
+          studyQuestion("one-use", {
+            prompt: "配列の件数は変えず、各要素を別の値に変換したい。どれを使う？",
+            explanation: "map は同じ長さの新しい配列を返します。",
+            choices: [
+              { id: "one", text: "Array.prototype.map", correct: true },
+              { id: "two", text: "Array.prototype.filter", correct: false },
+              { id: "three", text: "Array.prototype.reduce", correct: false },
+              { id: "four", text: "Array.prototype.find", correct: false },
+            ],
+          }),
+        ],
+      },
+      {
+        id: "two",
+        front: "Array.prototype.filter",
+        back: "条件を満たす要素だけを残した新しい配列を返す。",
+        tags: ["array"],
+        questions: [
+          studyQuestion("two-use", {
+            prompt: "条件に合う要素だけを残したい。どれを使う？",
+            choices: [
+              { id: "two", text: "Array.prototype.filter", correct: true },
+              { id: "one", text: "Array.prototype.map", correct: false },
+              { id: "three", text: "Array.prototype.reduce", correct: false },
+              { id: "four", text: "Array.prototype.find", correct: false },
+            ],
+          }),
+        ],
+      },
+      {
+        id: "three",
+        front: "Array.prototype.reduce",
+        back: "配列を 1 つの値へ畳み込む。",
+        tags: ["array"],
+        questions: [
+          studyQuestion("three-use", {
+            prompt: "合計のような単一の結果を作りたい。どれを使う？",
+            choices: [
+              { id: "three", text: "Array.prototype.reduce", correct: true },
+              { id: "one", text: "Array.prototype.map", correct: false },
+              { id: "two", text: "Array.prototype.filter", correct: false },
+              { id: "four", text: "Array.prototype.find", correct: false },
+            ],
+          }),
+        ],
+      },
+      {
+        id: "four",
+        front: "Array.prototype.find",
+        back: "条件を満たす最初の要素を返す。",
+        tags: ["array"],
+        questions: [
+          studyQuestion("four-use", {
+            prompt: "条件に合う最初の要素そのものがほしい。どれを使う？",
+            choices: [
+              { id: "four", text: "Array.prototype.find", correct: true },
+              { id: "one", text: "Array.prototype.map", correct: false },
+              { id: "two", text: "Array.prototype.filter", correct: false },
+              { id: "three", text: "Array.prototype.reduce", correct: false },
+            ],
+          }),
+        ],
+      },
+    ],
+  };
+}
+
+async function answerCurrentStudyQuestion(result) {
+  const correctChoice = result.document.getElementById("study-choice-list").children.find((child) => child.dataset.correct === "true");
+  await correctChoice.click();
+  for (let index = 0; index < 8; index += 1) {
+    await Promise.resolve();
+  }
+  await result.document.getElementById("study-next-card").click();
 }
 
 async function accessToken({
@@ -2490,11 +2616,14 @@ describe("createHandler study flow", () => {
     expect(html).toContain('id="study-card-example-code"');
     expect(html).toContain('id="study-card-example-output"');
     expect(html).toContain('id="study-choice-panel"');
+    expect(html).toContain('id="study-question-type"');
     expect(html).toContain('id="study-question"');
+    expect(html).toContain('id="study-question-code"');
     expect(html).toContain('id="study-choice-list"');
     expect(html).toContain('id="study-result-panel"');
     expect(html).toContain('role="status" aria-live="polite" aria-atomic="true"');
-    expect(html).toContain("次のカード");
+    expect(html).toContain("次の問題");
+    expect(html).toContain("この問題をもう一度");
   });
 
   it("serves validated public study deck JSON", async () => {
@@ -2512,48 +2641,86 @@ describe("createHandler study flow", () => {
     ]);
     expect(body.decks).toEqual(STUDY_DECKS);
     expect(() => validateStudyDecks(body.decks)).not.toThrow();
+    for (const deck of body.decks) {
+      for (const card of deck.cards) {
+        expect(card.questions.length).toBeGreaterThanOrEqual(2);
+        for (const question of card.questions) {
+          const correctChoice = question.choices.find((choice) => choice.correct);
+          expect(correctChoice.text).not.toBe(question.explanation);
+        }
+      }
+    }
   });
 
-  it("rejects study decks without enough unique choices or quiz prompts", () => {
+  it("rejects study decks with invalid question definitions", () => {
     const deck = {
-      id: "too-small",
-      title: "Too Small",
-      description: "Not enough unique answers",
+      id: "invalid-choices",
+      title: "Invalid Choices",
+      description: "Invalid question choices",
       version: 1,
       cards: [
-        { id: "a", front: "A", back: "Same", quizPrompt: "A prompt" },
-        { id: "b", front: "B", back: "Same", quizPrompt: "B prompt" },
-        { id: "c", front: "C", back: "Other", quizPrompt: "C prompt" },
+        {
+          id: "a",
+          front: "Alpha",
+          back: "Alpha back",
+          questions: [
+            studyQuestion("a-use", {
+              choices: [
+                { id: "a", text: "Alpha", correct: true },
+                { id: "b", text: "Beta", correct: false },
+                { id: "c", text: "Gamma", correct: false },
+              ],
+            }),
+          ],
+        },
       ],
     };
-    const missingPromptDeck = {
-      id: "missing-prompt",
-      title: "Missing Prompt",
-      description: "Missing prompt",
+    const duplicateQuestionDeck = {
+      id: "duplicate-question",
+      title: "Duplicate Question",
+      description: "Duplicate question",
       version: 1,
       cards: [
-        { id: "a", front: "A", back: "A back", quizPrompt: "A prompt" },
-        { id: "b", front: "B", back: "B back", quizPrompt: "B prompt" },
-        { id: "c", front: "C", back: "C back", quizPrompt: "C prompt" },
-        { id: "d", front: "D", back: "D back" },
+        {
+          id: "a",
+          front: "Alpha",
+          back: "Alpha back",
+          questions: [studyQuestion("same-id")],
+        },
+        {
+          id: "b",
+          front: "Beta",
+          back: "Beta back",
+          questions: [studyQuestion("same-id")],
+        },
       ],
     };
-    const copiedBackDeck = {
-      id: "copied-back",
-      title: "Copied Back",
-      description: "Copied back",
+    const leakedAnswerDeck = {
+      id: "leaked-answer",
+      title: "Leaked Answer",
+      description: "Leaked answer",
       version: 1,
       cards: [
-        { id: "a", front: "A", back: "A back", quizPrompt: "A back" },
-        { id: "b", front: "B", back: "B back", quizPrompt: "B prompt" },
-        { id: "c", front: "C", back: "C back", quizPrompt: "C prompt" },
-        { id: "d", front: "D", back: "D back", quizPrompt: "D prompt" },
+        {
+          id: "a",
+          front: "Array.prototype.map",
+          back: "Alpha back",
+          questions: [studyQuestion("a-use", {
+            prompt: "Array.prototype.map を使う場面はどれ？",
+            choices: [
+              { id: "a", text: "Array.prototype.map", correct: true },
+              { id: "b", text: "Array.prototype.filter", correct: false },
+              { id: "c", text: "Array.prototype.reduce", correct: false },
+              { id: "d", text: "Array.prototype.find", correct: false },
+            ],
+          })],
+        },
       ],
     };
 
-    expect(() => validateStudyDecks([deck])).toThrow("study deck too-small must include at least four unique card fronts");
-    expect(() => validateStudyDecks([missingPromptDeck])).toThrow("study card missing-prompt:d quizPrompt must be a non-empty string");
-    expect(() => validateStudyDecks([copiedBackDeck])).toThrow("study card copied-back:a quizPrompt must not match back");
+    expect(() => validateStudyDecks([deck])).toThrow("study question invalid-choices:a:a-use choices must contain exactly four choices");
+    expect(() => validateStudyDecks([duplicateQuestionDeck])).toThrow("duplicate study question id: duplicate-question:same-id");
+    expect(() => validateStudyDecks([leakedAnswerDeck])).toThrow("study question leaked-answer:a:a-use choose-api prompt must not contain the answer text");
   });
 
   it("serves the study script as a parseable static asset", async () => {
@@ -2567,6 +2734,7 @@ describe("createHandler study flow", () => {
     expect(script).toContain("scheduleReview");
     expect(script).toContain("buildQueue");
     expect(script).toContain("buildChoices");
+    expect(script).toContain("studyQuestionKey");
     expect(script).toContain("splitStudyExample");
     expect(script).toContain("/assets/study-decks.json");
     expect(script).toContain("正解");
@@ -2581,7 +2749,7 @@ describe("createHandler study flow", () => {
     const script = await response.text();
     const { createDefaultReviewState, scheduleReview } = new Function(script + "; return { createDefaultReviewState, scheduleReview };")();
     const now = Date.parse("2026-07-05T00:00:00.000Z");
-    const initial = createDefaultReviewState("js-ts-methods", "arr-map", now);
+    const initial = createDefaultReviewState("js-ts-methods", "arr-map", "arr-map-use", "choose-api", now);
 
     const firstGood = scheduleReview(initial, "good", now);
     const secondGood = scheduleReview(firstGood, "good", now);
@@ -2589,6 +2757,8 @@ describe("createHandler study flow", () => {
     const again = scheduleReview({ ...thirdGood, ease: 1.35 }, "again", now);
 
     expect(firstGood.repetition).toBe(1);
+    expect(firstGood.cardKey).toBe("js-ts-methods:arr-map-use");
+    expect(firstGood.questionId).toBe("arr-map-use");
     expect(firstGood.intervalDays).toBe(1);
     expect(firstGood.dueAt).toBe(now + 24 * 60 * 60 * 1000);
     expect(secondGood.repetition).toBe(2);
@@ -2602,55 +2772,38 @@ describe("createHandler study flow", () => {
     expect(() => scheduleReview(initial, "hard", now)).toThrow("Unknown study grade: hard");
   });
 
-  it("builds a study queue from due reviews and new cards", async () => {
+  it("builds a study queue from due reviews and new questions", async () => {
     const handler = createHandler({ verifyAccessJwt: vi.fn().mockResolvedValue() });
     const response = await handler(new Request("https://capture.sota411.me/assets/study.js"), BASE_ENV);
     const script = await response.text();
     const { buildQueue } = new Function(script + "; return { buildQueue };")();
     const now = Date.parse("2026-07-05T00:00:00.000Z");
-    const decks = [{
-      id: "sample",
-      cards: [
-        { id: "due", front: "Due", back: "Due back", quizPrompt: "Due prompt" },
-        { id: "later", front: "Later", back: "Later back", quizPrompt: "Later prompt" },
-        { id: "new-1", front: "New 1", back: "New back 1", quizPrompt: "New 1 prompt" },
-        { id: "new-2", front: "New 2", back: "New back 2", quizPrompt: "New 2 prompt" },
-      ],
-    }];
+    const decks = [sampleStudyDeck()];
     const reviews = [
-      { cardKey: "sample:later", deckId: "sample", cardId: "later", dueAt: now + 1000, intervalDays: 1 },
-      { cardKey: "sample:due", deckId: "sample", cardId: "due", dueAt: now - 1000, intervalDays: 1 },
+      { cardKey: "sample:two-use", deckId: "sample", cardId: "two", questionId: "two-use", dueAt: now + 1000, intervalDays: 1 },
+      { cardKey: "sample:one-output", deckId: "sample", cardId: "one", questionId: "one-output", dueAt: now - 1000, intervalDays: 1 },
+      { cardKey: "sample:one", deckId: "sample", cardId: "one", dueAt: now - 1000, intervalDays: 1 },
     ];
     const queue = buildQueue(decks[0], reviews, now, 1);
 
-    expect(queue.map((item) => item.card.id)).toEqual(["due", "new-1"]);
-    expect(queue[0].review.cardKey).toBe("sample:due");
+    expect(queue.map((item) => item.question.id)).toEqual(["one-output", "one-use"]);
+    expect(queue[0].review.cardKey).toBe("sample:one-output");
     expect(queue[1].review).toBe(null);
   });
 
-  it("builds shuffled same-tag four-choice options for a study card", async () => {
+  it("builds shuffled four-choice options from a study question", async () => {
     const handler = createHandler({ verifyAccessJwt: vi.fn().mockResolvedValue() });
     const response = await handler(new Request("https://capture.sota411.me/assets/study.js"), BASE_ENV);
     const script = await response.text();
     const { buildChoices } = new Function(script + "; return { buildChoices };")();
-    const deck = {
-      id: "sample",
-      cards: [
-        { id: "target", front: "Target", back: "Correct answer", quizPrompt: "Target prompt", tags: ["same"] },
-        { id: "a", front: "A", back: "Wrong A", quizPrompt: "A prompt", tags: ["same"] },
-        { id: "b", front: "B", back: "Wrong B", quizPrompt: "B prompt", tags: ["same"] },
-        { id: "c", front: "C", back: "Wrong C", quizPrompt: "C prompt", tags: ["same"] },
-        { id: "d", front: "D", back: "Wrong D", quizPrompt: "D prompt", tags: ["other"] },
-      ],
-    };
-    const choices = buildChoices(deck, deck.cards[0], 4, () => 0);
+    const question = sampleStudyDeck().cards[0].questions[0];
+    const choices = buildChoices(question, 4, () => 0);
 
     expect(choices).toHaveLength(4);
     expect(choices.filter((choice) => choice.correct)).toHaveLength(1);
-    expect(choices.map((choice) => choice.text)).toContain("Target");
-    expect(choices.map((choice) => choice.text)).not.toContain("Correct answer");
-    expect(choices.map((choice) => choice.cardId)).toEqual(expect.arrayContaining(["a", "b", "c"]));
-    expect(choices.map((choice) => choice.cardId)).not.toContain("d");
+    expect(choices.map((choice) => choice.text)).toContain("[2]");
+    expect(choices.map((choice) => choice.text)).not.toContain("Array.prototype.map");
+    expect(choices.map((choice) => choice.id)).toEqual(expect.arrayContaining(["two-output", "three-output", "four-output"]));
     expect(new Set(choices.map((choice) => choice.text)).size).toBe(4);
   });
 
@@ -2678,17 +2831,7 @@ describe("createHandler study flow", () => {
     const handler = createHandler({ verifyAccessJwt: vi.fn().mockResolvedValue() });
     const response = await handler(new Request("https://capture.sota411.me/assets/study.js"), BASE_ENV);
     const script = await response.text();
-    const decks = [{
-      id: "sample",
-      title: "Sample Deck",
-      description: "Sample cards",
-      cards: [
-        { id: "one", front: "One", back: "First card", quizPrompt: "Choose the first card", example: "[1].map((n) => n + 1) // [2]", tags: ["sample"] },
-        { id: "two", front: "Two", back: "Second card", quizPrompt: "Choose the second card", tags: ["sample"] },
-        { id: "three", front: "Three", back: "Third card", quizPrompt: "Choose the third card", tags: ["sample"] },
-        { id: "four", front: "Four", back: "Fourth card", quizPrompt: "Choose the fourth card", tags: ["sample"] },
-      ],
-    }];
+    const decks = [sampleStudyDeck()];
     const result = await runStudyScript(script, decks, { randomValue: 0.99 });
     const deckList = result.document.getElementById("study-deck-list");
     const deckCard = deckList.children[0];
@@ -2701,14 +2844,17 @@ describe("createHandler study flow", () => {
     expect(result.document.getElementById("study-card-front").textContent).toBe("");
     expect(result.document.getElementById("study-answer-panel").hidden).toBe(true);
     expect(result.document.getElementById("study-choice-panel").hidden).toBe(false);
-    expect(result.document.getElementById("study-question").textContent).toBe("Choose the first card");
-    expect(result.document.getElementById("study-choice-list").children.map((child) => child.textContent)).toContain("One");
-    expect(result.document.getElementById("study-question").textContent).not.toBe("First card");
+    expect(result.document.getElementById("study-question-type").textContent).toBe("出力");
+    expect(result.document.getElementById("study-question").textContent).toBe("このコードの出力はどれ？");
+    expect(result.document.getElementById("study-question-code-block").hidden).toBe(false);
+    expect(result.document.getElementById("study-question-code").textContent).toBe("[1].map((n) => n + 1)");
+    expect(result.document.getElementById("study-choice-list").children.map((child) => child.textContent)).toContain("[2]");
+    expect(result.document.getElementById("study-choice-list").children.map((child) => child.textContent)).not.toContain("Array.prototype.map");
     expect(result.document.getElementById("study-card-back").textContent).toBe("");
     expect(result.document.getElementById("study-card-example-code").textContent).toBe("");
 
     const correctChoice = result.document.getElementById("study-choice-list").children.find((child) => child.dataset.correct === "true");
-    expect(correctChoice.textContent).toBe("One");
+    expect(correctChoice.textContent).toBe("[2]");
     await correctChoice.click();
     for (let index = 0; index < 8; index += 1) {
       await Promise.resolve();
@@ -2718,45 +2864,40 @@ describe("createHandler study flow", () => {
     expect(result.fetch).toHaveBeenCalledWith("/assets/study-decks.json", { credentials: "same-origin" });
     expect(result.navigator.serviceWorker.register).toHaveBeenCalledWith("/service-worker.js");
     expect(result.indexedDB.dumpStore("reviews")).toMatchObject([{
-      cardKey: "sample:one",
+      cardKey: "sample:one-output",
       deckId: "sample",
       cardId: "one",
+      questionId: "one-output",
+      questionType: "code-output",
       repetition: 1,
       intervalDays: 1,
     }]);
     expect(result.indexedDB.dumpStore("history")).toMatchObject([{
-      cardKey: "sample:one",
+      cardKey: "sample:one-output",
       deckId: "sample",
       cardId: "one",
+      questionId: "one-output",
+      questionType: "code-output",
       grade: "good",
     }]);
     expect(result.document.getElementById("study-lesson-panel").hidden).toBe(false);
     expect(result.document.getElementById("study-answer-panel").hidden).toBe(false);
-    expect(result.document.getElementById("study-card-front").textContent).toBe("One");
-    expect(result.document.getElementById("study-card-back").textContent).toBe("First card");
+    expect(result.document.getElementById("study-card-front").textContent).toBe("Array.prototype.map");
+    expect(result.document.getElementById("study-card-back").textContent).toBe("1 に 1 を足した値を配列に入れて返します。");
     expect(result.document.getElementById("study-example-panel").hidden).toBe(false);
     expect(result.document.getElementById("study-card-example-code").textContent).toBe("[1].map((n) => n + 1)");
     expect(result.document.getElementById("study-example-output-block").hidden).toBe(false);
     expect(result.document.getElementById("study-card-example-output").textContent).toBe("[2]");
     expect(result.document.getElementById("study-result-title").textContent).toBe("正解");
     expect(result.document.getElementById("study-next-card").hidden).toBe(false);
+    expect(result.document.getElementById("study-repeat-card").hidden).toBe(false);
   });
 
-  it("stores a wrong choice as again without immediate requeue", async () => {
+  it("stores a wrong choice as again and requeues the question inside the session", async () => {
     const handler = createHandler({ verifyAccessJwt: vi.fn().mockResolvedValue() });
     const response = await handler(new Request("https://capture.sota411.me/assets/study.js"), BASE_ENV);
     const script = await response.text();
-    const decks = [{
-      id: "sample",
-      title: "Sample Deck",
-      description: "Sample cards",
-      cards: [
-        { id: "one", front: "One", back: "First card", quizPrompt: "Choose the first card" },
-        { id: "two", front: "Two", back: "Second card", quizPrompt: "Choose the second card" },
-        { id: "three", front: "Three", back: "Third card", quizPrompt: "Choose the third card" },
-        { id: "four", front: "Four", back: "Fourth card", quizPrompt: "Choose the fourth card" },
-      ],
-    }];
+    const decks = [sampleStudyDeck()];
     const result = await runStudyScript(script, decks, { randomValue: 0.99 });
     const startButton = result.document.getElementById("study-deck-list").children[0].children[3];
 
@@ -2770,33 +2911,33 @@ describe("createHandler study flow", () => {
 
     const review = result.indexedDB.dumpStore("reviews")[0];
     expect(result.document.getElementById("study-result-title").textContent).toBe("不正解");
-    expect(review.cardKey).toBe("sample:one");
+    expect(review.cardKey).toBe("sample:one-output");
+    expect(review.questionId).toBe("one-output");
     expect(review.repetition).toBe(0);
     expect(review.intervalDays).toBe(0);
     expect(review.dueAt).toBe(review.lastReviewedAt + 10 * 60 * 1000);
     expect(result.indexedDB.dumpStore("history")).toMatchObject([{
-      cardKey: "sample:one",
+      cardKey: "sample:one-output",
       deckId: "sample",
       cardId: "one",
+      questionId: "one-output",
       grade: "again",
     }]);
+    await result.document.getElementById("study-next-card").click();
+    expect(result.document.getElementById("study-question").textContent).toBe("配列の件数は変えず、各要素を別の値に変換したい。どれを使う？");
+    await answerCurrentStudyQuestion(result);
+    expect(result.document.getElementById("study-question").textContent).toBe("条件に合う要素だけを残したい。どれを使う？");
+    await answerCurrentStudyQuestion(result);
+    expect(result.document.getElementById("study-question").textContent).toBe("合計のような単一の結果を作りたい。どれを使う？");
+    await answerCurrentStudyQuestion(result);
+    expect(result.document.getElementById("study-question").textContent).toBe("このコードの出力はどれ？");
   });
 
-  it("moves to the next card after answering a choice", async () => {
+  it("moves to the next question after answering a choice", async () => {
     const handler = createHandler({ verifyAccessJwt: vi.fn().mockResolvedValue() });
     const response = await handler(new Request("https://capture.sota411.me/assets/study.js"), BASE_ENV);
     const script = await response.text();
-    const decks = [{
-      id: "sample",
-      title: "Sample Deck",
-      description: "Sample cards",
-      cards: [
-        { id: "one", front: "One", back: "First card", quizPrompt: "Choose the first card" },
-        { id: "two", front: "Two", back: "Second card", quizPrompt: "Choose the second card" },
-        { id: "three", front: "Three", back: "Third card", quizPrompt: "Choose the third card" },
-        { id: "four", front: "Four", back: "Fourth card", quizPrompt: "Choose the fourth card" },
-      ],
-    }];
+    const decks = [sampleStudyDeck()];
     const result = await runStudyScript(script, decks, { randomValue: 0.99 });
     const startButton = result.document.getElementById("study-deck-list").children[0].children[3];
 
@@ -2810,9 +2951,39 @@ describe("createHandler study flow", () => {
     await result.document.getElementById("study-next-card").click();
 
     expect(result.document.getElementById("study-summary").hidden).toBe(true);
-    expect(result.document.getElementById("study-question").textContent).toBe("Choose the second card");
+    expect(result.document.getElementById("study-question").textContent).toBe("配列の件数は変えず、各要素を別の値に変換したい。どれを使う？");
     expect(result.document.getElementById("study-card-front").textContent).toBe("");
     expect(result.document.getElementById("study-result-panel").hidden).toBe(true);
+  });
+
+  it("repeats a question without advancing SRS a second time", async () => {
+    const handler = createHandler({ verifyAccessJwt: vi.fn().mockResolvedValue() });
+    const response = await handler(new Request("https://capture.sota411.me/assets/study.js"), BASE_ENV);
+    const script = await response.text();
+    const result = await runStudyScript(script, [sampleStudyDeck()], { randomValue: 0.99 });
+    const startButton = result.document.getElementById("study-deck-list").children[0].children[3];
+
+    vi.spyOn(Math, "random").mockReturnValue(0.99);
+    await startButton.click();
+    const correctChoice = result.document.getElementById("study-choice-list").children.find((child) => child.dataset.correct === "true");
+    await correctChoice.click();
+    for (let index = 0; index < 8; index += 1) {
+      await Promise.resolve();
+    }
+    await result.document.getElementById("study-repeat-card").click();
+    const repeatedCorrectChoice = result.document.getElementById("study-choice-list").children.find((child) => child.dataset.correct === "true");
+    await repeatedCorrectChoice.click();
+    for (let index = 0; index < 8; index += 1) {
+      await Promise.resolve();
+    }
+
+    expect(result.document.getElementById("study-result-detail").textContent).toBe("この練習では間隔を更新しません。");
+    expect(result.indexedDB.dumpStore("reviews")).toMatchObject([{
+      cardKey: "sample:one-output",
+      repetition: 1,
+      intervalDays: 1,
+    }]);
+    expect(result.indexedDB.dumpStore("history")).toHaveLength(1);
   });
 });
 

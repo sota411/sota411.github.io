@@ -1,8 +1,10 @@
-export default {
+import { withGeneratedQuestions } from "./study-question-helpers.js";
+
+export default withGeneratedQuestions({
   id: "js-ts-methods",
   title: "JS/TS 頻出メソッド",
   description: "配列、オブジェクト、Promise、URL 操作で毎日使う API の用途と短い例です。",
-  version: 1,
+  version: 2,
   cards: [
     {
       id: "arr-map",
@@ -245,4 +247,4 @@ export default {
       tags: ["web"],
     },
   ],
-};
+});

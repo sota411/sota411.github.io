@@ -1,8 +1,10 @@
-export default {
+import { withGeneratedQuestions } from "./study-question-helpers.js";
+
+export default withGeneratedQuestions({
   id: "sql-grammar",
   title: "SQL 文法と考え方",
   description: "SELECT、JOIN、集計、NULL、制約、インデックス、トランザクションの基本です。",
-  version: 1,
+  version: 2,
   cards: [
     {
       id: "select",
@@ -251,4 +253,4 @@ export default {
       tags: ["window"],
     },
   ],
-};
+});
