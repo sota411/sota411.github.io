@@ -265,6 +265,7 @@ async function runStudyScript(script, decks, options = {}) {
     "study-session-title",
     "study-progress-label",
     "study-progress-fill",
+    "study-lesson-panel",
     "study-card-front",
     "study-answer-panel",
     "study-card-back",
@@ -2477,6 +2478,7 @@ describe("createHandler study flow", () => {
     expect(topbar).toContain('href="/study" aria-current="page"');
     expect(html).toContain('id="study-deck-view"');
     expect(html).toContain('id="study-session-view"');
+    expect(html).toContain('id="study-lesson-panel"');
     expect(html).toContain('id="study-example-panel"');
     expect(html).toContain('id="study-card-example-code"');
     expect(html).toContain('id="study-card-example-output"');
@@ -2672,6 +2674,7 @@ describe("createHandler study flow", () => {
 
     await startButton.click();
     expect(result.document.getElementById("study-session-view").hidden).toBe(false);
+    expect(result.document.getElementById("study-lesson-panel").hidden).toBe(false);
     expect(result.document.getElementById("study-card-front").textContent).toBe("One");
     expect(result.document.getElementById("study-answer-panel").hidden).toBe(false);
     expect(result.document.getElementById("study-card-back").textContent).toBe("First card");
@@ -2681,12 +2684,14 @@ describe("createHandler study flow", () => {
     expect(result.document.getElementById("study-card-example-output").textContent).toBe("[2]");
 
     await result.document.getElementById("study-start-quiz").click();
+    expect(result.document.getElementById("study-lesson-panel").hidden).toBe(true);
     expect(result.document.getElementById("study-answer-panel").hidden).toBe(true);
     expect(result.document.getElementById("study-choice-panel").hidden).toBe(false);
-    expect(result.document.getElementById("study-question").textContent).toBe("説明に合う用語、メソッド、またはクエリを選んでください。");
+    expect(result.document.getElementById("study-question").textContent).toBe("First card");
     expect(result.document.getElementById("study-choice-list").children.map((child) => child.textContent)).toContain("One");
     expect(result.document.getElementById("study-choice-list").children.map((child) => child.textContent)).not.toContain("First card");
     await result.document.getElementById("study-back-to-lesson").click();
+    expect(result.document.getElementById("study-lesson-panel").hidden).toBe(false);
     expect(result.document.getElementById("study-answer-panel").hidden).toBe(false);
     expect(result.document.getElementById("study-choice-panel").hidden).toBe(true);
     expect(result.document.getElementById("study-start-quiz").hidden).toBe(false);
@@ -2715,6 +2720,7 @@ describe("createHandler study flow", () => {
       cardId: "one",
       grade: "good",
     }]);
+    expect(result.document.getElementById("study-lesson-panel").hidden).toBe(false);
     expect(result.document.getElementById("study-answer-panel").hidden).toBe(false);
     expect(result.document.getElementById("study-result-title").textContent).toBe("正解");
     expect(result.document.getElementById("study-next-card").hidden).toBe(false);

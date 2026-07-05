@@ -908,6 +908,11 @@ a:focus-visible {
   padding: 28px;
 }
 
+.study-lesson-panel {
+  display: grid;
+  gap: 10px;
+}
+
 .study-card-front {
   margin: 0;
   color: #111111;
@@ -4274,6 +4279,7 @@ function readStudyDom() {
     sessionTitle: document.getElementById("study-session-title"),
     progressLabel: document.getElementById("study-progress-label"),
     progressFill: document.getElementById("study-progress-fill"),
+    lessonPanel: document.getElementById("study-lesson-panel"),
     cardFront: document.getElementById("study-card-front"),
     answerPanel: document.getElementById("study-answer-panel"),
     cardBack: document.getElementById("study-card-back"),
@@ -4427,6 +4433,7 @@ function renderCurrentCard(dom, state) {
   dom.summary.hidden = true;
   dom.cardFront.textContent = item.card.front;
   dom.cardBack.textContent = item.card.back;
+  dom.lessonPanel.hidden = false;
   dom.answerPanel.hidden = false;
   dom.startQuiz.hidden = false;
   dom.choicePanel.hidden = true;
@@ -4483,7 +4490,7 @@ function questionTextForCard(card) {
   if ("quizPrompt" in card && card.quizPrompt.trim()) {
     return card.quizPrompt;
   }
-  return "説明に合う用語、メソッド、またはクエリを選んでください。";
+  return card.back;
 }
 
 function renderTags(dom, tags) {
@@ -4517,6 +4524,7 @@ function showChoices(dom, state) {
   if (!state.queue.length) {
     return;
   }
+  dom.lessonPanel.hidden = true;
   dom.answerPanel.hidden = true;
   dom.choicePanel.hidden = false;
   dom.startQuiz.hidden = true;
@@ -4532,6 +4540,7 @@ function showLesson(dom, state) {
   if (!state.queue.length) {
     return;
   }
+  dom.lessonPanel.hidden = false;
   dom.answerPanel.hidden = false;
   dom.choicePanel.hidden = true;
   dom.startQuiz.hidden = false;
@@ -4562,6 +4571,7 @@ async function answerChoice(dom, state, choice) {
     state.completedCount += 1;
     markChoices(dom, choice);
     dom.backToLesson.hidden = true;
+    dom.lessonPanel.hidden = false;
     dom.answerPanel.hidden = false;
     dom.resultPanel.hidden = false;
     dom.resultTitle.textContent = choice.correct ? "正解" : "不正解";
@@ -4606,6 +4616,7 @@ function replaceReview(state, review) {
 function renderSessionComplete(dom, state, message) {
   dom.cardFront.textContent = "セッション完了";
   dom.cardBack.textContent = message;
+  dom.lessonPanel.hidden = false;
   dom.answerPanel.hidden = !message;
   dom.examplePanel.hidden = true;
   dom.exampleCode.textContent = "";
@@ -8124,25 +8135,27 @@ function renderStudyPage() {
           </section>
 
           <section class="view-section" aria-labelledby="study-card-front">
-            <article class="study-card">
-              <p id="study-card-front" class="study-card-front">読み込み中...</p>
-              <div id="study-answer-panel" hidden>
-                <p id="study-card-back" class="study-card-back"></p>
-                <div id="study-example-panel" class="study-example-panel" hidden>
-                  <div class="study-example-block">
-                    <span class="study-example-label">コード</span>
-                    <pre id="study-card-example-code" class="study-example-code"></pre>
-                  </div>
-                  <div id="study-example-output-block" class="study-example-block" hidden>
-                    <span class="study-example-label">出力</span>
-                    <pre id="study-card-example-output" class="study-example-output"></pre>
+            <div id="study-lesson-panel" class="study-lesson-panel">
+              <article class="study-card">
+                <p id="study-card-front" class="study-card-front">読み込み中...</p>
+                <div id="study-answer-panel" hidden>
+                  <p id="study-card-back" class="study-card-back"></p>
+                  <div id="study-example-panel" class="study-example-panel" hidden>
+                    <div class="study-example-block">
+                      <span class="study-example-label">コード</span>
+                      <pre id="study-card-example-code" class="study-example-code"></pre>
+                    </div>
+                    <div id="study-example-output-block" class="study-example-block" hidden>
+                      <span class="study-example-label">出力</span>
+                      <pre id="study-card-example-output" class="study-example-output"></pre>
+                    </div>
                   </div>
                 </div>
+                <div id="study-card-tags" class="study-tag-row"></div>
+              </article>
+              <div class="study-card-actions">
+                <button id="study-start-quiz" class="study-primary-button" type="button">四択で確認</button>
               </div>
-              <div id="study-card-tags" class="study-tag-row"></div>
-            </article>
-            <div class="study-card-actions">
-              <button id="study-start-quiz" class="study-primary-button" type="button">四択で確認</button>
             </div>
             <section id="study-choice-panel" class="study-choice-panel" aria-labelledby="study-choice-title" hidden>
               <h3 id="study-choice-title" class="visually-hidden">確認問題</h3>
