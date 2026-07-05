@@ -4,6 +4,18 @@ import webBasics from "./web-basics.js";
 import sqlGrammar from "./sql-grammar.js";
 import { STUDY_QUESTION_TYPES } from "./study-question-helpers.js";
 
+const ALLOWED_STUDY_DOC_HOSTS = new Set([
+  "cheatsheetseries.owasp.org",
+  "datatracker.ietf.org",
+  "developer.mozilla.org",
+  "git-scm.com",
+  "man7.org",
+  "owasp.org",
+  "www.freedesktop.org",
+  "www.gnu.org",
+  "www.postgresql.org",
+]);
+
 export const STUDY_DECKS = [
   jsTsMethods,
   gitLinuxCommands,
@@ -71,6 +83,7 @@ function validateCard(deckId, card, cardIds, questionIds) {
   if ("quizPrompt" in card && typeof card.quizPrompt !== "string") {
     throw new Error(`study card ${deckId}:${card.id} quizPrompt must be a string`);
   }
+  validateCardDocs(deckId, card);
   if ("tags" in card) {
     if (!Array.isArray(card.tags)) {
       throw new Error(`study card ${deckId}:${card.id} tags must be an array`);
@@ -128,6 +141,9 @@ function validateQuestion(deckId, card, question, questionIds) {
     if (typeof choice.correct !== "boolean") {
       throw new Error(`${label} choice ${choice.id} correct must be a boolean`);
     }
+    if ("cardId" in choice) {
+      assertNonEmptyString(choice.cardId, `${label} choice ${choice.id} cardId`);
+    }
     if (choiceIds.has(choice.id)) {
       throw new Error(`${label} choice id must be unique`);
     }
@@ -143,6 +159,43 @@ function validateQuestion(deckId, card, question, questionIds) {
   if (correctCount !== 1) {
     throw new Error(`${label} choices must contain exactly one correct choice`);
   }
+}
+
+function validateCardDocs(deckId, card) {
+  const label = `study card ${deckId}:${card.id}`;
+  if (!Array.isArray(card.docs) || !card.docs.length) {
+    throw new Error(`${label} docs must be a non-empty array`);
+  }
+  const urls = new Set();
+  for (const link of card.docs) {
+    if (!link || typeof link !== "object" || Array.isArray(link)) {
+      throw new Error(`${label} doc must be an object`);
+    }
+    assertNonEmptyString(link.label, `${label} doc label`);
+    assertNonEmptyString(link.url, `${label} doc ${link.label} url`);
+    assertNonEmptyString(link.source, `${label} doc ${link.label} source`);
+    const url = parseStudyDocUrl(link.url, `${label} doc ${link.label}`);
+    if (urls.has(url.href)) {
+      throw new Error(`${label} doc url must be unique: ${url.href}`);
+    }
+    urls.add(url.href);
+  }
+}
+
+function parseStudyDocUrl(value, label) {
+  let url;
+  try {
+    url = new URL(value);
+  } catch (error) {
+    throw new Error(`${label} url must be a valid URL`);
+  }
+  if (url.protocol !== "https:") {
+    throw new Error(`${label} url must use https`);
+  }
+  if (!ALLOWED_STUDY_DOC_HOSTS.has(url.hostname)) {
+    throw new Error(`${label} host is not allowed: ${url.hostname}`);
+  }
+  return url;
 }
 
 function includesAnswerText(prompt, answer) {

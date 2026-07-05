@@ -1024,6 +1024,53 @@ a:focus-visible {
   gap: 5px;
 }
 
+.study-research-panel,
+.study-answer-docs-panel {
+  min-width: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.study-research-panel {
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: #f7f7f5;
+  padding: 12px;
+}
+
+.study-research-title {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 850;
+}
+
+.study-doc-link-list {
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.study-doc-link {
+  min-width: 0;
+  max-width: 100%;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: #ffffff;
+  color: #245f45;
+  padding: 7px 10px;
+  font-size: 12px;
+  font-weight: 850;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  text-decoration: none;
+}
+
+.study-doc-link:hover {
+  border-color: rgba(47, 111, 78, 0.48);
+  background: #eef5f1;
+}
+
 .study-choice-list {
   display: grid;
   gap: 10px;
@@ -3951,6 +3998,7 @@ const NEW_QUESTIONS_PER_SESSION = 10;
 const RETRY_INSERT_OFFSET = 3;
 const TEN_MINUTES_MS = 10 * 60 * 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
+const CHOICE_DOC_QUESTION_TYPES = new Set(["choose-api", "code-fill"]);
 
 function studyQuestionKey(deckId, questionId) {
   return deckId + ":" + questionId;
@@ -4126,11 +4174,14 @@ function buildChoices(question, choiceCount = 4, rng = Math.random) {
   if (question.choices.length !== choiceCount) {
     throw new Error("question choices must match choiceCount");
   }
-  return shuffleItems(question.choices.map((choice) => ({
-    id: requiredChoiceText(choice.id, "choice.id"),
-    text: requiredChoiceText(choice.text, "choice.text"),
-    correct: choice.correct === true,
-  })), rng);
+  return shuffleItems(question.choices.map((choice) => {
+    return {
+      id: requiredChoiceText(choice.id, "choice.id"),
+      cardId: requiredChoiceText(choice.cardId, "choice.cardId"),
+      text: requiredChoiceText(choice.text, "choice.text"),
+      correct: choice.correct === true,
+    };
+  }), rng);
 }
 
 function shuffleItems(items, rng = Math.random) {
@@ -4301,10 +4352,15 @@ function readStudyDom() {
     question: document.getElementById("study-question"),
     questionCodeBlock: document.getElementById("study-question-code-block"),
     questionCode: document.getElementById("study-question-code"),
+    researchPanel: document.getElementById("study-research-panel"),
+    researchTitle: document.getElementById("study-research-title"),
+    researchList: document.getElementById("study-research-list"),
     choiceList: document.getElementById("study-choice-list"),
     resultPanel: document.getElementById("study-result-panel"),
     resultTitle: document.getElementById("study-result-title"),
     resultDetail: document.getElementById("study-result-detail"),
+    answerDocsPanel: document.getElementById("study-answer-docs-panel"),
+    answerDocsList: document.getElementById("study-answer-docs-list"),
     nextCard: document.getElementById("study-next-card"),
     repeatCard: document.getElementById("study-repeat-card"),
     summary: document.getElementById("study-summary"),
@@ -4461,8 +4517,10 @@ function renderCurrentCard(dom, state) {
   dom.nextCard.hidden = true;
   dom.repeatCard.hidden = true;
   clearExample(dom);
+  clearAnswerDocs(dom);
   dom.cardTags.textContent = "";
   state.currentChoices = buildChoices(item.question, 4, Math.random);
+  renderResearchDocs(dom, state, item);
   renderChoices(dom, state);
   const currentNumber = state.completedCount + 1;
   dom.progressLabel.textContent = currentNumber + " / " + state.sessionTotal;
@@ -4519,6 +4577,102 @@ function clearExample(dom) {
   dom.exampleCode.textContent = "";
   dom.exampleOutputBlock.hidden = true;
   dom.exampleOutput.textContent = "";
+}
+
+function renderResearchDocs(dom, state, item) {
+  const docs = docsForQuestion(state, item);
+  renderDocLinks(dom.researchList, docs);
+  dom.researchTitle.textContent = docs.length ? "調べる" : "";
+  dom.researchPanel.hidden = docs.length === 0;
+}
+
+function docsForQuestion(state, item) {
+  if (!state.currentDeck) {
+    throw new Error("study deck is not selected");
+  }
+  if (CHOICE_DOC_QUESTION_TYPES.has(item.question.type)) {
+    return docsForChoiceCards(state.currentDeck, state.currentChoices);
+  }
+  return uniqueDocsForCards([item.card]);
+}
+
+function docsForChoiceCards(deck, choices) {
+  const cards = [];
+  for (const choice of choices) {
+    cards.push(cardById(deck, choice.cardId));
+  }
+  return uniqueDocsForCards(cards);
+}
+
+function cardById(deck, cardId) {
+  const normalizedCardId = requiredChoiceText(cardId, "choice.cardId");
+  for (const card of deck.cards) {
+    if (card.id === normalizedCardId) {
+      return card;
+    }
+  }
+  throw new Error("study choice card is missing: " + normalizedCardId);
+}
+
+function uniqueDocsForCards(cards) {
+  const docs = [];
+  const urls = new Set();
+  for (const card of cards) {
+    if (!Array.isArray(card.docs) || !card.docs.length) {
+      throw new Error("study card " + card.id + " docs must be a non-empty array");
+    }
+    for (const link of card.docs) {
+      const url = requiredChoiceText(link.url, "doc.url");
+      if (urls.has(url)) {
+        continue;
+      }
+      urls.add(url);
+      docs.push({
+        label: requiredChoiceText(link.label, "doc.label"),
+        url,
+        source: requiredChoiceText(link.source, "doc.source"),
+      });
+    }
+  }
+  return docs;
+}
+
+function renderDocLinks(list, docs) {
+  clearDocList(list);
+  for (const link of docs) {
+    const anchor = document.createElement("a");
+    anchor.className = "study-doc-link";
+    anchor.setAttribute("href", link.url);
+    anchor.setAttribute("target", "_blank");
+    anchor.setAttribute("rel", "noopener noreferrer");
+    anchor.textContent = link.label + " / " + link.source;
+    list.append(anchor);
+  }
+}
+
+function clearDocList(list) {
+  list.textContent = "";
+  if (Array.isArray(list.children)) {
+    list.children.length = 0;
+    list.innerHTML = "";
+  }
+}
+
+function clearResearchDocs(dom) {
+  dom.researchPanel.hidden = true;
+  dom.researchTitle.textContent = "";
+  clearDocList(dom.researchList);
+}
+
+function renderAnswerDocs(dom, card) {
+  const docs = uniqueDocsForCards([card]);
+  renderDocLinks(dom.answerDocsList, docs);
+  dom.answerDocsPanel.hidden = docs.length === 0;
+}
+
+function clearAnswerDocs(dom) {
+  dom.answerDocsPanel.hidden = true;
+  clearDocList(dom.answerDocsList);
 }
 
 function splitStudyExample(card) {
@@ -4643,6 +4797,7 @@ function renderAnsweredQuestion(dom, item, choice, correctText, resultDetail) {
   dom.lessonPanel.hidden = false;
   dom.answerPanel.hidden = false;
   renderAnswerExample(dom, item, correctText);
+  renderAnswerDocs(dom, item.card);
   renderTags(dom, item.card.tags);
   dom.resultPanel.hidden = false;
   dom.resultTitle.textContent = choice.correct ? "正解" : "不正解";
@@ -4701,7 +4856,9 @@ function renderSessionComplete(dom, state, message) {
   dom.questionType.textContent = "";
   dom.question.textContent = "";
   clearQuestionCode(dom);
+  clearResearchDocs(dom);
   dom.choiceList.textContent = "";
+  clearAnswerDocs(dom);
   dom.resultPanel.hidden = true;
   dom.resultTitle.textContent = "";
   dom.resultDetail.textContent = "";
@@ -8218,6 +8375,10 @@ function renderStudyPage() {
                 <span class="study-example-label">コード</span>
                 <pre id="study-question-code" class="study-example-code"></pre>
               </div>
+              <div id="study-research-panel" class="study-research-panel" hidden>
+                <span id="study-research-title" class="study-research-title"></span>
+                <div id="study-research-list" class="study-doc-link-list"></div>
+              </div>
               <div id="study-choice-list" class="study-choice-list"></div>
             </section>
             <div id="study-lesson-panel" class="study-lesson-panel">
@@ -8234,6 +8395,10 @@ function renderStudyPage() {
                       <span class="study-example-label">出力</span>
                       <pre id="study-card-example-output" class="study-example-output"></pre>
                     </div>
+                  </div>
+                  <div id="study-answer-docs-panel" class="study-answer-docs-panel" hidden>
+                    <span class="study-example-label">公式ドキュメント</span>
+                    <div id="study-answer-docs-list" class="study-doc-link-list"></div>
                   </div>
                 </div>
                 <div id="study-card-tags" class="study-tag-row"></div>

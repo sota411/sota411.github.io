@@ -283,10 +283,15 @@ async function runStudyScript(script, decks, options = {}) {
     "study-question",
     "study-question-code-block",
     "study-question-code",
+    "study-research-panel",
+    "study-research-title",
+    "study-research-list",
     "study-choice-list",
     "study-result-panel",
     "study-result-title",
     "study-result-detail",
+    "study-answer-docs-panel",
+    "study-answer-docs-list",
     "study-next-card",
     "study-repeat-card",
     "study-summary",
@@ -346,6 +351,10 @@ function studyQuestion(id, overrides = {}) {
   return question;
 }
 
+function studyDocs(label, url) {
+  return [{ label, url, source: "MDN" }];
+}
+
 function sampleStudyDeck() {
   return {
     id: "sample",
@@ -358,6 +367,7 @@ function sampleStudyDeck() {
         front: "Array.prototype.map",
         back: "配列の各要素を変換し、同じ長さの新しい配列を返す。",
         example: "[1].map((n) => n + 1) // [2]",
+        docs: studyDocs("Array.prototype.map()", "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/map"),
         tags: ["array"],
         questions: [
           studyQuestion("one-output", {
@@ -366,20 +376,20 @@ function sampleStudyDeck() {
             code: "[1].map((n) => n + 1)",
             explanation: "1 に 1 を足した値を配列に入れて返します。",
             choices: [
-              { id: "one-output", text: "[2]", correct: true },
-              { id: "two-output", text: "2", correct: false },
-              { id: "three-output", text: "[1]", correct: false },
-              { id: "four-output", text: "undefined", correct: false },
+              { id: "one-output", text: "[2]", correct: true, cardId: "one" },
+              { id: "two-output", text: "2", correct: false, cardId: "two" },
+              { id: "three-output", text: "[1]", correct: false, cardId: "three" },
+              { id: "four-output", text: "undefined", correct: false, cardId: "four" },
             ],
           }),
           studyQuestion("one-use", {
             prompt: "配列の件数は変えず、各要素を別の値に変換したい。どれを使う？",
             explanation: "map は同じ長さの新しい配列を返します。",
             choices: [
-              { id: "one", text: "Array.prototype.map", correct: true },
-              { id: "two", text: "Array.prototype.filter", correct: false },
-              { id: "three", text: "Array.prototype.reduce", correct: false },
-              { id: "four", text: "Array.prototype.find", correct: false },
+              { id: "one", text: "Array.prototype.map", correct: true, cardId: "one" },
+              { id: "two", text: "Array.prototype.filter", correct: false, cardId: "two" },
+              { id: "three", text: "Array.prototype.reduce", correct: false, cardId: "three" },
+              { id: "four", text: "Array.prototype.find", correct: false, cardId: "four" },
             ],
           }),
         ],
@@ -388,15 +398,16 @@ function sampleStudyDeck() {
         id: "two",
         front: "Array.prototype.filter",
         back: "条件を満たす要素だけを残した新しい配列を返す。",
+        docs: studyDocs("Array.prototype.filter()", "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/filter"),
         tags: ["array"],
         questions: [
           studyQuestion("two-use", {
             prompt: "条件に合う要素だけを残したい。どれを使う？",
             choices: [
-              { id: "two", text: "Array.prototype.filter", correct: true },
-              { id: "one", text: "Array.prototype.map", correct: false },
-              { id: "three", text: "Array.prototype.reduce", correct: false },
-              { id: "four", text: "Array.prototype.find", correct: false },
+              { id: "two", text: "Array.prototype.filter", correct: true, cardId: "two" },
+              { id: "one", text: "Array.prototype.map", correct: false, cardId: "one" },
+              { id: "three", text: "Array.prototype.reduce", correct: false, cardId: "three" },
+              { id: "four", text: "Array.prototype.find", correct: false, cardId: "four" },
             ],
           }),
         ],
@@ -405,15 +416,16 @@ function sampleStudyDeck() {
         id: "three",
         front: "Array.prototype.reduce",
         back: "配列を 1 つの値へ畳み込む。",
+        docs: studyDocs("Array.prototype.reduce()", "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/reduce"),
         tags: ["array"],
         questions: [
           studyQuestion("three-use", {
             prompt: "合計のような単一の結果を作りたい。どれを使う？",
             choices: [
-              { id: "three", text: "Array.prototype.reduce", correct: true },
-              { id: "one", text: "Array.prototype.map", correct: false },
-              { id: "two", text: "Array.prototype.filter", correct: false },
-              { id: "four", text: "Array.prototype.find", correct: false },
+              { id: "three", text: "Array.prototype.reduce", correct: true, cardId: "three" },
+              { id: "one", text: "Array.prototype.map", correct: false, cardId: "one" },
+              { id: "two", text: "Array.prototype.filter", correct: false, cardId: "two" },
+              { id: "four", text: "Array.prototype.find", correct: false, cardId: "four" },
             ],
           }),
         ],
@@ -422,15 +434,16 @@ function sampleStudyDeck() {
         id: "four",
         front: "Array.prototype.find",
         back: "条件を満たす最初の要素を返す。",
+        docs: studyDocs("Array.prototype.find()", "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/find"),
         tags: ["array"],
         questions: [
           studyQuestion("four-use", {
             prompt: "条件に合う最初の要素そのものがほしい。どれを使う？",
             choices: [
-              { id: "four", text: "Array.prototype.find", correct: true },
-              { id: "one", text: "Array.prototype.map", correct: false },
-              { id: "two", text: "Array.prototype.filter", correct: false },
-              { id: "three", text: "Array.prototype.reduce", correct: false },
+              { id: "four", text: "Array.prototype.find", correct: true, cardId: "four" },
+              { id: "one", text: "Array.prototype.map", correct: false, cardId: "one" },
+              { id: "two", text: "Array.prototype.filter", correct: false, cardId: "two" },
+              { id: "three", text: "Array.prototype.reduce", correct: false, cardId: "three" },
             ],
           }),
         ],
@@ -2619,8 +2632,12 @@ describe("createHandler study flow", () => {
     expect(html).toContain('id="study-question-type"');
     expect(html).toContain('id="study-question"');
     expect(html).toContain('id="study-question-code"');
+    expect(html).toContain('id="study-research-panel"');
+    expect(html).toContain('id="study-research-list"');
     expect(html).toContain('id="study-choice-list"');
     expect(html).toContain('id="study-result-panel"');
+    expect(html).toContain('id="study-answer-docs-panel"');
+    expect(html).toContain('id="study-answer-docs-list"');
     expect(html).toContain('role="status" aria-live="polite" aria-atomic="true"');
     expect(html).toContain("次の問題");
     expect(html).toContain("この問題をもう一度");
@@ -2643,10 +2660,21 @@ describe("createHandler study flow", () => {
     expect(() => validateStudyDecks(body.decks)).not.toThrow();
     for (const deck of body.decks) {
       for (const card of deck.cards) {
+        expect(card.docs.length).toBeGreaterThanOrEqual(1);
+        for (const link of card.docs) {
+          expect(link).toEqual({
+            label: expect.any(String),
+            url: expect.stringMatching(/^https:\/\//),
+            source: expect.any(String),
+          });
+        }
         expect(card.questions.length).toBeGreaterThanOrEqual(2);
         for (const question of card.questions) {
           const correctChoice = question.choices.find((choice) => choice.correct);
           expect(correctChoice.text).not.toBe(question.explanation);
+          for (const choice of question.choices) {
+            expect(deck.cards.some((choiceCard) => choiceCard.id === choice.cardId)).toBe(true);
+          }
         }
       }
     }
@@ -2663,6 +2691,7 @@ describe("createHandler study flow", () => {
           id: "a",
           front: "Alpha",
           back: "Alpha back",
+          docs: studyDocs("Alpha", "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/map"),
           questions: [
             studyQuestion("a-use", {
               choices: [
@@ -2685,12 +2714,14 @@ describe("createHandler study flow", () => {
           id: "a",
           front: "Alpha",
           back: "Alpha back",
+          docs: studyDocs("Alpha", "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/map"),
           questions: [studyQuestion("same-id")],
         },
         {
           id: "b",
           front: "Beta",
           back: "Beta back",
+          docs: studyDocs("Beta", "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/filter"),
           questions: [studyQuestion("same-id")],
         },
       ],
@@ -2705,6 +2736,7 @@ describe("createHandler study flow", () => {
           id: "a",
           front: "Array.prototype.map",
           back: "Alpha back",
+          docs: studyDocs("Array.prototype.map()", "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/map"),
           questions: [studyQuestion("a-use", {
             prompt: "Array.prototype.map を使う場面はどれ？",
             choices: [
@@ -2721,6 +2753,57 @@ describe("createHandler study flow", () => {
     expect(() => validateStudyDecks([deck])).toThrow("study question invalid-choices:a:a-use choices must contain exactly four choices");
     expect(() => validateStudyDecks([duplicateQuestionDeck])).toThrow("duplicate study question id: duplicate-question:same-id");
     expect(() => validateStudyDecks([leakedAnswerDeck])).toThrow("study question leaked-answer:a:a-use choose-api prompt must not contain the answer text");
+  });
+
+  it("rejects study decks with missing or unsafe documentation links", () => {
+    const missingDocsDeck = {
+      id: "missing-docs",
+      title: "Missing Docs",
+      description: "Missing docs",
+      version: 1,
+      cards: [
+        {
+          id: "a",
+          front: "Alpha",
+          back: "Alpha back",
+          questions: [studyQuestion("a-use")],
+        },
+      ],
+    };
+    const httpDocsDeck = {
+      id: "http-docs",
+      title: "HTTP Docs",
+      description: "HTTP docs",
+      version: 1,
+      cards: [
+        {
+          id: "a",
+          front: "Alpha",
+          back: "Alpha back",
+          docs: studyDocs("Alpha", "http://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/map"),
+          questions: [studyQuestion("a-use")],
+        },
+      ],
+    };
+    const untrustedDocsDeck = {
+      id: "untrusted-docs",
+      title: "Untrusted Docs",
+      description: "Untrusted docs",
+      version: 1,
+      cards: [
+        {
+          id: "a",
+          front: "Alpha",
+          back: "Alpha back",
+          docs: studyDocs("Alpha", "https://example.com/docs/alpha"),
+          questions: [studyQuestion("a-use")],
+        },
+      ],
+    };
+
+    expect(() => validateStudyDecks([missingDocsDeck])).toThrow("study card missing-docs:a docs must be a non-empty array");
+    expect(() => validateStudyDecks([httpDocsDeck])).toThrow("study card http-docs:a doc Alpha url must use https");
+    expect(() => validateStudyDecks([untrustedDocsDeck])).toThrow("study card untrusted-docs:a doc Alpha host is not allowed: example.com");
   });
 
   it("serves the study script as a parseable static asset", async () => {
@@ -2848,10 +2931,17 @@ describe("createHandler study flow", () => {
     expect(result.document.getElementById("study-question").textContent).toBe("このコードの出力はどれ？");
     expect(result.document.getElementById("study-question-code-block").hidden).toBe(false);
     expect(result.document.getElementById("study-question-code").textContent).toBe("[1].map((n) => n + 1)");
+    expect(result.document.getElementById("study-research-panel").hidden).toBe(false);
+    expect(result.document.getElementById("study-research-title").textContent).toBe("調べる");
+    expect(result.document.getElementById("study-research-list").children).toHaveLength(1);
+    expect(result.document.getElementById("study-research-list").children[0].attributes.href).toBe(
+      "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/map",
+    );
     expect(result.document.getElementById("study-choice-list").children.map((child) => child.textContent)).toContain("[2]");
     expect(result.document.getElementById("study-choice-list").children.map((child) => child.textContent)).not.toContain("Array.prototype.map");
     expect(result.document.getElementById("study-card-back").textContent).toBe("");
     expect(result.document.getElementById("study-card-example-code").textContent).toBe("");
+    expect(result.document.getElementById("study-answer-docs-panel").hidden).toBe(true);
 
     const correctChoice = result.document.getElementById("study-choice-list").children.find((child) => child.dataset.correct === "true");
     expect(correctChoice.textContent).toBe("[2]");
@@ -2888,6 +2978,10 @@ describe("createHandler study flow", () => {
     expect(result.document.getElementById("study-card-example-code").textContent).toBe("[1].map((n) => n + 1)");
     expect(result.document.getElementById("study-example-output-block").hidden).toBe(false);
     expect(result.document.getElementById("study-card-example-output").textContent).toBe("[2]");
+    expect(result.document.getElementById("study-answer-docs-panel").hidden).toBe(false);
+    expect(result.document.getElementById("study-answer-docs-list").children[0].attributes.href).toBe(
+      "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/map",
+    );
     expect(result.document.getElementById("study-result-title").textContent).toBe("正解");
     expect(result.document.getElementById("study-next-card").hidden).toBe(false);
     expect(result.document.getElementById("study-repeat-card").hidden).toBe(false);
@@ -2954,6 +3048,13 @@ describe("createHandler study flow", () => {
     expect(result.document.getElementById("study-question").textContent).toBe("配列の件数は変えず、各要素を別の値に変換したい。どれを使う？");
     expect(result.document.getElementById("study-card-front").textContent).toBe("");
     expect(result.document.getElementById("study-result-panel").hidden).toBe(true);
+    expect(result.document.getElementById("study-research-list").children).toHaveLength(4);
+    expect(result.document.getElementById("study-research-list").children.map((child) => child.attributes.href)).toEqual(expect.arrayContaining([
+      "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/map",
+      "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/filter",
+      "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/reduce",
+      "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/find",
+    ]));
   });
 
   it("repeats a question without advancing SRS a second time", async () => {
