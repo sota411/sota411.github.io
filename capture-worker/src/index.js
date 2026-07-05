@@ -185,7 +185,7 @@ body {
 
 .mode-switch {
   display: inline-grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(42px, 1fr));
   gap: 3px;
   border: 1px solid var(--line);
   border-radius: 999px;
@@ -194,13 +194,14 @@ body {
 }
 
 .mode-switch-link {
-  min-width: 54px;
+  min-width: 0;
   min-height: 28px;
+  padding: 0 3px;
   display: inline-grid;
   place-items: center;
   border-radius: 999px;
   color: var(--muted);
-  font-size: 12px;
+  font-size: 10px;
   font-weight: 800;
   line-height: 1;
   text-decoration: none;
@@ -855,7 +856,7 @@ a:focus-visible {
 
 .study-primary-button,
 .study-secondary-button,
-.study-grade-button {
+.study-choice-button {
   min-height: 46px;
   border-radius: 7px;
   cursor: pointer;
@@ -955,39 +956,74 @@ a:focus-visible {
 }
 
 .study-card-actions,
-.study-grade-row,
 .study-summary-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
 }
 
-.study-grade-row {
+.study-choice-panel {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
 }
 
-.study-grade-button {
+.study-choice-list {
+  display: grid;
+  gap: 10px;
+}
+
+.study-choice-button {
   border: 1px solid var(--line-strong);
   background: #ffffff;
   color: #242424;
+  padding: 12px 14px;
+  text-align: left;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
 }
 
-.study-grade-again {
+.study-choice-button[disabled] {
+  cursor: default;
+}
+
+.study-choice-button[data-state="correct"] {
+  border-color: rgba(63, 122, 84, 0.45);
+  background: rgba(63, 122, 84, 0.09);
+  color: var(--success);
+}
+
+.study-choice-button[data-state="wrong"] {
+  border-color: rgba(180, 35, 58, 0.45);
+  background: rgba(180, 35, 58, 0.08);
   color: var(--danger);
 }
 
-.study-grade-hard {
-  color: var(--warning);
+.study-result-panel {
+  display: grid;
+  gap: 8px;
+  border-radius: 7px;
+  background: #f3f3f1;
+  padding: 14px;
 }
 
-.study-grade-good {
-  color: var(--success);
+.study-result-title {
+  margin: 0;
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 850;
+  line-height: 1.4;
+}
+
+.study-result-detail {
+  margin: 0;
+  color: #444444;
+  font-size: 14px;
+  line-height: 1.6;
 }
 
 .study-summary-list {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
 }
 
@@ -1946,11 +1982,11 @@ a:focus-visible {
 
   .composer-topbar .mode-switch,
   .self-topbar .mode-switch {
-    width: min(320px, 78vw);
+    width: clamp(230px, 72vw, 280px);
   }
 
   .composer-topbar .mode-switch {
-    flex: 0 0 min(320px, 78vw);
+    flex: 0 0 clamp(230px, 72vw, 280px);
   }
 
   .self-stage {
@@ -1972,7 +2008,7 @@ a:focus-visible {
   }
 
   .study-metric-row,
-  .study-grade-row,
+  .study-choice-list,
   .study-summary-list {
     grid-template-columns: 1fr;
   }
@@ -4009,6 +4045,71 @@ function buildQueue(deck, reviews, nowMs, newLimit = NEW_CARDS_PER_SESSION) {
   return dueItems.concat(newItems);
 }
 
+function buildChoices(deck, card, choiceCount = 4) {
+  if (!deck || typeof deck !== "object" || !Array.isArray(deck.cards)) {
+    throw new Error("deck must include cards");
+  }
+  if (!card || typeof card !== "object") {
+    throw new Error("card must be an object");
+  }
+  if (!Number.isInteger(choiceCount) || choiceCount < 2) {
+    throw new Error("choiceCount must be an integer greater than 1");
+  }
+
+  const correctText = requiredChoiceText(card.back, "card.back");
+  const seen = new Set([correctText]);
+  const distractors = [];
+  for (const candidate of deck.cards) {
+    if (!candidate || candidate.id === card.id) {
+      continue;
+    }
+    const text = requiredChoiceText(candidate.back, "candidate.back");
+    if (seen.has(text)) {
+      continue;
+    }
+    seen.add(text);
+    distractors.push({
+      cardId: candidate.id,
+      text,
+      score: stableChoiceScore(deck.id + ":" + card.id + ":" + candidate.id),
+    });
+  }
+
+  distractors.sort((left, right) => left.score - right.score);
+  const choices = distractors.slice(0, choiceCount - 1).map((candidate) => ({
+    cardId: candidate.cardId,
+    text: candidate.text,
+    correct: false,
+  }));
+  const correctChoice = {
+    cardId: card.id,
+    text: correctText,
+    correct: true,
+  };
+  const correctIndex = stableChoiceScore(deck.id + ":" + card.id + ":correct") % (choices.length + 1);
+  choices.splice(correctIndex, 0, correctChoice);
+  return choices;
+}
+
+function requiredChoiceText(value, label) {
+  if (typeof value !== "string" || !value.trim()) {
+    throw new Error(label + " must be a non-empty string");
+  }
+  return value;
+}
+
+function stableChoiceScore(seed) {
+  if (typeof seed !== "string" || !seed) {
+    throw new Error("choice seed must be a non-empty string");
+  }
+  let hash = 2166136261;
+  for (let index = 0; index < seed.length; index += 1) {
+    hash ^= seed.charCodeAt(index);
+    hash = Math.imul(hash, 16777619);
+  }
+  return hash >>> 0;
+}
+
 async function openStudyDb() {
   if (typeof indexedDB === "undefined") {
     throw new Error("IndexedDB is not available");
@@ -4098,9 +4199,11 @@ async function initStudy() {
     reviews: [],
     currentDeck: null,
     queue: [],
+    currentChoices: [],
     sessionTotal: 0,
     completedCount: 0,
-    sessionStats: { again: 0, hard: 0, good: 0 },
+    sessionStats: { again: 0, good: 0 },
+    isAnswering: false,
   };
 
   let serviceWorkerWarning = "";
@@ -4116,10 +4219,8 @@ async function initStudy() {
 
   dom.backToDecks.addEventListener("click", () => showDecks(dom, state));
   dom.summaryBack.addEventListener("click", () => showDecks(dom, state));
-  dom.showAnswer.addEventListener("click", () => revealAnswer(dom));
-  dom.gradeAgain.addEventListener("click", () => gradeCurrent(dom, state, "again").catch((error) => setStudyStatus(dom, errorMessage(error), "error")));
-  dom.gradeHard.addEventListener("click", () => gradeCurrent(dom, state, "hard").catch((error) => setStudyStatus(dom, errorMessage(error), "error")));
-  dom.gradeGood.addEventListener("click", () => gradeCurrent(dom, state, "good").catch((error) => setStudyStatus(dom, errorMessage(error), "error")));
+  dom.startQuiz.addEventListener("click", () => showChoices(dom, state));
+  dom.nextCard.addEventListener("click", () => renderCurrentCard(dom, state));
 
   setStudyStatus(dom, "読み込み中...");
   state.decks = await fetchStudyDecks();
@@ -4143,11 +4244,13 @@ function readStudyDom() {
     cardBack: document.getElementById("study-card-back"),
     cardExample: document.getElementById("study-card-example"),
     cardTags: document.getElementById("study-card-tags"),
-    showAnswer: document.getElementById("study-show-answer"),
-    gradeRow: document.getElementById("study-grade-row"),
-    gradeAgain: document.getElementById("study-grade-again"),
-    gradeHard: document.getElementById("study-grade-hard"),
-    gradeGood: document.getElementById("study-grade-good"),
+    startQuiz: document.getElementById("study-start-quiz"),
+    choicePanel: document.getElementById("study-choice-panel"),
+    choiceList: document.getElementById("study-choice-list"),
+    resultPanel: document.getElementById("study-result-panel"),
+    resultTitle: document.getElementById("study-result-title"),
+    resultDetail: document.getElementById("study-result-detail"),
+    nextCard: document.getElementById("study-next-card"),
     summary: document.getElementById("study-summary"),
     summaryList: document.getElementById("study-summary-list"),
     summaryBack: document.getElementById("study-summary-back"),
@@ -4241,9 +4344,11 @@ function startSession(dom, state, deck) {
   const nowMs = Date.now();
   state.currentDeck = deck;
   state.queue = buildQueue(deck, state.reviews, nowMs, NEW_CARDS_PER_SESSION);
+  state.currentChoices = [];
   state.sessionTotal = state.queue.length;
   state.completedCount = 0;
-  state.sessionStats = { again: 0, hard: 0, good: 0 };
+  state.sessionStats = { again: 0, good: 0 };
+  state.isAnswering = false;
   dom.deckView.hidden = true;
   dom.sessionView.hidden = false;
   dom.summary.hidden = true;
@@ -4263,6 +4368,7 @@ function showDecks(dom, state) {
   dom.sessionView.hidden = true;
   dom.deckView.hidden = false;
   dom.summary.hidden = true;
+  state.currentChoices = [];
   state.currentDeck = null;
   state.queue = [];
   renderDeckList(dom, state);
@@ -4281,9 +4387,15 @@ function renderCurrentCard(dom, state) {
   dom.summary.hidden = true;
   dom.cardFront.textContent = item.card.front;
   dom.cardBack.textContent = item.card.back;
-  dom.answerPanel.hidden = true;
-  dom.showAnswer.hidden = false;
-  dom.gradeRow.hidden = true;
+  dom.answerPanel.hidden = false;
+  dom.startQuiz.hidden = false;
+  dom.choicePanel.hidden = true;
+  dom.resultPanel.hidden = true;
+  dom.resultTitle.textContent = "";
+  dom.resultDetail.textContent = "";
+  dom.nextCard.hidden = true;
+  state.currentChoices = buildChoices(state.currentDeck, item.card);
+  renderChoices(dom, state);
   renderExample(dom, item.card);
   renderTags(dom, item.card.tags);
   const currentNumber = state.completedCount + 1;
@@ -4314,25 +4426,87 @@ function renderTags(dom, tags) {
   }
 }
 
-function revealAnswer(dom) {
-  dom.answerPanel.hidden = false;
-  dom.showAnswer.hidden = true;
-  dom.gradeRow.hidden = false;
+function renderChoices(dom, state) {
+  dom.choiceList.textContent = "";
+  for (const choice of state.currentChoices) {
+    const button = document.createElement("button");
+    button.className = "study-choice-button";
+    button.type = "button";
+    button.dataset.correct = choice.correct ? "true" : "false";
+    button.textContent = choice.text;
+    button.addEventListener("click", () => answerChoice(dom, state, choice).catch((error) => setStudyStatus(dom, errorMessage(error), "error")));
+    dom.choiceList.append(button);
+  }
 }
 
-async function gradeCurrent(dom, state, grade) {
-  const item = state.queue.shift();
+function showChoices(dom, state) {
+  if (!state.queue.length) {
+    return;
+  }
+  dom.answerPanel.hidden = true;
+  dom.choicePanel.hidden = false;
+  dom.startQuiz.hidden = true;
+  dom.resultPanel.hidden = true;
+  const firstChoice = dom.choiceList.children[0];
+  if (firstChoice && typeof firstChoice.focus === "function") {
+    firstChoice.focus();
+  }
+}
+
+async function answerChoice(dom, state, choice) {
+  if (state.isAnswering) {
+    return;
+  }
+  const item = state.queue[0];
   if (!item || !state.currentDeck) {
     return;
   }
+  state.isAnswering = true;
   const nowMs = Date.now();
+  const grade = choice.correct ? "good" : "again";
   const review = item.review || createDefaultReviewState(state.currentDeck.id, item.card.id, nowMs);
   const nextReview = scheduleReview(review, grade, nowMs);
-  await saveReview(nextReview, grade, nowMs);
-  replaceReview(state, nextReview);
-  state.sessionStats[grade] += 1;
-  state.completedCount += 1;
-  renderCurrentCard(dom, state);
+  try {
+    await saveReview(nextReview, grade, nowMs);
+    state.queue.shift();
+    replaceReview(state, nextReview);
+    state.sessionStats[grade] += 1;
+    state.completedCount += 1;
+    markChoices(dom, choice);
+    dom.answerPanel.hidden = false;
+    dom.resultPanel.hidden = false;
+    dom.resultTitle.textContent = choice.correct ? "正解" : "不正解";
+    dom.resultDetail.textContent = choice.correct
+      ? "次回は " + formatStudyDue(nextReview, nowMs) + " に出題します。"
+      : "正解は「" + item.card.back + "」です。10分後にもう一度出題します。";
+    dom.nextCard.hidden = false;
+    if (typeof dom.nextCard.focus === "function") {
+      dom.nextCard.focus();
+    }
+    dom.progressFill.style.width = state.sessionTotal ? Math.round(state.completedCount / state.sessionTotal * 100) + "%" : "0%";
+  } finally {
+    state.isAnswering = false;
+  }
+}
+
+function markChoices(dom, selectedChoice) {
+  for (const button of dom.choiceList.children) {
+    button.disabled = true;
+    if (button.dataset.correct === "true") {
+      button.dataset.state = "correct";
+    }
+    if (!selectedChoice.correct && button.textContent === selectedChoice.text) {
+      button.dataset.state = "wrong";
+    }
+  }
+}
+
+function formatStudyDue(review, nowMs) {
+  const waitMs = Math.max(0, Number(review.dueAt) - nowMs);
+  if (waitMs < DAY_MS) {
+    return Math.max(1, Math.ceil(waitMs / 60000)) + "分後";
+  }
+  return Math.max(1, Math.ceil(waitMs / DAY_MS)) + "日後";
 }
 
 function replaceReview(state, review) {
@@ -4347,16 +4521,20 @@ function renderSessionComplete(dom, state, message) {
   dom.cardExample.hidden = true;
   dom.cardExample.textContent = "";
   dom.cardTags.textContent = "";
-  dom.showAnswer.hidden = true;
-  dom.gradeRow.hidden = true;
+  dom.startQuiz.hidden = true;
+  dom.choicePanel.hidden = true;
+  dom.choiceList.textContent = "";
+  dom.resultPanel.hidden = true;
+  dom.resultTitle.textContent = "";
+  dom.resultDetail.textContent = "";
+  dom.nextCard.hidden = true;
   dom.progressLabel.textContent = state.sessionTotal + " / " + state.sessionTotal;
   dom.progressFill.style.width = "100%";
   dom.summary.hidden = false;
   dom.summaryList.textContent = "";
   dom.summaryList.append(
-    summaryItem("覚えた", state.sessionStats.good),
-    summaryItem("怪しい", state.sessionStats.hard),
-    summaryItem("忘れた", state.sessionStats.again)
+    summaryItem("正解", state.sessionStats.good),
+    summaryItem("不正解", state.sessionStats.again)
   );
   setStudyStatus(dom, message);
 }
@@ -7862,13 +8040,17 @@ function renderStudyPage() {
               <div id="study-card-tags" class="study-tag-row"></div>
             </article>
             <div class="study-card-actions">
-              <button id="study-show-answer" class="study-primary-button" type="button">答えを見る</button>
+              <button id="study-start-quiz" class="study-primary-button" type="button">四択で確認</button>
             </div>
-            <div id="study-grade-row" class="study-grade-row" hidden>
-              <button id="study-grade-again" class="study-grade-button study-grade-again" type="button" data-grade="again">忘れた</button>
-              <button id="study-grade-hard" class="study-grade-button study-grade-hard" type="button" data-grade="hard">怪しい</button>
-              <button id="study-grade-good" class="study-grade-button study-grade-good" type="button" data-grade="good">覚えた</button>
-            </div>
+            <section id="study-choice-panel" class="study-choice-panel" aria-labelledby="study-choice-title" hidden>
+              <h3 id="study-choice-title" class="visually-hidden">確認問題</h3>
+              <div id="study-choice-list" class="study-choice-list"></div>
+            </section>
+            <section id="study-result-panel" class="study-result-panel" role="status" aria-live="polite" aria-atomic="true" hidden>
+              <p id="study-result-title" class="study-result-title"></p>
+              <p id="study-result-detail" class="study-result-detail"></p>
+              <button id="study-next-card" class="study-primary-button" type="button" hidden>次のカード</button>
+            </section>
           </section>
 
           <section id="study-summary" class="view-section" aria-labelledby="study-summary-title" hidden>

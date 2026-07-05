@@ -60,21 +60,20 @@
 
 ## 学習ページ
 
-`GET /study` は、JS/TS メソッド、git/Linux コマンド、Web 基礎、SQL 文法を暗記するためのフラッシュカード画面です。画面本体は他ページと同じく Cloudflare Access で本人だけに制限します。カード内容は公開してよい静的データとして `GET /assets/study-decks.json` で返します。
+`GET /study` は、JS/TS メソッド、git/Linux コマンド、Web 基礎、SQL 文法を暗記するためのフラッシュカード画面です。画面本体は他ページと同じく Cloudflare Access で本人だけに制限します。カード内容は公開してよい静的データとして `GET /assets/study-decks.json` で返します。各カードは用語と説明を先に表示し、例があるカードでは例も表示します。`四択で確認` から理解確認を始めます。
 
 学習履歴はブラウザの IndexedDB `capture-study` に保存します。store は `reviews` と `history` です。回答履歴は端末ローカルだけに残り、Worker API や Vault へは送信しません。既存の共有復元用 DB `career-vault-capture` には触れません。
 
-SRS は 3 ボタンです。
+SRS は四択の正誤で更新します。
 
-| ボタン | 次回 |
+| 結果 | 次回 |
 |---|---|
-| 忘れた | 10分後に再出題し、反復回数をリセットします。 |
-| 怪しい | 新規カードは10分後に再出題します。復習カードは現在の間隔を約1.2倍にします。 |
-| 覚えた | 1日後、3日後、その後は ease 倍の間隔で出題します。 |
+| 正解 | 1日後、3日後、その後は ease 倍の間隔で出題します。 |
+| 不正解 | 10分後に再出題し、反復回数をリセットします。 |
 
 オフライン学習は、最初にオンラインで `/study` を開いた後に有効です。Service Worker が `/study`, `/assets/capture.css`, `/assets/study.js`, `/assets/study-decks.json`, manifest, favicon, 192px icon を cache します。以後の `/study` と学習 asset は stale-while-revalidate で返し、`/` は network-first の cache fallback で返します。Cloudflare Access のログインリダイレクトを cache しないよう、Service Worker は `response.ok && !response.redirected` の場合だけ `cache.put` します。
 
-デッキを追加する場合は `capture-worker/src/decks/` に deck module を追加し、`capture-worker/src/decks/index.js` の `STUDY_DECKS` 配列へ入れます。各 deck は `id`, `title`, `description`, `version`, `cards` を持ちます。カードの `id` は学習履歴のキーに使うため、文言修正後も変えないでください。
+デッキを追加する場合は `capture-worker/src/decks/` に deck module を追加し、`capture-worker/src/decks/index.js` の `STUDY_DECKS` 配列へ入れます。各 deck は `id`, `title`, `description`, `version`, `cards` を持ちます。四択を作るため、deck ごとに一意な `back` を4件以上入れてください。カードの `id` は学習履歴のキーに使うため、文言修正後も変えないでください。
 
 自己理解質問生成のローカル確認コマンド:
 

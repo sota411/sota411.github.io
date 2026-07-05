@@ -270,11 +270,13 @@ async function runStudyScript(script, decks, options = {}) {
     "study-card-back",
     "study-card-example",
     "study-card-tags",
-    "study-show-answer",
-    "study-grade-row",
-    "study-grade-again",
-    "study-grade-hard",
-    "study-grade-good",
+    "study-start-quiz",
+    "study-choice-panel",
+    "study-choice-list",
+    "study-result-panel",
+    "study-result-title",
+    "study-result-detail",
+    "study-next-card",
     "study-summary",
     "study-summary-list",
     "study-summary-back",
@@ -2012,6 +2014,22 @@ describe("createHandler PWA routes", () => {
     expect(css).toContain("overflow-y: auto;");
   });
 
+  it("keeps the shared mode switch compact after adding the study tab", async () => {
+    const handler = createHandler({ verifyAccessJwt: vi.fn().mockResolvedValue() });
+    const response = await handler(new Request("https://capture.sota411.me/assets/capture.css"), BASE_ENV);
+    const css = await response.text();
+    const modeBlock = extractCssBlock(css, ".mode-switch");
+    const linkBlock = extractCssBlock(css, ".mode-switch-link");
+    const mobileBlock = extractCssBlock(css, ".composer-topbar .mode-switch,\n  .self-topbar .mode-switch");
+    const composerMobileBlock = extractCssBlock(css, ".composer-topbar .mode-switch");
+
+    expect(modeBlock).toContain("grid-template-columns: repeat(5, minmax(42px, 1fr));");
+    expect(linkBlock).toContain("padding: 0 3px;");
+    expect(linkBlock).toContain("font-size: 10px;");
+    expect(mobileBlock).toContain("width: clamp(230px, 72vw, 280px);");
+    expect(composerMobileBlock).toContain("flex: 0 0 clamp(230px, 72vw, 280px);");
+  });
+
   it("allows the memo and answer graphic views to use the page scroll", async () => {
     const handler = createHandler({ verifyAccessJwt: vi.fn().mockResolvedValue() });
     const response = await handler(new Request("https://capture.sota411.me/assets/capture.css"), BASE_ENV);
@@ -2436,7 +2454,7 @@ describe("createHandler study flow", () => {
     expect(body.error).toBe("Missing Cloudflare Access token");
   });
 
-  it("serves the study page with the shared navigation and grading controls", async () => {
+  it("serves the study page with the shared navigation and choice controls", async () => {
     const handler = createHandler({ verifyAccessJwt: vi.fn().mockResolvedValue() });
     const response = await handler(new Request("https://capture.sota411.me/study"), BASE_ENV);
     const html = await response.text();
@@ -2454,12 +2472,13 @@ describe("createHandler study flow", () => {
     expect(topbar).toContain('href="/study" aria-current="page"');
     expect(html).toContain('id="study-deck-view"');
     expect(html).toContain('id="study-session-view"');
-    expect(html).toContain('id="study-grade-again"');
-    expect(html).toContain('id="study-grade-hard"');
-    expect(html).toContain('id="study-grade-good"');
-    expect(html).toContain("忘れた");
-    expect(html).toContain("怪しい");
-    expect(html).toContain("覚えた");
+    expect(html).toContain('id="study-start-quiz"');
+    expect(html).toContain('id="study-choice-panel"');
+    expect(html).toContain('id="study-choice-list"');
+    expect(html).toContain('id="study-result-panel"');
+    expect(html).toContain('role="status" aria-live="polite" aria-atomic="true"');
+    expect(html).toContain("四択で確認");
+    expect(html).toContain("次のカード");
   });
 
   it("serves validated public study deck JSON", async () => {
@@ -2479,6 +2498,22 @@ describe("createHandler study flow", () => {
     expect(() => validateStudyDecks(body.decks)).not.toThrow();
   });
 
+  it("rejects study decks that cannot build four unique choices", () => {
+    const deck = {
+      id: "too-small",
+      title: "Too Small",
+      description: "Not enough unique answers",
+      version: 1,
+      cards: [
+        { id: "a", front: "A", back: "Same" },
+        { id: "b", front: "B", back: "Same" },
+        { id: "c", front: "C", back: "Other" },
+      ],
+    };
+
+    expect(() => validateStudyDecks([deck])).toThrow("study deck too-small must include at least four unique card backs");
+  });
+
   it("serves the study script as a parseable static asset", async () => {
     const handler = createHandler({ verifyAccessJwt: vi.fn().mockResolvedValue() });
     const response = await handler(new Request("https://capture.sota411.me/assets/study.js"), BASE_ENV);
@@ -2489,10 +2524,11 @@ describe("createHandler study flow", () => {
     expect(script).toContain("capture-study");
     expect(script).toContain("scheduleReview");
     expect(script).toContain("buildQueue");
+    expect(script).toContain("buildChoices");
     expect(script).toContain("/assets/study-decks.json");
-    expect(script).toContain("忘れた");
-    expect(script).toContain("怪しい");
-    expect(script).toContain("覚えた");
+    expect(script).toContain("study-start-quiz");
+    expect(script).toContain("正解");
+    expect(script).toContain("不正解");
     expect(script).toContain('navigator.serviceWorker.register("/service-worker.js")');
     expect(script).toContain("Service Worker の登録に失敗しました");
   });
@@ -2556,6 +2592,30 @@ describe("createHandler study flow", () => {
     expect(queue[1].review).toBe(null);
   });
 
+  it("builds deterministic four-choice options for a study card", async () => {
+    const handler = createHandler({ verifyAccessJwt: vi.fn().mockResolvedValue() });
+    const response = await handler(new Request("https://capture.sota411.me/assets/study.js"), BASE_ENV);
+    const script = await response.text();
+    const { buildChoices } = new Function(script + "; return { buildChoices };")();
+    const deck = {
+      id: "sample",
+      cards: [
+        { id: "target", front: "Target", back: "Correct answer" },
+        { id: "a", front: "A", back: "Wrong A" },
+        { id: "b", front: "B", back: "Wrong B" },
+        { id: "c", front: "C", back: "Wrong C" },
+        { id: "d", front: "D", back: "Wrong D" },
+      ],
+    };
+    const choices = buildChoices(deck, deck.cards[0]);
+
+    expect(choices).toHaveLength(4);
+    expect(choices.filter((choice) => choice.correct)).toHaveLength(1);
+    expect(choices.map((choice) => choice.text)).toContain("Correct answer");
+    expect(new Set(choices.map((choice) => choice.text)).size).toBe(4);
+    expect(buildChoices(deck, deck.cards[0])).toEqual(choices);
+  });
+
   it("runs the study browser flow and stores reviews locally only", async () => {
     const handler = createHandler({ verifyAccessJwt: vi.fn().mockResolvedValue() });
     const response = await handler(new Request("https://capture.sota411.me/assets/study.js"), BASE_ENV);
@@ -2564,7 +2624,12 @@ describe("createHandler study flow", () => {
       id: "sample",
       title: "Sample Deck",
       description: "Sample cards",
-      cards: [{ id: "one", front: "One", back: "First card", tags: ["sample"] }],
+      cards: [
+        { id: "one", front: "One", back: "First card", tags: ["sample"] },
+        { id: "two", front: "Two", back: "Second card" },
+        { id: "three", front: "Three", back: "Third card" },
+        { id: "four", front: "Four", back: "Fourth card" },
+      ],
     }];
     const result = await runStudyScript(script, decks);
     const deckList = result.document.getElementById("study-deck-list");
@@ -2574,10 +2639,14 @@ describe("createHandler study flow", () => {
     await startButton.click();
     expect(result.document.getElementById("study-session-view").hidden).toBe(false);
     expect(result.document.getElementById("study-card-front").textContent).toBe("One");
-
-    await result.document.getElementById("study-show-answer").click();
     expect(result.document.getElementById("study-answer-panel").hidden).toBe(false);
-    await result.document.getElementById("study-grade-good").click();
+    expect(result.document.getElementById("study-card-back").textContent).toBe("First card");
+
+    await result.document.getElementById("study-start-quiz").click();
+    expect(result.document.getElementById("study-answer-panel").hidden).toBe(true);
+    expect(result.document.getElementById("study-choice-panel").hidden).toBe(false);
+    const correctChoice = result.document.getElementById("study-choice-list").children.find((child) => child.dataset.correct === "true");
+    await correctChoice.click();
     for (let index = 0; index < 8; index += 1) {
       await Promise.resolve();
     }
@@ -2598,10 +2667,12 @@ describe("createHandler study flow", () => {
       cardId: "one",
       grade: "good",
     }]);
-    expect(result.document.getElementById("study-summary").hidden).toBe(false);
+    expect(result.document.getElementById("study-answer-panel").hidden).toBe(false);
+    expect(result.document.getElementById("study-result-title").textContent).toBe("正解");
+    expect(result.document.getElementById("study-next-card").hidden).toBe(false);
   });
 
-  it("does not immediately requeue forgotten cards before their due time", async () => {
+  it("stores a wrong choice as again without immediate requeue", async () => {
     const handler = createHandler({ verifyAccessJwt: vi.fn().mockResolvedValue() });
     const response = await handler(new Request("https://capture.sota411.me/assets/study.js"), BASE_ENV);
     const script = await response.text();
@@ -2609,24 +2680,68 @@ describe("createHandler study flow", () => {
       id: "sample",
       title: "Sample Deck",
       description: "Sample cards",
-      cards: [{ id: "one", front: "One", back: "First card" }],
+      cards: [
+        { id: "one", front: "One", back: "First card" },
+        { id: "two", front: "Two", back: "Second card" },
+        { id: "three", front: "Three", back: "Third card" },
+        { id: "four", front: "Four", back: "Fourth card" },
+      ],
     }];
     const result = await runStudyScript(script, decks);
     const startButton = result.document.getElementById("study-deck-list").children[0].children[3];
 
     await startButton.click();
-    await result.document.getElementById("study-show-answer").click();
-    await result.document.getElementById("study-grade-again").click();
+    await result.document.getElementById("study-start-quiz").click();
+    const wrongChoice = result.document.getElementById("study-choice-list").children.find((child) => child.dataset.correct === "false");
+    await wrongChoice.click();
     for (let index = 0; index < 8; index += 1) {
       await Promise.resolve();
     }
 
     const review = result.indexedDB.dumpStore("reviews")[0];
-    expect(result.document.getElementById("study-card-front").textContent).toBe("セッション完了");
-    expect(result.document.getElementById("study-summary").hidden).toBe(false);
+    expect(result.document.getElementById("study-result-title").textContent).toBe("不正解");
+    expect(review.cardKey).toBe("sample:one");
     expect(review.repetition).toBe(0);
     expect(review.intervalDays).toBe(0);
     expect(review.dueAt).toBe(review.lastReviewedAt + 10 * 60 * 1000);
+    expect(result.indexedDB.dumpStore("history")).toMatchObject([{
+      cardKey: "sample:one",
+      deckId: "sample",
+      cardId: "one",
+      grade: "again",
+    }]);
+  });
+
+  it("moves to the next card after answering a choice", async () => {
+    const handler = createHandler({ verifyAccessJwt: vi.fn().mockResolvedValue() });
+    const response = await handler(new Request("https://capture.sota411.me/assets/study.js"), BASE_ENV);
+    const script = await response.text();
+    const decks = [{
+      id: "sample",
+      title: "Sample Deck",
+      description: "Sample cards",
+      cards: [
+        { id: "one", front: "One", back: "First card" },
+        { id: "two", front: "Two", back: "Second card" },
+        { id: "three", front: "Three", back: "Third card" },
+        { id: "four", front: "Four", back: "Fourth card" },
+      ],
+    }];
+    const result = await runStudyScript(script, decks);
+    const startButton = result.document.getElementById("study-deck-list").children[0].children[3];
+
+    await startButton.click();
+    await result.document.getElementById("study-start-quiz").click();
+    const correctChoice = result.document.getElementById("study-choice-list").children.find((child) => child.dataset.correct === "true");
+    await correctChoice.click();
+    for (let index = 0; index < 8; index += 1) {
+      await Promise.resolve();
+    }
+    await result.document.getElementById("study-next-card").click();
+
+    expect(result.document.getElementById("study-summary").hidden).toBe(true);
+    expect(result.document.getElementById("study-card-front").textContent).toBe("Two");
+    expect(result.document.getElementById("study-result-panel").hidden).toBe(true);
   });
 });
 

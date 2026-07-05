@@ -44,8 +44,13 @@ function validateDeck(deck, deckIds) {
   }
 
   const cardIds = new Set();
+  const cardBacks = new Set();
   for (const card of deck.cards) {
     validateCard(deck.id, card, cardIds);
+    cardBacks.add(card.back);
+  }
+  if (cardBacks.size < 4) {
+    throw new Error(`study deck ${deck.id} must include at least four unique card backs`);
   }
 }
 
