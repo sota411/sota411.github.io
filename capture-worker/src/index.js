@@ -1003,9 +1003,10 @@ a:focus-visible {
   min-height: 25px;
   display: inline-grid;
   place-items: center;
+  border: 1px solid var(--line);
   border-radius: 999px;
-  background: #e8efeb;
-  color: #2f6f4e;
+  background: #f3f3f1;
+  color: #555555;
   padding: 0 10px;
   font-size: 12px;
   font-weight: 850;
@@ -1028,47 +1029,37 @@ a:focus-visible {
 .study-answer-docs-panel {
   min-width: 0;
   display: grid;
-  gap: 8px;
+  gap: 10px;
 }
 
 .study-research-panel {
-  border: 1px solid var(--line);
-  border-radius: 7px;
-  background: #f7f7f5;
-  padding: 12px;
+  border: 0;
+  background: transparent;
+  padding: 0;
 }
 
 .study-research-title {
-  color: var(--muted);
-  font-size: 11px;
+  color: #333333;
+  font-size: 12px;
   font-weight: 850;
+  letter-spacing: 0;
 }
 
 .study-doc-link-list {
   min-width: 0;
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
   gap: 8px;
 }
 
-.study-doc-link {
-  min-width: 0;
-  max-width: 100%;
-  border: 1px solid var(--line-strong);
-  border-radius: 999px;
-  background: #ffffff;
-  color: #245f45;
-  padding: 7px 10px;
-  font-size: 12px;
-  font-weight: 850;
-  line-height: 1.35;
-  overflow-wrap: anywhere;
+.study-doc-link.url-preview {
+  width: 100%;
+  color: var(--ink);
   text-decoration: none;
 }
 
-.study-doc-link:hover {
-  border-color: rgba(47, 111, 78, 0.48);
-  background: #eef5f1;
+.study-doc-link.url-preview:hover {
+  border-color: #9f9f9b;
+  background: #f7f7f5;
 }
 
 .study-choice-list {
@@ -1087,6 +1078,11 @@ a:focus-visible {
 }
 
 .study-choice-button[disabled] {
+  cursor: default;
+}
+
+.study-choice-static {
+  display: block;
   cursor: default;
 }
 
@@ -3999,6 +3995,7 @@ const RETRY_INSERT_OFFSET = 3;
 const TEN_MINUTES_MS = 10 * 60 * 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const CHOICE_DOC_QUESTION_TYPES = new Set(["choose-api", "code-fill"]);
+const LEGACY_CHOICE_ID_SUFFIXES = ["-output", "-front", "-behavior", "-compare"];
 
 function studyQuestionKey(deckId, questionId) {
   return deckId + ":" + questionId;
@@ -4175,13 +4172,26 @@ function buildChoices(question, choiceCount = 4, rng = Math.random) {
     throw new Error("question choices must match choiceCount");
   }
   return shuffleItems(question.choices.map((choice) => {
+    const id = requiredChoiceText(choice.id, "choice.id");
     return {
-      id: requiredChoiceText(choice.id, "choice.id"),
-      cardId: requiredChoiceText(choice.cardId, "choice.cardId"),
+      id,
+      cardId: choiceCardId(choice, id),
       text: requiredChoiceText(choice.text, "choice.text"),
       correct: choice.correct === true,
     };
   }), rng);
+}
+
+function choiceCardId(choice, choiceId) {
+  if ("cardId" in choice) {
+    return requiredChoiceText(choice.cardId, "choice.cardId");
+  }
+  for (const suffix of LEGACY_CHOICE_ID_SUFFIXES) {
+    if (choiceId.endsWith(suffix) && choiceId.length > suffix.length) {
+      return choiceId.slice(0, choiceId.length - suffix.length);
+    }
+  }
+  throw new Error("choice.cardId is missing for choice " + choiceId);
 }
 
 function shuffleItems(items, rng = Math.random) {
@@ -4582,7 +4592,7 @@ function clearExample(dom) {
 function renderResearchDocs(dom, state, item) {
   const docs = docsForQuestion(state, item);
   renderDocLinks(dom.researchList, docs);
-  dom.researchTitle.textContent = docs.length ? "調べる" : "";
+  dom.researchTitle.textContent = docs.length ? "公式ドキュメント" : "";
   dom.researchPanel.hidden = docs.length === 0;
 }
 
@@ -4619,9 +4629,12 @@ function uniqueDocsForCards(cards) {
   const urls = new Set();
   for (const card of cards) {
     if (!Array.isArray(card.docs) || !card.docs.length) {
-      throw new Error("study card " + card.id + " docs must be a non-empty array");
+      return [];
     }
     for (const link of card.docs) {
+      if (!link || typeof link !== "object" || Array.isArray(link)) {
+        throw new Error("study card " + card.id + " doc must be an object");
+      }
       const url = requiredChoiceText(link.url, "doc.url");
       if (urls.has(url)) {
         continue;
@@ -4638,30 +4651,42 @@ function uniqueDocsForCards(cards) {
 }
 
 function renderDocLinks(list, docs) {
-  clearDocList(list);
+  clearElementChildren(list);
   for (const link of docs) {
     const anchor = document.createElement("a");
-    anchor.className = "study-doc-link";
+    anchor.className = "study-doc-link url-preview";
     anchor.setAttribute("href", link.url);
     anchor.setAttribute("target", "_blank");
     anchor.setAttribute("rel", "noopener noreferrer");
-    anchor.textContent = link.label + " / " + link.source;
+    anchor.setAttribute("aria-label", link.label + " の公式ドキュメントを別タブで開く");
+    const content = document.createElement("div");
+    const label = document.createElement("strong");
+    label.textContent = link.label;
+    const source = document.createElement("span");
+    source.className = "study-doc-source";
+    source.textContent = docLinkSubtitle(link);
+    const mark = document.createElement("span");
+    mark.className = "preview-mark";
+    mark.setAttribute("aria-hidden", "true");
+    mark.textContent = "W.";
+    content.append(label, source);
+    anchor.append(content, mark);
     list.append(anchor);
   }
 }
 
-function clearDocList(list) {
-  list.textContent = "";
-  if (Array.isArray(list.children)) {
-    list.children.length = 0;
-    list.innerHTML = "";
+function docLinkSubtitle(link) {
+  const host = new URL(link.url).hostname;
+  if (link.source === host) {
+    return host;
   }
+  return link.source + " / " + host;
 }
 
 function clearResearchDocs(dom) {
   dom.researchPanel.hidden = true;
   dom.researchTitle.textContent = "";
-  clearDocList(dom.researchList);
+  clearElementChildren(dom.researchList);
 }
 
 function renderAnswerDocs(dom, card) {
@@ -4672,7 +4697,7 @@ function renderAnswerDocs(dom, card) {
 
 function clearAnswerDocs(dom) {
   dom.answerDocsPanel.hidden = true;
-  clearDocList(dom.answerDocsList);
+  clearElementChildren(dom.answerDocsList);
 }
 
 function splitStudyExample(card) {
@@ -4708,7 +4733,7 @@ function renderTags(dom, tags) {
 }
 
 function renderChoices(dom, state) {
-  dom.choiceList.textContent = "";
+  clearElementChildren(dom.choiceList);
   for (const choice of state.currentChoices) {
     const button = document.createElement("button");
     button.className = "study-choice-button";
@@ -4821,15 +4846,23 @@ function renderAnswerExample(dom, item, correctText) {
 }
 
 function markChoices(dom, selectedChoice) {
+  const staticChoices = [];
   for (const button of dom.choiceList.children) {
-    button.disabled = true;
-    if (button.dataset.correct === "true") {
-      button.dataset.state = "correct";
+    const item = document.createElement("span");
+    item.className = button.className + " study-choice-static";
+    item.dataset.choiceId = button.dataset.choiceId;
+    item.dataset.correct = button.dataset.correct;
+    item.textContent = button.textContent;
+    if (item.dataset.correct === "true") {
+      item.dataset.state = "correct";
     }
-    if (!selectedChoice.correct && button.dataset.choiceId === selectedChoice.id) {
-      button.dataset.state = "wrong";
+    if (!selectedChoice.correct && item.dataset.choiceId === selectedChoice.id) {
+      item.dataset.state = "wrong";
     }
+    staticChoices.push(item);
   }
+  clearElementChildren(dom.choiceList);
+  dom.choiceList.append(...staticChoices);
 }
 
 function formatStudyDue(review, nowMs) {
@@ -4857,7 +4890,7 @@ function renderSessionComplete(dom, state, message) {
   dom.question.textContent = "";
   clearQuestionCode(dom);
   clearResearchDocs(dom);
-  dom.choiceList.textContent = "";
+  clearElementChildren(dom.choiceList);
   clearAnswerDocs(dom);
   dom.resultPanel.hidden = true;
   dom.resultTitle.textContent = "";
@@ -4873,6 +4906,18 @@ function renderSessionComplete(dom, state, message) {
     summaryItem("不正解", state.sessionStats.again)
   );
   setStudyStatus(dom, message);
+}
+
+function clearElementChildren(element) {
+  element.textContent = "";
+  if (typeof element.replaceChildren === "function") {
+    element.replaceChildren();
+    return;
+  }
+  if (Array.isArray(element.children)) {
+    element.children.length = 0;
+    element.innerHTML = "";
+  }
 }
 
 function summaryItem(label, value) {
@@ -4909,7 +4954,7 @@ const SERVICE_WORKER_JS = `const DB_NAME = "career-vault-capture";
 const STORE_NAME = "shares";
 const SHARE_TTL_MS = 10 * 60 * 1000;
 const SHARE_MAX_TEXT_LENGTH = 1500;
-const STUDY_CACHE = "capture-study-cache-v1";
+const STUDY_CACHE = "capture-study-cache-v3";
 const STUDY_CACHE_PREFIX = "capture-study-cache-";
 const PRECACHE_PATHS = [
   "/study",

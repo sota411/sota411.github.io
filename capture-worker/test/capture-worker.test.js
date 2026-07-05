@@ -452,6 +452,19 @@ function sampleStudyDeck() {
   };
 }
 
+function legacyCachedStudyDeck() {
+  const deck = JSON.parse(JSON.stringify(sampleStudyDeck()));
+  for (const card of deck.cards) {
+    delete card.docs;
+    for (const question of card.questions) {
+      for (const choice of question.choices) {
+        delete choice.cardId;
+      }
+    }
+  }
+  return deck;
+}
+
 async function answerCurrentStudyQuestion(result) {
   const correctChoice = result.document.getElementById("study-choice-list").children.find((child) => child.dataset.correct === "true");
   await correctChoice.click();
@@ -2262,6 +2275,7 @@ describe("createHandler PWA routes", () => {
     const response = await handler(new Request("https://capture.sota411.me/service-worker.js"), BASE_ENV);
     const script = await response.text();
 
+    expect(script).toContain('const STUDY_CACHE = "capture-study-cache-v3";');
     expect(script).toContain("capture-study-cache-");
     expect(script).toContain('"/study"');
     expect(script).toContain('"/assets/study.js"');
@@ -2271,6 +2285,21 @@ describe("createHandler PWA routes", () => {
     expect(script.match(/response\.ok && !response\.redirected/g)).toHaveLength(script.match(/cache\.put/g).length);
     expect(script).toContain('event.request.method === "POST" && url.pathname === "/share"');
     expect(script).toContain("networkFirstWithFallback(event.request)");
+  });
+
+  it("keeps study question labels visually neutral", async () => {
+    const handler = createHandler({ verifyAccessJwt: vi.fn().mockResolvedValue() });
+    const response = await handler(new Request("https://capture.sota411.me/assets/capture.css"), BASE_ENV);
+    const css = await response.text();
+    const questionTypeBlock = extractCssBlock(css, ".study-question-type");
+    const docLinkBlock = extractCssBlock(css, ".study-doc-link.url-preview");
+
+    expect(questionTypeBlock).not.toContain("#2f6f4e");
+    expect(questionTypeBlock).not.toContain("#e8efeb");
+    expect(docLinkBlock).not.toContain("#245f45");
+    expect(docLinkBlock).not.toContain("border-radius: 999px");
+    expect(docLinkBlock).toContain("width: 100%;");
+    expect(css).toContain(".url-preview");
   });
 
   it("accepts POST /share and issues a signed route context", async () => {
@@ -2932,11 +2961,21 @@ describe("createHandler study flow", () => {
     expect(result.document.getElementById("study-question-code-block").hidden).toBe(false);
     expect(result.document.getElementById("study-question-code").textContent).toBe("[1].map((n) => n + 1)");
     expect(result.document.getElementById("study-research-panel").hidden).toBe(false);
-    expect(result.document.getElementById("study-research-title").textContent).toBe("調べる");
+    expect(result.document.getElementById("study-research-title").textContent).toBe("公式ドキュメント");
     expect(result.document.getElementById("study-research-list").children).toHaveLength(1);
     expect(result.document.getElementById("study-research-list").children[0].attributes.href).toBe(
       "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/map",
     );
+    expect(result.document.getElementById("study-research-list").children[0].attributes["aria-label"]).toBe(
+      "Array.prototype.map() の公式ドキュメントを別タブで開く",
+    );
+    expect(result.document.getElementById("study-research-list").children[0].className).toBe("study-doc-link url-preview");
+    const docLink = result.document.getElementById("study-research-list").children[0];
+    expect(docLink.children[0].children.map((child) => child.textContent)).toEqual([
+      "Array.prototype.map()",
+      "MDN / developer.mozilla.org",
+    ]);
+    expect(docLink.children[1].textContent).toBe("W.");
     expect(result.document.getElementById("study-choice-list").children.map((child) => child.textContent)).toContain("[2]");
     expect(result.document.getElementById("study-choice-list").children.map((child) => child.textContent)).not.toContain("Array.prototype.map");
     expect(result.document.getElementById("study-card-back").textContent).toBe("");
@@ -2982,9 +3021,32 @@ describe("createHandler study flow", () => {
     expect(result.document.getElementById("study-answer-docs-list").children[0].attributes.href).toBe(
       "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/map",
     );
+    expect(result.document.getElementById("study-choice-list").children.every((child) => child.tagName === "span")).toBe(true);
     expect(result.document.getElementById("study-result-title").textContent).toBe("正解");
     expect(result.document.getElementById("study-next-card").hidden).toBe(false);
     expect(result.document.getElementById("study-repeat-card").hidden).toBe(false);
+  });
+
+  it("keeps output choices visible when a cached deck predates docs and card ids", async () => {
+    const handler = createHandler({ verifyAccessJwt: vi.fn().mockResolvedValue() });
+    const response = await handler(new Request("https://capture.sota411.me/assets/study.js"), BASE_ENV);
+    const script = await response.text();
+    const result = await runStudyScript(script, [legacyCachedStudyDeck()], { randomValue: 0.99 });
+    const startButton = result.document.getElementById("study-deck-list").children[0].children[3];
+
+    vi.spyOn(Math, "random").mockReturnValue(0.99);
+    await startButton.click();
+
+    expect(result.document.getElementById("study-question-type").textContent).toBe("出力");
+    expect(result.document.getElementById("study-question").textContent).toBe("このコードの出力はどれ？");
+    expect(result.document.getElementById("study-choice-list").children.map((child) => child.textContent)).toEqual(expect.arrayContaining([
+      "[2]",
+      "2",
+      "[1]",
+      "undefined",
+    ]));
+    expect(result.document.getElementById("study-research-panel").hidden).toBe(true);
+    expect(result.document.getElementById("study-status").textContent).toBe("");
   });
 
   it("stores a wrong choice as again and requeues the question inside the session", async () => {
