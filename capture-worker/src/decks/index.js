@@ -71,8 +71,9 @@ function validateCard(deckId, card, cardIds) {
   if ("exampleOutput" in card && typeof card.exampleOutput !== "string") {
     throw new Error(`study card ${deckId}:${card.id} exampleOutput must be a string`);
   }
-  if ("quizPrompt" in card && typeof card.quizPrompt !== "string") {
-    throw new Error(`study card ${deckId}:${card.id} quizPrompt must be a string`);
+  assertNonEmptyString(card.quizPrompt, `study card ${deckId}:${card.id} quizPrompt`);
+  if (card.quizPrompt.trim() === card.back.trim()) {
+    throw new Error(`study card ${deckId}:${card.id} quizPrompt must not match back`);
   }
   if ("tags" in card) {
     if (!Array.isArray(card.tags)) {

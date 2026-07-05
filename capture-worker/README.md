@@ -60,11 +60,11 @@
 
 ## 学習ページ
 
-`GET /study` は、JS/TS メソッド、git/Linux コマンド、Web 基礎、SQL 文法を暗記するためのフラッシュカード画面です。画面本体は他ページと同じく Cloudflare Access で本人だけに制限します。カード内容は公開してよい静的データとして `GET /assets/study-decks.json` で返します。各カードは用語と説明を先に表示し、例があるカードでは例も表示します。`四択で確認` から理解確認を始めます。
+`GET /study` は、JS/TS メソッド、git/Linux コマンド、Web 基礎、SQL 文法を暗記するためのフラッシュカード画面です。画面本体は他ページと同じく Cloudflare Access で本人だけに制限します。カード内容は公開してよい静的データとして `GET /assets/study-decks.json` で返します。各カードはまず `quizPrompt` を問題文として表示し、4択で答えると正誤、用語、説明、例を表示します。
 
 学習履歴はブラウザの IndexedDB `capture-study` に保存します。store は `reviews` と `history` です。回答履歴は端末ローカルだけに残り、Worker API や Vault へは送信しません。既存の共有復元用 DB `career-vault-capture` には触れません。
 
-SRS は四択の正誤で更新します。
+SRS は4択の正誤で更新します。
 
 | 結果 | 次回 |
 |---|---|
@@ -73,7 +73,7 @@ SRS は四択の正誤で更新します。
 
 オフライン学習は、最初にオンラインで `/study` を開いた後に有効です。Service Worker が `/study`, `/assets/capture.css`, `/assets/study.js`, `/assets/study-decks.json`, manifest, favicon, 192px icon を cache します。以後の `/study` と学習 asset は stale-while-revalidate で返し、`/` は network-first の cache fallback で返します。Cloudflare Access のログインリダイレクトを cache しないよう、Service Worker は `response.ok && !response.redirected` の場合だけ `cache.put` します。
 
-デッキを追加する場合は `capture-worker/src/decks/` に deck module を追加し、`capture-worker/src/decks/index.js` の `STUDY_DECKS` 配列へ入れます。各 deck は `id`, `title`, `description`, `version`, `cards` を持ちます。四択を作るため、deck ごとに一意な `front` を4件以上入れてください。`example` に ` // ` 区切りの出力を書くと、画面ではコードと出力に分けて表示します。カードの `id` は学習履歴のキーに使うため、文言修正後も変えないでください。
+デッキを追加する場合は `capture-worker/src/decks/` に deck module を追加し、`capture-worker/src/decks/index.js` の `STUDY_DECKS` 配列へ入れます。各 deck は `id`, `title`, `description`, `version`, `cards` を持ちます。各 card は `id`, `front`, `back`, `quizPrompt` を必須にします。`quizPrompt` は出題文で、`back` と同じ文にはしません。4択を作るため、deck ごとに一意な `front` を4件以上入れてください。`example` に ` // ` 区切りの出力を書くと、画面ではコードと出力に分けて表示します。カードの `id` は学習履歴のキーに使うため、文言修正後も変えないでください。
 
 自己理解質問生成のローカル確認コマンド:
 

@@ -3953,7 +3953,7 @@ function createDefaultReviewState(deckId, cardId, nowMs) {
 
 function scheduleReview(state, grade, nowMs) {
   const current = normalizeReviewState(state);
-  if (grade !== "again" && grade !== "hard" && grade !== "good") {
+  if (grade !== "again" && grade !== "good") {
     throw new Error("Unknown study grade: " + grade);
   }
   if (!Number.isFinite(nowMs)) {
@@ -3970,18 +3970,6 @@ function scheduleReview(state, grade, nowMs) {
       dueAt: nowMs + TEN_MINUTES_MS,
       lastReviewedAt: nowMs,
       lapses: current.lapses + 1,
-    };
-  }
-
-  if (grade === "hard") {
-    const nextEase = roundEase(Math.max(1.3, current.ease - 0.15));
-    const nextInterval = current.repetition === 0 ? 0 : Math.max(1, Math.round(current.intervalDays * 1.2));
-    return {
-      ...current,
-      ease: nextEase,
-      intervalDays: nextInterval,
-      dueAt: nextInterval === 0 ? nowMs + TEN_MINUTES_MS : nowMs + nextInterval * DAY_MS,
-      lastReviewedAt: nowMs,
     };
   }
 
@@ -4040,7 +4028,7 @@ function roundEase(value) {
   return Math.round(value * 100) / 100;
 }
 
-function buildQueue(deck, reviews, nowMs, newLimit = NEW_CARDS_PER_SESSION) {
+function buildQueue(deck, reviews, nowMs, newLimit = NEW_CARDS_PER_SESSION, rng = Math.random) {
   if (!deck || typeof deck !== "object" || !Array.isArray(deck.cards)) {
     throw new Error("deck must include cards");
   }
@@ -4049,6 +4037,9 @@ function buildQueue(deck, reviews, nowMs, newLimit = NEW_CARDS_PER_SESSION) {
   }
   if (!Number.isFinite(nowMs)) {
     throw new Error("nowMs must be finite");
+  }
+  if (typeof rng !== "function") {
+    throw new Error("rng must be a function");
   }
   const cardsById = new Map(deck.cards.map((card) => [card.id, card]));
   const reviewByCardId = new Map();
@@ -4066,8 +4057,6 @@ function buildQueue(deck, reviews, nowMs, newLimit = NEW_CARDS_PER_SESSION) {
       });
     }
   }
-  dueItems.sort((left, right) => Number(left.review.dueAt) - Number(right.review.dueAt));
-
   const newItems = [];
   for (const card of deck.cards) {
     if (newItems.length >= newLimit) {
@@ -4081,10 +4070,10 @@ function buildQueue(deck, reviews, nowMs, newLimit = NEW_CARDS_PER_SESSION) {
       });
     }
   }
-  return dueItems.concat(newItems);
+  return shuffleItems(dueItems, rng).concat(shuffleItems(newItems, rng));
 }
 
-function buildChoices(deck, card, choiceCount = 4) {
+function buildChoices(deck, card, choiceCount = 4, rng = Math.random) {
   if (!deck || typeof deck !== "object" || !Array.isArray(deck.cards)) {
     throw new Error("deck must include cards");
   }
@@ -4094,10 +4083,15 @@ function buildChoices(deck, card, choiceCount = 4) {
   if (!Number.isInteger(choiceCount) || choiceCount < 2) {
     throw new Error("choiceCount must be an integer greater than 1");
   }
+  if (typeof rng !== "function") {
+    throw new Error("rng must be a function");
+  }
 
   const correctText = requiredChoiceText(card.front, "card.front");
   const seen = new Set([correctText]);
-  const distractors = [];
+  const cardTags = new Set(Array.isArray(card.tags) ? card.tags : []);
+  const sameTagCandidates = [];
+  const otherCandidates = [];
   for (const candidate of deck.cards) {
     if (!candidate || candidate.id === card.id) {
       continue;
@@ -4107,27 +4101,49 @@ function buildChoices(deck, card, choiceCount = 4) {
       continue;
     }
     seen.add(text);
-    distractors.push({
+    const choice = {
       cardId: candidate.id,
       text,
-      score: stableChoiceScore(deck.id + ":" + card.id + ":" + candidate.id),
-    });
+      correct: false,
+    };
+    if (sharesStudyTag(cardTags, candidate.tags)) {
+      sameTagCandidates.push(choice);
+    } else {
+      otherCandidates.push(choice);
+    }
   }
 
-  distractors.sort((left, right) => left.score - right.score);
-  const choices = distractors.slice(0, choiceCount - 1).map((candidate) => ({
-    cardId: candidate.cardId,
-    text: candidate.text,
-    correct: false,
-  }));
+  const choices = shuffleItems(sameTagCandidates, rng)
+    .concat(shuffleItems(otherCandidates, rng))
+    .slice(0, choiceCount - 1);
   const correctChoice = {
     cardId: card.id,
     text: correctText,
     correct: true,
   };
-  const correctIndex = stableChoiceScore(deck.id + ":" + card.id + ":correct") % (choices.length + 1);
-  choices.splice(correctIndex, 0, correctChoice);
-  return choices;
+  return shuffleItems(choices.concat(correctChoice), rng);
+}
+
+function sharesStudyTag(cardTags, candidateTags) {
+  if (!cardTags.size || !Array.isArray(candidateTags)) {
+    return false;
+  }
+  return candidateTags.some((tag) => cardTags.has(tag));
+}
+
+function shuffleItems(items, rng = Math.random) {
+  const shuffled = items.slice();
+  for (let index = shuffled.length - 1; index > 0; index -= 1) {
+    const randomValue = rng();
+    if (!Number.isFinite(randomValue)) {
+      throw new Error("rng must return a finite number");
+    }
+    const swapIndex = Math.min(index, Math.max(0, Math.floor(randomValue * (index + 1))));
+    const current = shuffled[index];
+    shuffled[index] = shuffled[swapIndex];
+    shuffled[swapIndex] = current;
+  }
+  return shuffled;
 }
 
 function requiredChoiceText(value, label) {
@@ -4135,18 +4151,6 @@ function requiredChoiceText(value, label) {
     throw new Error(label + " must be a non-empty string");
   }
   return value;
-}
-
-function stableChoiceScore(seed) {
-  if (typeof seed !== "string" || !seed) {
-    throw new Error("choice seed must be a non-empty string");
-  }
-  let hash = 2166136261;
-  for (let index = 0; index < seed.length; index += 1) {
-    hash ^= seed.charCodeAt(index);
-    hash = Math.imul(hash, 16777619);
-  }
-  return hash >>> 0;
 }
 
 async function openStudyDb() {
@@ -4258,8 +4262,6 @@ async function initStudy() {
 
   dom.backToDecks.addEventListener("click", () => showDecks(dom, state));
   dom.summaryBack.addEventListener("click", () => showDecks(dom, state));
-  dom.startQuiz.addEventListener("click", () => showChoices(dom, state));
-  dom.backToLesson.addEventListener("click", () => showLesson(dom, state));
   dom.nextCard.addEventListener("click", () => renderCurrentCard(dom, state));
 
   setStudyStatus(dom, "読み込み中...");
@@ -4288,11 +4290,9 @@ function readStudyDom() {
     exampleOutputBlock: document.getElementById("study-example-output-block"),
     exampleOutput: document.getElementById("study-card-example-output"),
     cardTags: document.getElementById("study-card-tags"),
-    startQuiz: document.getElementById("study-start-quiz"),
     choicePanel: document.getElementById("study-choice-panel"),
     question: document.getElementById("study-question"),
     choiceList: document.getElementById("study-choice-list"),
-    backToLesson: document.getElementById("study-back-to-lesson"),
     resultPanel: document.getElementById("study-result-panel"),
     resultTitle: document.getElementById("study-result-title"),
     resultDetail: document.getElementById("study-result-detail"),
@@ -4389,7 +4389,7 @@ function deckStats(deck, reviews, nowMs) {
 function startSession(dom, state, deck) {
   const nowMs = Date.now();
   state.currentDeck = deck;
-  state.queue = buildQueue(deck, state.reviews, nowMs, NEW_CARDS_PER_SESSION);
+  state.queue = buildQueue(deck, state.reviews, nowMs, NEW_CARDS_PER_SESSION, Math.random);
   state.currentChoices = [];
   state.sessionTotal = state.queue.length;
   state.completedCount = 0;
@@ -4431,22 +4431,20 @@ function renderCurrentCard(dom, state) {
     return;
   }
   dom.summary.hidden = true;
-  dom.cardFront.textContent = item.card.front;
-  dom.cardBack.textContent = item.card.back;
-  dom.lessonPanel.hidden = false;
-  dom.answerPanel.hidden = false;
-  dom.startQuiz.hidden = false;
-  dom.choicePanel.hidden = true;
+  dom.cardFront.textContent = "";
+  dom.cardBack.textContent = "";
+  dom.lessonPanel.hidden = true;
+  dom.answerPanel.hidden = true;
+  dom.choicePanel.hidden = false;
   dom.question.textContent = questionTextForCard(item.card);
-  dom.backToLesson.hidden = true;
   dom.resultPanel.hidden = true;
   dom.resultTitle.textContent = "";
   dom.resultDetail.textContent = "";
   dom.nextCard.hidden = true;
-  state.currentChoices = buildChoices(state.currentDeck, item.card);
+  clearExample(dom);
+  dom.cardTags.textContent = "";
+  state.currentChoices = buildChoices(state.currentDeck, item.card, 4, Math.random);
   renderChoices(dom, state);
-  renderExample(dom, item.card);
-  renderTags(dom, item.card.tags);
   const currentNumber = state.completedCount + 1;
   dom.progressLabel.textContent = currentNumber + " / " + state.sessionTotal;
   dom.progressFill.style.width = state.sessionTotal ? Math.round(state.completedCount / state.sessionTotal * 100) + "%" : "0%";
@@ -4455,16 +4453,20 @@ function renderCurrentCard(dom, state) {
 function renderExample(dom, card) {
   const example = splitStudyExample(card);
   if (!example.code) {
-    dom.examplePanel.hidden = true;
-    dom.exampleCode.textContent = "";
-    dom.exampleOutputBlock.hidden = true;
-    dom.exampleOutput.textContent = "";
+    clearExample(dom);
     return;
   }
   dom.examplePanel.hidden = false;
   dom.exampleCode.textContent = example.code;
   dom.exampleOutputBlock.hidden = !example.output;
   dom.exampleOutput.textContent = example.output;
+}
+
+function clearExample(dom) {
+  dom.examplePanel.hidden = true;
+  dom.exampleCode.textContent = "";
+  dom.exampleOutputBlock.hidden = true;
+  dom.exampleOutput.textContent = "";
 }
 
 function splitStudyExample(card) {
@@ -4490,7 +4492,7 @@ function questionTextForCard(card) {
   if ("quizPrompt" in card && card.quizPrompt.trim()) {
     return card.quizPrompt;
   }
-  return card.back;
+  throw new Error("study card " + card.id + " quizPrompt is required");
 }
 
 function renderTags(dom, tags) {
@@ -4518,35 +4520,9 @@ function renderChoices(dom, state) {
     button.addEventListener("click", () => answerChoice(dom, state, choice).catch((error) => setStudyStatus(dom, errorMessage(error), "error")));
     dom.choiceList.append(button);
   }
-}
-
-function showChoices(dom, state) {
-  if (!state.queue.length) {
-    return;
-  }
-  dom.lessonPanel.hidden = true;
-  dom.answerPanel.hidden = true;
-  dom.choicePanel.hidden = false;
-  dom.startQuiz.hidden = true;
-  dom.resultPanel.hidden = true;
-  dom.backToLesson.hidden = false;
   const firstChoice = dom.choiceList.children[0];
   if (firstChoice && typeof firstChoice.focus === "function") {
     firstChoice.focus();
-  }
-}
-
-function showLesson(dom, state) {
-  if (!state.queue.length) {
-    return;
-  }
-  dom.lessonPanel.hidden = false;
-  dom.answerPanel.hidden = false;
-  dom.choicePanel.hidden = true;
-  dom.startQuiz.hidden = false;
-  dom.resultPanel.hidden = true;
-  if (typeof dom.startQuiz.focus === "function") {
-    dom.startQuiz.focus();
   }
 }
 
@@ -4570,9 +4546,12 @@ async function answerChoice(dom, state, choice) {
     state.sessionStats[grade] += 1;
     state.completedCount += 1;
     markChoices(dom, choice);
-    dom.backToLesson.hidden = true;
+    dom.cardFront.textContent = item.card.front;
+    dom.cardBack.textContent = item.card.back;
     dom.lessonPanel.hidden = false;
     dom.answerPanel.hidden = false;
+    renderExample(dom, item.card);
+    renderTags(dom, item.card.tags);
     dom.resultPanel.hidden = false;
     dom.resultTitle.textContent = choice.correct ? "正解" : "不正解";
     dom.resultDetail.textContent = choice.correct
@@ -4618,16 +4597,11 @@ function renderSessionComplete(dom, state, message) {
   dom.cardBack.textContent = message;
   dom.lessonPanel.hidden = false;
   dom.answerPanel.hidden = !message;
-  dom.examplePanel.hidden = true;
-  dom.exampleCode.textContent = "";
-  dom.exampleOutputBlock.hidden = true;
-  dom.exampleOutput.textContent = "";
+  clearExample(dom);
   dom.cardTags.textContent = "";
-  dom.startQuiz.hidden = true;
   dom.choicePanel.hidden = true;
   dom.question.textContent = "";
   dom.choiceList.textContent = "";
-  dom.backToLesson.hidden = true;
   dom.resultPanel.hidden = true;
   dom.resultTitle.textContent = "";
   dom.resultDetail.textContent = "";
@@ -8134,10 +8108,15 @@ function renderStudyPage() {
             </header>
           </section>
 
-          <section class="view-section" aria-labelledby="study-card-front">
+          <section class="view-section" aria-labelledby="study-choice-title">
+            <section id="study-choice-panel" class="study-choice-panel" aria-labelledby="study-choice-title" hidden>
+              <h3 id="study-choice-title" class="visually-hidden">確認問題</h3>
+              <p id="study-question" class="study-question"></p>
+              <div id="study-choice-list" class="study-choice-list"></div>
+            </section>
             <div id="study-lesson-panel" class="study-lesson-panel">
               <article class="study-card">
-                <p id="study-card-front" class="study-card-front">読み込み中...</p>
+                <p id="study-card-front" class="study-card-front"></p>
                 <div id="study-answer-panel" hidden>
                   <p id="study-card-back" class="study-card-back"></p>
                   <div id="study-example-panel" class="study-example-panel" hidden>
@@ -8153,18 +8132,7 @@ function renderStudyPage() {
                 </div>
                 <div id="study-card-tags" class="study-tag-row"></div>
               </article>
-              <div class="study-card-actions">
-                <button id="study-start-quiz" class="study-primary-button" type="button">四択で確認</button>
-              </div>
             </div>
-            <section id="study-choice-panel" class="study-choice-panel" aria-labelledby="study-choice-title" hidden>
-              <h3 id="study-choice-title" class="visually-hidden">確認問題</h3>
-              <p id="study-question" class="study-question"></p>
-              <div id="study-choice-list" class="study-choice-list"></div>
-              <div class="study-card-actions">
-                <button id="study-back-to-lesson" class="study-secondary-button" type="button">解説に戻る</button>
-              </div>
-            </section>
             <section id="study-result-panel" class="study-result-panel" role="status" aria-live="polite" aria-atomic="true" hidden>
               <p id="study-result-title" class="study-result-title"></p>
               <p id="study-result-detail" class="study-result-detail"></p>
