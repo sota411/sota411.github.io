@@ -1,4 +1,5 @@
 import { createRemoteJWKSet, jwtVerify } from "jose";
+import { STUDY_DECKS } from "./decks/index.js";
 
 const MAX_BODY_BYTES = 32768;
 const MAX_TEXT_LENGTH = 20000;
@@ -23,6 +24,7 @@ const QUESTION_LOG_PATH = "00_self/identity/自己理解質問ログ.md";
 const GENERATION_JOBS_PATH = "02_work/vault_ops/自己理解質問生成ジョブ.md";
 const NOTIFICATION_SUBSCRIPTIONS_PATH = "02_work/vault_ops/自己理解通知購読.md";
 const CAPTURE_LIST_ROOTS = ["03_journal/inbox/", "04_knowledge/inbox/"];
+const STUDY_DECKS_JSON = JSON.stringify({ decks: STUDY_DECKS });
 const MAX_CAPTURE_PAGE_FILES = 40;
 const SELF_UNDERSTANDING_ANSWER_VALUES = new Set(["A2", "A1", "N0", "B1", "B2"]);
 const GENERATION_ACTIVE_STATUSES = new Set(["queued", "running"]);
@@ -183,7 +185,7 @@ body {
 
 .mode-switch {
   display: inline-grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 3px;
   border: 1px solid var(--line);
   border-radius: 999px;
@@ -192,7 +194,7 @@ body {
 }
 
 .mode-switch-link {
-  min-width: 62px;
+  min-width: 54px;
   min-height: 28px;
   display: inline-grid;
   place-items: center;
@@ -466,6 +468,15 @@ a:focus-visible {
 
 #memos-app.self-screen,
 #answers-app.self-screen {
+  width: min(100%, 1440px);
+  max-width: 100%;
+  min-width: 0;
+  place-content: start center;
+  align-content: start;
+  overflow-x: clip;
+}
+
+#study-app.self-screen {
   width: min(100%, 1440px);
   max-width: 100%;
   min-width: 0;
@@ -755,6 +766,249 @@ a:focus-visible {
 .answer-content {
   display: grid;
   gap: 26px;
+}
+
+.study-deck-grid {
+  display: grid;
+  gap: 18px;
+}
+
+.study-deck-card {
+  min-width: 0;
+  display: grid;
+  gap: 14px;
+  border-bottom: 1px solid var(--line);
+  padding: 0 0 20px;
+}
+
+.study-deck-card:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+.study-deck-header {
+  display: grid;
+  gap: 7px;
+}
+
+.study-deck-title {
+  margin: 0;
+  color: var(--ink);
+  font-size: 20px;
+  font-weight: 850;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.study-deck-description {
+  margin: 0;
+  color: #444444;
+  font-size: 14px;
+  font-weight: 550;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+
+.study-metric-row {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.study-metric {
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+  border-radius: 7px;
+  background: #f3f3f1;
+  padding: 10px 12px;
+}
+
+.study-metric span {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 850;
+}
+
+.study-metric strong {
+  color: var(--ink);
+  font-size: 18px;
+  font-weight: 850;
+  line-height: 1;
+}
+
+.study-progress-track {
+  height: 7px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #e1e1df;
+}
+
+.study-progress-fill {
+  display: block;
+  width: 0%;
+  height: 100%;
+  border-radius: inherit;
+  background: #292929;
+}
+
+.study-primary-button,
+.study-secondary-button,
+.study-grade-button {
+  min-height: 46px;
+  border-radius: 7px;
+  cursor: pointer;
+  font-size: 15px;
+  font-weight: 850;
+}
+
+.study-primary-button {
+  width: fit-content;
+  border: 0;
+  background: #242424;
+  color: #ffffff;
+  padding: 0 18px;
+}
+
+.study-secondary-button {
+  width: fit-content;
+  border: 1px solid var(--line-strong);
+  background: #ffffff;
+  color: #242424;
+  padding: 0 16px;
+}
+
+.study-session-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.study-session-title {
+  margin: 0;
+  color: var(--ink);
+  font-size: 18px;
+  font-weight: 850;
+  line-height: 1.35;
+  text-align: right;
+}
+
+.study-card {
+  min-width: 0;
+  min-height: 280px;
+  display: grid;
+  gap: 22px;
+  align-content: center;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fbfbfa;
+  padding: 28px;
+}
+
+.study-card-front {
+  margin: 0;
+  color: #111111;
+  font-size: 30px;
+  font-weight: 850;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.study-card-back {
+  margin: 0;
+  color: #252525;
+  font-size: 18px;
+  font-weight: 650;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+.study-example {
+  margin: 0;
+  overflow-x: auto;
+  border-radius: 7px;
+  background: #eeeeec;
+  padding: 14px;
+  color: #1e1e1e;
+  font: 13px/1.65 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  white-space: pre-wrap;
+}
+
+.study-tag-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.study-tag {
+  min-height: 25px;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 999px;
+  background: #eeeeec;
+  color: var(--muted);
+  padding: 0 10px;
+  font-size: 12px;
+  font-weight: 850;
+}
+
+.study-card-actions,
+.study-grade-row,
+.study-summary-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.study-grade-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.study-grade-button {
+  border: 1px solid var(--line-strong);
+  background: #ffffff;
+  color: #242424;
+}
+
+.study-grade-again {
+  color: var(--danger);
+}
+
+.study-grade-hard {
+  color: var(--warning);
+}
+
+.study-grade-good {
+  color: var(--success);
+}
+
+.study-summary-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.study-summary-item {
+  display: grid;
+  gap: 5px;
+  border-radius: 7px;
+  background: #f3f3f1;
+  padding: 14px;
+}
+
+.study-summary-item span {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 850;
+}
+
+.study-summary-item strong {
+  color: var(--ink);
+  font-size: 26px;
+  font-weight: 850;
 }
 
 .view-section {
@@ -1649,6 +1903,15 @@ a:focus-visible {
     overflow-y: visible;
   }
 
+  #study-app.self-screen {
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+    min-height: 100svh;
+    overflow-x: clip;
+    overflow-y: visible;
+  }
+
   textarea {
     height: 100%;
     min-height: 0;
@@ -1683,11 +1946,11 @@ a:focus-visible {
 
   .composer-topbar .mode-switch,
   .self-topbar .mode-switch {
-    width: min(280px, 72vw);
+    width: min(320px, 78vw);
   }
 
   .composer-topbar .mode-switch {
-    flex: 0 0 min(280px, 72vw);
+    flex: 0 0 min(320px, 78vw);
   }
 
   .self-stage {
@@ -1706,6 +1969,30 @@ a:focus-visible {
     min-height: 100svh;
     gap: 28px;
     padding: max(18px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+  }
+
+  .study-metric-row,
+  .study-grade-row,
+  .study-summary-list {
+    grid-template-columns: 1fr;
+  }
+
+  .study-session-header {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .study-session-title {
+    text-align: left;
+  }
+
+  .study-card {
+    min-height: 260px;
+    padding: 22px;
+  }
+
+  .study-card-front {
+    font-size: 25px;
   }
 
   .memo-date-row {
@@ -3563,25 +3850,648 @@ function escapeHtml(value) {
 
 loadInsights().catch((error) => setStatus(error instanceof Error ? error.message : "回答傾向を読み込めませんでした", "error"));`;
 
+const STUDY_JS = `const STUDY_DB_NAME = "capture-study";
+const STUDY_DB_VERSION = 1;
+const REVIEW_STORE = "reviews";
+const HISTORY_STORE = "history";
+const NEW_CARDS_PER_SESSION = 10;
+const TEN_MINUTES_MS = 10 * 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+function studyCardKey(deckId, cardId) {
+  return deckId + ":" + cardId;
+}
+
+function createDefaultReviewState(deckId, cardId, nowMs) {
+  return {
+    cardKey: studyCardKey(deckId, cardId),
+    deckId,
+    cardId,
+    ease: 2.5,
+    intervalDays: 0,
+    repetition: 0,
+    dueAt: nowMs,
+    lastReviewedAt: null,
+    lapses: 0,
+  };
+}
+
+function scheduleReview(state, grade, nowMs) {
+  const current = normalizeReviewState(state);
+  if (grade !== "again" && grade !== "hard" && grade !== "good") {
+    throw new Error("Unknown study grade: " + grade);
+  }
+  if (!Number.isFinite(nowMs)) {
+    throw new Error("nowMs must be finite");
+  }
+
+  if (grade === "again") {
+    const nextEase = roundEase(Math.max(1.3, current.ease - 0.2));
+    return {
+      ...current,
+      ease: nextEase,
+      intervalDays: 0,
+      repetition: 0,
+      dueAt: nowMs + TEN_MINUTES_MS,
+      lastReviewedAt: nowMs,
+      lapses: current.lapses + 1,
+    };
+  }
+
+  if (grade === "hard") {
+    const nextEase = roundEase(Math.max(1.3, current.ease - 0.15));
+    const nextInterval = current.repetition === 0 ? 0 : Math.max(1, Math.round(current.intervalDays * 1.2));
+    return {
+      ...current,
+      ease: nextEase,
+      intervalDays: nextInterval,
+      dueAt: nextInterval === 0 ? nowMs + TEN_MINUTES_MS : nowMs + nextInterval * DAY_MS,
+      lastReviewedAt: nowMs,
+    };
+  }
+
+  const nextRepetition = current.repetition + 1;
+  let nextInterval = 1;
+  if (nextRepetition === 2) {
+    nextInterval = 3;
+  } else if (nextRepetition > 2) {
+    nextInterval = Math.max(1, Math.round(current.intervalDays * current.ease));
+  }
+  return {
+    ...current,
+    intervalDays: nextInterval,
+    repetition: nextRepetition,
+    dueAt: nowMs + nextInterval * DAY_MS,
+    lastReviewedAt: nowMs,
+  };
+}
+
+function normalizeReviewState(state) {
+  if (!state || typeof state !== "object" || Array.isArray(state)) {
+    throw new Error("review state must be an object");
+  }
+  const cardKey = requiredString(state.cardKey, "cardKey");
+  const deckId = requiredString(state.deckId, "deckId");
+  const cardId = requiredString(state.cardId, "cardId");
+  return {
+    cardKey,
+    deckId,
+    cardId,
+    ease: requiredFiniteNumber(state.ease, "ease"),
+    intervalDays: requiredFiniteNumber(state.intervalDays, "intervalDays"),
+    repetition: requiredFiniteNumber(state.repetition, "repetition"),
+    dueAt: requiredFiniteNumber(state.dueAt, "dueAt"),
+    lastReviewedAt: state.lastReviewedAt === null ? null : requiredFiniteNumber(state.lastReviewedAt, "lastReviewedAt"),
+    lapses: requiredFiniteNumber(state.lapses, "lapses"),
+  };
+}
+
+function requiredString(value, label) {
+  if (typeof value !== "string" || !value.trim()) {
+    throw new Error("review state " + label + " must be a non-empty string");
+  }
+  return value;
+}
+
+function requiredFiniteNumber(value, label) {
+  const number = Number(value);
+  if (!Number.isFinite(number)) {
+    throw new Error("review state " + label + " must be finite");
+  }
+  return number;
+}
+
+function roundEase(value) {
+  return Math.round(value * 100) / 100;
+}
+
+function buildQueue(deck, reviews, nowMs, newLimit = NEW_CARDS_PER_SESSION) {
+  if (!deck || typeof deck !== "object" || !Array.isArray(deck.cards)) {
+    throw new Error("deck must include cards");
+  }
+  if (!Array.isArray(reviews)) {
+    throw new Error("reviews must be an array");
+  }
+  if (!Number.isFinite(nowMs)) {
+    throw new Error("nowMs must be finite");
+  }
+  const cardsById = new Map(deck.cards.map((card) => [card.id, card]));
+  const reviewByCardId = new Map();
+  const dueItems = [];
+  for (const review of reviews) {
+    if (review.deckId !== deck.id || !cardsById.has(review.cardId)) {
+      continue;
+    }
+    reviewByCardId.set(review.cardId, review);
+    if (Number(review.dueAt) <= nowMs) {
+      dueItems.push({
+        card: cardsById.get(review.cardId),
+        review,
+        cardKey: review.cardKey,
+      });
+    }
+  }
+  dueItems.sort((left, right) => Number(left.review.dueAt) - Number(right.review.dueAt));
+
+  const newItems = [];
+  for (const card of deck.cards) {
+    if (newItems.length >= newLimit) {
+      break;
+    }
+    if (!reviewByCardId.has(card.id)) {
+      newItems.push({
+        card,
+        review: null,
+        cardKey: studyCardKey(deck.id, card.id),
+      });
+    }
+  }
+  return dueItems.concat(newItems);
+}
+
+async function openStudyDb() {
+  if (typeof indexedDB === "undefined") {
+    throw new Error("IndexedDB is not available");
+  }
+  return await new Promise((resolve, reject) => {
+    const request = indexedDB.open(STUDY_DB_NAME, STUDY_DB_VERSION);
+    request.onupgradeneeded = () => {
+      const db = request.result;
+      if (!db.objectStoreNames.contains(REVIEW_STORE)) {
+        const reviews = db.createObjectStore(REVIEW_STORE, { keyPath: "cardKey" });
+        reviews.createIndex("byDeck", "deckId");
+        reviews.createIndex("byDue", "dueAt");
+      }
+      if (!db.objectStoreNames.contains(HISTORY_STORE)) {
+        const history = db.createObjectStore(HISTORY_STORE, { autoIncrement: true });
+        history.createIndex("byDeck", "deckId");
+      }
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+}
+
+async function readAllReviews() {
+  const db = await openStudyDb();
+  return await new Promise((resolve, reject) => {
+    const tx = db.transaction(REVIEW_STORE, "readonly");
+    const request = tx.objectStore(REVIEW_STORE).getAll();
+    request.onsuccess = () => {
+      db.close();
+      resolve(request.result);
+    };
+    request.onerror = () => {
+      db.close();
+      reject(request.error);
+    };
+    tx.onabort = () => {
+      db.close();
+      reject(tx.error);
+    };
+  });
+}
+
+async function saveReview(review, grade, nowMs) {
+  const db = await openStudyDb();
+  return await new Promise((resolve, reject) => {
+    const tx = db.transaction([REVIEW_STORE, HISTORY_STORE], "readwrite");
+    tx.objectStore(REVIEW_STORE).put(review);
+    tx.objectStore(HISTORY_STORE).add({
+      reviewedAt: nowMs,
+      cardKey: review.cardKey,
+      deckId: review.deckId,
+      cardId: review.cardId,
+      grade,
+    });
+    tx.oncomplete = () => {
+      db.close();
+      resolve();
+    };
+    tx.onerror = () => {
+      db.close();
+      reject(tx.error);
+    };
+    tx.onabort = () => {
+      db.close();
+      reject(tx.error);
+    };
+  });
+}
+
+async function fetchStudyDecks() {
+  const response = await fetch("/assets/study-decks.json", { credentials: "same-origin" });
+  const body = await response.json();
+  if (!response.ok) {
+    throw new Error("学習デッキを読み込めませんでした");
+  }
+  if (!body || !Array.isArray(body.decks)) {
+    throw new Error("学習デッキの形式が正しくありません");
+  }
+  return body.decks;
+}
+
+async function initStudy() {
+  const dom = readStudyDom();
+  const state = {
+    decks: [],
+    reviews: [],
+    currentDeck: null,
+    queue: [],
+    sessionTotal: 0,
+    completedCount: 0,
+    sessionStats: { again: 0, hard: 0, good: 0 },
+  };
+
+  let serviceWorkerWarning = "";
+  if (typeof navigator !== "undefined" && "serviceWorker" in navigator) {
+    try {
+      await navigator.serviceWorker.register("/service-worker.js");
+    } catch (error) {
+      serviceWorkerWarning = "Service Worker の登録に失敗しました: " + errorMessage(error);
+    }
+  } else {
+    serviceWorkerWarning = "Service Worker に未対応のため、オフライン学習は使えません";
+  }
+
+  dom.backToDecks.addEventListener("click", () => showDecks(dom, state));
+  dom.summaryBack.addEventListener("click", () => showDecks(dom, state));
+  dom.showAnswer.addEventListener("click", () => revealAnswer(dom));
+  dom.gradeAgain.addEventListener("click", () => gradeCurrent(dom, state, "again").catch((error) => setStudyStatus(dom, errorMessage(error), "error")));
+  dom.gradeHard.addEventListener("click", () => gradeCurrent(dom, state, "hard").catch((error) => setStudyStatus(dom, errorMessage(error), "error")));
+  dom.gradeGood.addEventListener("click", () => gradeCurrent(dom, state, "good").catch((error) => setStudyStatus(dom, errorMessage(error), "error")));
+
+  setStudyStatus(dom, "読み込み中...");
+  state.decks = await fetchStudyDecks();
+  state.reviews = await readAllReviews();
+  renderDeckList(dom, state);
+  setStudyStatus(dom, serviceWorkerWarning, serviceWorkerWarning ? "warning" : "");
+}
+
+function readStudyDom() {
+  return {
+    app: document.getElementById("study-app"),
+    deckView: document.getElementById("study-deck-view"),
+    deckCount: document.getElementById("study-deck-count"),
+    deckList: document.getElementById("study-deck-list"),
+    sessionView: document.getElementById("study-session-view"),
+    sessionTitle: document.getElementById("study-session-title"),
+    progressLabel: document.getElementById("study-progress-label"),
+    progressFill: document.getElementById("study-progress-fill"),
+    cardFront: document.getElementById("study-card-front"),
+    answerPanel: document.getElementById("study-answer-panel"),
+    cardBack: document.getElementById("study-card-back"),
+    cardExample: document.getElementById("study-card-example"),
+    cardTags: document.getElementById("study-card-tags"),
+    showAnswer: document.getElementById("study-show-answer"),
+    gradeRow: document.getElementById("study-grade-row"),
+    gradeAgain: document.getElementById("study-grade-again"),
+    gradeHard: document.getElementById("study-grade-hard"),
+    gradeGood: document.getElementById("study-grade-good"),
+    summary: document.getElementById("study-summary"),
+    summaryList: document.getElementById("study-summary-list"),
+    summaryBack: document.getElementById("study-summary-back"),
+    backToDecks: document.getElementById("study-back-to-decks"),
+    status: document.getElementById("study-status"),
+  };
+}
+
+function renderDeckList(dom, state) {
+  const nowMs = Date.now();
+  dom.deckCount.textContent = state.decks.length + "件";
+  dom.deckList.textContent = "";
+  for (const deck of state.decks) {
+    dom.deckList.append(createDeckCard(deck, deckStats(deck, state.reviews, nowMs), () => startSession(dom, state, deck)));
+  }
+}
+
+function createDeckCard(deck, stats, onStart) {
+  const article = document.createElement("article");
+  article.className = "study-deck-card";
+
+  const header = document.createElement("div");
+  header.className = "study-deck-header";
+  const title = document.createElement("h3");
+  title.className = "study-deck-title";
+  title.textContent = deck.title;
+  const description = document.createElement("p");
+  description.className = "study-deck-description";
+  description.textContent = deck.description;
+  header.append(title, description);
+
+  const metrics = document.createElement("div");
+  metrics.className = "study-metric-row";
+  metrics.append(
+    metricItem("期限", stats.due),
+    metricItem("新規", stats.newCards),
+    metricItem("習得", stats.mastered)
+  );
+
+  const progress = document.createElement("div");
+  progress.className = "study-progress-track";
+  const fill = document.createElement("span");
+  fill.className = "study-progress-fill";
+  fill.style.width = stats.masteredPercent + "%";
+  progress.append(fill);
+
+  const button = document.createElement("button");
+  button.className = "study-primary-button";
+  button.type = "button";
+  button.textContent = "学習する";
+  button.addEventListener("click", onStart);
+
+  article.append(header, metrics, progress, button);
+  return article;
+}
+
+function metricItem(label, value) {
+  const item = document.createElement("span");
+  item.className = "study-metric";
+  const labelEl = document.createElement("span");
+  labelEl.textContent = label;
+  const valueEl = document.createElement("strong");
+  valueEl.textContent = String(value);
+  item.append(labelEl, valueEl);
+  return item;
+}
+
+function deckStats(deck, reviews, nowMs) {
+  const reviewByKey = new Map(reviews.filter((review) => review.deckId === deck.id).map((review) => [review.cardKey, review]));
+  let due = 0;
+  let newCards = 0;
+  let mastered = 0;
+  for (const card of deck.cards) {
+    const review = reviewByKey.get(studyCardKey(deck.id, card.id));
+    if (review) {
+      if (Number(review.dueAt) <= nowMs) {
+        due += 1;
+      }
+      if (Number(review.intervalDays) >= 21) {
+        mastered += 1;
+      }
+    } else {
+      newCards += 1;
+    }
+  }
+  const masteredPercent = deck.cards.length ? Math.round(mastered / deck.cards.length * 100) : 0;
+  return { due, newCards, mastered, masteredPercent };
+}
+
+function startSession(dom, state, deck) {
+  const nowMs = Date.now();
+  state.currentDeck = deck;
+  state.queue = buildQueue(deck, state.reviews, nowMs, NEW_CARDS_PER_SESSION);
+  state.sessionTotal = state.queue.length;
+  state.completedCount = 0;
+  state.sessionStats = { again: 0, hard: 0, good: 0 };
+  dom.deckView.hidden = true;
+  dom.sessionView.hidden = false;
+  dom.summary.hidden = true;
+  dom.sessionTitle.textContent = deck.title;
+  if (typeof window !== "undefined") {
+    window.scrollTo(0, 0);
+  }
+  if (!state.queue.length) {
+    renderSessionComplete(dom, state, "今日の復習と新規カードはありません");
+    return;
+  }
+  setStudyStatus(dom, "");
+  renderCurrentCard(dom, state);
+}
+
+function showDecks(dom, state) {
+  dom.sessionView.hidden = true;
+  dom.deckView.hidden = false;
+  dom.summary.hidden = true;
+  state.currentDeck = null;
+  state.queue = [];
+  renderDeckList(dom, state);
+  setStudyStatus(dom, "");
+  if (typeof window !== "undefined") {
+    window.scrollTo(0, 0);
+  }
+}
+
+function renderCurrentCard(dom, state) {
+  const item = state.queue[0];
+  if (!item) {
+    renderSessionComplete(dom, state, "");
+    return;
+  }
+  dom.summary.hidden = true;
+  dom.cardFront.textContent = item.card.front;
+  dom.cardBack.textContent = item.card.back;
+  dom.answerPanel.hidden = true;
+  dom.showAnswer.hidden = false;
+  dom.gradeRow.hidden = true;
+  renderExample(dom, item.card);
+  renderTags(dom, item.card.tags);
+  const currentNumber = state.completedCount + 1;
+  dom.progressLabel.textContent = currentNumber + " / " + state.sessionTotal;
+  dom.progressFill.style.width = state.sessionTotal ? Math.round(state.completedCount / state.sessionTotal * 100) + "%" : "0%";
+}
+
+function renderExample(dom, card) {
+  if ("example" in card && card.example) {
+    dom.cardExample.hidden = false;
+    dom.cardExample.textContent = card.example;
+    return;
+  }
+  dom.cardExample.hidden = true;
+  dom.cardExample.textContent = "";
+}
+
+function renderTags(dom, tags) {
+  dom.cardTags.textContent = "";
+  if (!Array.isArray(tags)) {
+    return;
+  }
+  for (const tag of tags) {
+    const item = document.createElement("span");
+    item.className = "study-tag";
+    item.textContent = tag;
+    dom.cardTags.append(item);
+  }
+}
+
+function revealAnswer(dom) {
+  dom.answerPanel.hidden = false;
+  dom.showAnswer.hidden = true;
+  dom.gradeRow.hidden = false;
+}
+
+async function gradeCurrent(dom, state, grade) {
+  const item = state.queue.shift();
+  if (!item || !state.currentDeck) {
+    return;
+  }
+  const nowMs = Date.now();
+  const review = item.review || createDefaultReviewState(state.currentDeck.id, item.card.id, nowMs);
+  const nextReview = scheduleReview(review, grade, nowMs);
+  await saveReview(nextReview, grade, nowMs);
+  replaceReview(state, nextReview);
+  state.sessionStats[grade] += 1;
+  state.completedCount += 1;
+  renderCurrentCard(dom, state);
+}
+
+function replaceReview(state, review) {
+  state.reviews = state.reviews.filter((item) => item.cardKey !== review.cardKey);
+  state.reviews.push(review);
+}
+
+function renderSessionComplete(dom, state, message) {
+  dom.cardFront.textContent = "セッション完了";
+  dom.cardBack.textContent = message;
+  dom.answerPanel.hidden = !message;
+  dom.cardExample.hidden = true;
+  dom.cardExample.textContent = "";
+  dom.cardTags.textContent = "";
+  dom.showAnswer.hidden = true;
+  dom.gradeRow.hidden = true;
+  dom.progressLabel.textContent = state.sessionTotal + " / " + state.sessionTotal;
+  dom.progressFill.style.width = "100%";
+  dom.summary.hidden = false;
+  dom.summaryList.textContent = "";
+  dom.summaryList.append(
+    summaryItem("覚えた", state.sessionStats.good),
+    summaryItem("怪しい", state.sessionStats.hard),
+    summaryItem("忘れた", state.sessionStats.again)
+  );
+  setStudyStatus(dom, message);
+}
+
+function summaryItem(label, value) {
+  const item = document.createElement("span");
+  item.className = "study-summary-item";
+  const labelEl = document.createElement("span");
+  labelEl.textContent = label;
+  const valueEl = document.createElement("strong");
+  valueEl.textContent = String(value);
+  item.append(labelEl, valueEl);
+  return item;
+}
+
+function setStudyStatus(dom, text, state = "") {
+  dom.status.dataset.state = state;
+  dom.status.textContent = text;
+}
+
+function errorMessage(error) {
+  return error instanceof Error ? error.message : "学習データを処理できませんでした";
+}
+
+if (typeof document !== "undefined" && document.getElementById("study-app")) {
+  initStudy().catch((error) => {
+    const status = document.getElementById("study-status");
+    if (status) {
+      status.dataset.state = "error";
+      status.textContent = errorMessage(error);
+    }
+  });
+}`;
+
 const SERVICE_WORKER_JS = `const DB_NAME = "career-vault-capture";
 const STORE_NAME = "shares";
 const SHARE_TTL_MS = 10 * 60 * 1000;
 const SHARE_MAX_TEXT_LENGTH = 1500;
+const STUDY_CACHE = "capture-study-cache-v1";
+const STUDY_CACHE_PREFIX = "capture-study-cache-";
+const PRECACHE_PATHS = [
+  "/study",
+  "/assets/capture.css",
+  "/assets/study.js",
+  "/assets/study-decks.json",
+  "/manifest.webmanifest",
+  "/favicon.svg",
+  "/icons/icon-192.png",
+];
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(self.skipWaiting());
+  event.waitUntil((async () => {
+    await self.skipWaiting();
+    await precacheStudyAssets();
+  })());
 });
 
 self.addEventListener("activate", (event) => {
-  event.waitUntil(self.clients.claim());
+  event.waitUntil((async () => {
+    await self.clients.claim();
+    const cacheNames = await caches.keys();
+    await Promise.all(cacheNames
+      .filter((name) => name.startsWith(STUDY_CACHE_PREFIX) && name !== STUDY_CACHE)
+      .map((name) => caches.delete(name)));
+  })());
 });
 
 self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
   if (event.request.method === "POST" && url.pathname === "/share") {
     event.respondWith(handleShare(event.request));
+    return;
+  }
+  if (event.request.method !== "GET" || url.origin !== self.location.origin) {
+    return;
+  }
+  if (isStudyCacheRequest(url)) {
+    event.respondWith(staleWhileRevalidate(event));
+    return;
+  }
+  if (url.pathname === "/" && url.search === "") {
+    event.respondWith(networkFirstWithFallback(event.request));
   }
 });
+
+function isStudyCacheRequest(url) {
+  return url.pathname === "/study" || PRECACHE_PATHS.includes(url.pathname);
+}
+
+async function precacheStudyAssets() {
+  const cache = await caches.open(STUDY_CACHE);
+  await Promise.allSettled(PRECACHE_PATHS.map(async (path) => {
+    const request = new Request(path, { cache: "reload" });
+    const response = await fetch(request);
+    if (response.ok && !response.redirected) {
+      await cache.put(request, response.clone());
+    }
+  }));
+}
+
+async function staleWhileRevalidate(event) {
+  const cached = await caches.match(event.request);
+  const networkPromise = updateStudyCache(event.request);
+  event.waitUntil(networkPromise.then(() => undefined).catch(() => undefined));
+  if (cached) {
+    return cached;
+  }
+  return await networkPromise;
+}
+
+async function updateStudyCache(request) {
+  const response = await fetch(request);
+  if (response.ok && !response.redirected) {
+    const cache = await caches.open(STUDY_CACHE);
+    await cache.put(request, response.clone());
+  }
+  return response;
+}
+
+async function networkFirstWithFallback(request) {
+  try {
+    const response = await fetch(request);
+    if (response.ok && !response.redirected) {
+      const cache = await caches.open(STUDY_CACHE);
+      await cache.put(request, response.clone());
+    }
+    return response;
+  } catch (error) {
+    const cached = await caches.match(request);
+    if (cached) {
+      return cached;
+    }
+    throw error;
+  }
+}
 
 self.addEventListener("push", (event) => {
   let payload = {};
@@ -3709,6 +4619,9 @@ export function createHandler(options = {}) {
       if (request.method === "GET" && url.pathname === "/answers") {
         return htmlResponse(renderAnswersPage());
       }
+      if (request.method === "GET" && url.pathname === "/study") {
+        return htmlResponse(renderStudyPage());
+      }
       if (request.method === "GET" && url.pathname === "/api/captures") {
         return await handleCaptureList(env, { listVaultFiles, readVaultFile }, url.searchParams);
       }
@@ -3777,6 +4690,12 @@ function publicPwaAssetResponse(request, url) {
   }
   if (url.pathname === "/assets/answers.js") {
     return textResponse(ANSWERS_JS, "text/javascript; charset=utf-8");
+  }
+  if (url.pathname === "/assets/study.js") {
+    return textResponse(STUDY_JS, "text/javascript; charset=utf-8");
+  }
+  if (url.pathname === "/assets/study-decks.json") {
+    return textResponse(STUDY_DECKS_JSON, "application/json; charset=utf-8");
   }
   if (url.pathname === "/favicon.svg") {
     return textResponse(FAVICON_SVG, "image/svg+xml; charset=utf-8");
@@ -6608,6 +7527,7 @@ function renderModeSwitch(active, extraClass = "") {
                 <a class="mode-switch-link" href="/self-understanding"${active === "self" ? ' aria-current="page"' : ""}>質問</a>
                 <a class="mode-switch-link" href="/memos"${active === "memos" ? ' aria-current="page"' : ""}>Memo</a>
                 <a class="mode-switch-link" href="/answers"${active === "answers" ? ' aria-current="page"' : ""}>回答</a>
+                <a class="mode-switch-link" href="/study"${active === "study" ? ' aria-current="page"' : ""}>学習</a>
               </nav>`;
 }
 
@@ -6882,6 +7802,89 @@ function renderAnswersPage() {
         <p id="answer-status" class="status" role="status" aria-live="polite"></p>
       </section>
     </main>
+</body>
+</html>`;
+}
+
+function renderStudyPage() {
+  return `<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>学習</title>
+    <link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials">
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="/icons/icon-192.png">
+    <meta name="theme-color" content="#111111">
+    <link rel="stylesheet" href="/assets/capture.css">
+    <script type="module" src="/assets/study.js"></script>
+  </head>
+  <body class="self-body">
+    <main id="study-app" class="self-screen">
+      <section class="vault-view-stage" aria-labelledby="study-page-title">
+        <header class="self-topbar">
+          <h1 id="study-page-title">学習</h1>
+          ${renderModeSwitch("study")}
+        </header>
+
+        <section id="study-deck-view" class="vault-content study-deck-view">
+          <section class="view-section" aria-labelledby="study-deck-title">
+            <div class="view-section-header">
+              <h2 id="study-deck-title">デッキ</h2>
+              <span id="study-deck-count">0件</span>
+            </div>
+            <div id="study-deck-list" class="study-deck-grid"></div>
+          </section>
+        </section>
+
+        <section id="study-session-view" class="vault-content study-session-view" hidden>
+          <section class="view-section" aria-labelledby="study-session-title">
+            <div class="study-session-header">
+              <button id="study-back-to-decks" class="study-secondary-button" type="button">デッキ一覧へ戻る</button>
+              <h2 id="study-session-title" class="study-session-title">学習</h2>
+            </div>
+            <header class="self-progress" aria-label="学習進捗">
+              <span id="study-progress-label" class="self-progress-label">0 / 0</span>
+              <div class="self-progress-track" aria-hidden="true">
+                <span id="study-progress-fill" class="self-progress-fill"></span>
+              </div>
+            </header>
+          </section>
+
+          <section class="view-section" aria-labelledby="study-card-front">
+            <article class="study-card">
+              <p id="study-card-front" class="study-card-front">読み込み中...</p>
+              <div id="study-answer-panel" hidden>
+                <p id="study-card-back" class="study-card-back"></p>
+                <pre id="study-card-example" class="study-example" hidden></pre>
+              </div>
+              <div id="study-card-tags" class="study-tag-row"></div>
+            </article>
+            <div class="study-card-actions">
+              <button id="study-show-answer" class="study-primary-button" type="button">答えを見る</button>
+            </div>
+            <div id="study-grade-row" class="study-grade-row" hidden>
+              <button id="study-grade-again" class="study-grade-button study-grade-again" type="button" data-grade="again">忘れた</button>
+              <button id="study-grade-hard" class="study-grade-button study-grade-hard" type="button" data-grade="hard">怪しい</button>
+              <button id="study-grade-good" class="study-grade-button study-grade-good" type="button" data-grade="good">覚えた</button>
+            </div>
+          </section>
+
+          <section id="study-summary" class="view-section" aria-labelledby="study-summary-title" hidden>
+            <div class="answer-section-header">
+              <h2 id="study-summary-title">結果</h2>
+            </div>
+            <div id="study-summary-list" class="study-summary-list"></div>
+            <div class="study-summary-actions">
+              <button id="study-summary-back" class="study-primary-button" type="button">デッキ一覧へ戻る</button>
+            </div>
+          </section>
+        </section>
+
+        <p id="study-status" class="status" role="status" aria-live="polite"></p>
+      </section>
+    </main>
   </body>
 </html>`;
 }
@@ -6900,6 +7903,9 @@ function manifestResponse() {
     icons: [
       { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
       { src: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
+    ],
+    shortcuts: [
+      { name: "学習", short_name: "学習", url: "/study", icons: [{ src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" }] },
     ],
     share_target: {
       action: "/share",

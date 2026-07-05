@@ -11,7 +11,7 @@
 
 ## PWA 共有導線
 
-- PWA としての判定に必要な静的アセットは Cloudflare Access JWT 検証より前で返します。対象は `GET /manifest.webmanifest`, `GET /service-worker.js`, `GET /assets/capture.css`, `GET /assets/capture.js`, `GET /favicon.svg`, `GET /icons/icon-192.png`, `GET /icons/icon-512.png` です。これらには secret や Vault 内容を含めません。
+- PWA としての判定に必要な静的アセットは Cloudflare Access JWT 検証より前で返します。対象は `GET /manifest.webmanifest`, `GET /service-worker.js`, `GET /assets/capture.css`, `GET /assets/capture.js`, `GET /assets/self-understanding.js`, `GET /assets/memos.js`, `GET /assets/answers.js`, `GET /assets/study.js`, `GET /assets/study-decks.json`, `GET /favicon.svg`, `GET /icons/icon-192.png`, `GET /icons/icon-512.png` です。これらには secret や Vault 内容を含めません。
 - Cloudflare Zero Trust Access が hostname 全体を前段で保護している場合は、上記の静的アセット path へ path-scoped Access application を作成し、`Bypass` policy と `Everyone` include rule を設定します。Worker へ到達する前に Access login へ 302 される場合、Worker 内の公開 route だけでは PWA 資産は公開されません。
 - 画面本体の `GET /`, `GET /share`, `POST /share`, `POST /api/capture` は引き続き Cloudflare Access で本人だけに制限します。
 - `GET /manifest.webmanifest` は PWA manifest を返します。
@@ -58,7 +58,25 @@
 
 生成スクリプトは queued ジョブがない時でも、回答ログに対して `自己理解プロフィール.md` または `自己理解アセスメント状態.md` が古い場合だけ更新して commit/push します。質問生成時の allowlist は、質問バンク、生成ジョブ、自己理解プロフィール、自己理解アセスメント状態の4ファイルだけです。
 
-ローカル確認コマンド:
+## 学習ページ
+
+`GET /study` は、JS/TS メソッド、git/Linux コマンド、Web 基礎、SQL 文法を暗記するためのフラッシュカード画面です。画面本体は他ページと同じく Cloudflare Access で本人だけに制限します。カード内容は公開してよい静的データとして `GET /assets/study-decks.json` で返します。
+
+学習履歴はブラウザの IndexedDB `capture-study` に保存します。store は `reviews` と `history` です。回答履歴は端末ローカルだけに残り、Worker API や Vault へは送信しません。既存の共有復元用 DB `career-vault-capture` には触れません。
+
+SRS は 3 ボタンです。
+
+| ボタン | 次回 |
+|---|---|
+| 忘れた | 10分後に再出題し、反復回数をリセットします。 |
+| 怪しい | 新規カードは10分後に再出題します。復習カードは現在の間隔を約1.2倍にします。 |
+| 覚えた | 1日後、3日後、その後は ease 倍の間隔で出題します。 |
+
+オフライン学習は、最初にオンラインで `/study` を開いた後に有効です。Service Worker が `/study`, `/assets/capture.css`, `/assets/study.js`, `/assets/study-decks.json`, manifest, favicon, 192px icon を cache します。以後の `/study` と学習 asset は stale-while-revalidate で返し、`/` は network-first の cache fallback で返します。Cloudflare Access のログインリダイレクトを cache しないよう、Service Worker は `response.ok && !response.redirected` の場合だけ `cache.put` します。
+
+デッキを追加する場合は `capture-worker/src/decks/` に deck module を追加し、`capture-worker/src/decks/index.js` の `STUDY_DECKS` 配列へ入れます。各 deck は `id`, `title`, `description`, `version`, `cards` を持ちます。カードの `id` は学習履歴のキーに使うため、文言修正後も変えないでください。
+
+自己理解質問生成のローカル確認コマンド:
 
 ```bash
 npm run questions:check
@@ -108,6 +126,7 @@ npm run capture:deploy
 4. `GITHUB_TOKEN`, `GITHUB_REPO`, `TEAM_DOMAIN`, `POLICY_AUD`, `ALLOWED_EMAIL`, `ROUTE_CONTEXT_SECRET` を Worker secret として設定します。
 5. `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` を Worker secret として設定します。
 6. GitHub token と VAPID private key は Cloudflare secret として設定し、ブラウザへ渡しません。
+7. hostname 全体を Cloudflare Access で保護する場合は、静的 asset 用の path-scoped Access application に `GET /assets/study.js` と `GET /assets/study-decks.json` を追加します。既存設定が `/assets/*` の Bypass なら追加作業は不要です。
 
 ## PC 側の質問生成 timer
 

@@ -33,6 +33,7 @@ import {
   verifyCloudflareAccessJwt,
   writeCaptureToGitHub,
 } from "../src/index.js";
+import { STUDY_DECKS, validateStudyDecks } from "../src/decks/index.js";
 
 const BASE_ENV = {
   ALLOWED_ORIGIN: "https://capture.sota411.me",
@@ -87,6 +88,7 @@ function extractCssBlock(css, selector, occurrence = 0) {
 }
 
 function createFakeElement(tagName) {
+  const listeners = new Map();
   return {
     tagName,
     attributes: {},
@@ -95,6 +97,7 @@ function createFakeElement(tagName) {
     dataset: {},
     hidden: false,
     innerHTML: "",
+    style: {},
     textContent: "",
     append(...children) {
       this.children.push(...children);
@@ -102,6 +105,15 @@ function createFakeElement(tagName) {
     },
     setAttribute(name, value) {
       this.attributes[name] = String(value);
+    },
+    addEventListener(type, listener) {
+      const current = listeners.get(type) || [];
+      current.push(listener);
+      listeners.set(type, current);
+    },
+    click() {
+      const event = { currentTarget: this, target: this, preventDefault() {} };
+      return Promise.all((listeners.get("click") || []).map((listener) => listener(event)));
     },
   };
 }
@@ -163,6 +175,136 @@ async function runAnswersScript(script, insights) {
     await Promise.resolve();
   }
   return { document, fetch };
+}
+
+function createFakeIndexedDb() {
+  const stores = new Map();
+  const db = {
+    objectStoreNames: {
+      contains(name) {
+        return stores.has(name);
+      },
+    },
+    createObjectStore(name, options = {}) {
+      const store = {
+        keyPath: options.keyPath || null,
+        autoIncrement: Boolean(options.autoIncrement),
+        nextKey: 1,
+        records: options.keyPath ? new Map() : [],
+      };
+      stores.set(name, store);
+      return {
+        createIndex() {},
+      };
+    },
+    transaction(names) {
+      const tx = {
+        objectStore(name) {
+          const store = stores.get(name);
+          if (!store) {
+            throw new Error(`Missing fake object store: ${name}`);
+          }
+          return {
+            getAll() {
+              const request = {};
+              queueMicrotask(() => {
+                request.result = store.keyPath ? Array.from(store.records.values()) : store.records.slice();
+                request.onsuccess?.();
+              });
+              return request;
+            },
+            put(record) {
+              if (!store.keyPath) {
+                throw new Error(`Fake object store ${name} does not support put without keyPath`);
+              }
+              store.records.set(record[store.keyPath], { ...record });
+            },
+            add(record) {
+              if (store.keyPath) {
+                store.records.set(record[store.keyPath], { ...record });
+                return;
+              }
+              store.records.push({ ...record, __key: store.nextKey });
+              store.nextKey += 1;
+            },
+          };
+        },
+      };
+      queueMicrotask(() => tx.oncomplete?.());
+      return tx;
+    },
+    close() {},
+  };
+  return {
+    open() {
+      const request = {};
+      queueMicrotask(() => {
+        request.result = db;
+        request.onupgradeneeded?.();
+        request.onsuccess?.();
+      });
+      return request;
+    },
+    dumpStore(name) {
+      const store = stores.get(name);
+      if (!store) {
+        return [];
+      }
+      return store.keyPath ? Array.from(store.records.values()) : store.records.slice();
+    },
+  };
+}
+
+async function runStudyScript(script, decks, options = {}) {
+  const document = createFakeDocument([
+    "study-app",
+    "study-deck-view",
+    "study-deck-count",
+    "study-deck-list",
+    "study-session-view",
+    "study-session-title",
+    "study-progress-label",
+    "study-progress-fill",
+    "study-card-front",
+    "study-answer-panel",
+    "study-card-back",
+    "study-card-example",
+    "study-card-tags",
+    "study-show-answer",
+    "study-grade-row",
+    "study-grade-again",
+    "study-grade-hard",
+    "study-grade-good",
+    "study-summary",
+    "study-summary-list",
+    "study-summary-back",
+    "study-back-to-decks",
+    "study-status",
+  ]);
+  const fetch = vi.fn(async (path) => ({
+    ok: true,
+    json: async () => {
+      if (path !== "/assets/study-decks.json") {
+        throw new Error(`Unexpected fetch path: ${path}`);
+      }
+      return { decks };
+    },
+  }));
+  const indexedDB = createFakeIndexedDb();
+  const navigator = {
+    serviceWorker: {
+      register: options.rejectServiceWorker
+        ? vi.fn(async () => { throw new Error("register failed"); })
+        : vi.fn(async () => ({ active: true })),
+    },
+  };
+  const window = { scrollTo: vi.fn() };
+  const execute = new Function("document", "fetch", "indexedDB", "navigator", "window", script);
+  execute(document, fetch, indexedDB, navigator, window);
+  for (let index = 0; index < 12; index += 1) {
+    await Promise.resolve();
+  }
+  return { document, fetch, indexedDB, navigator, window };
 }
 
 async function accessToken({
@@ -1704,6 +1846,7 @@ describe("createHandler PWA routes", () => {
     expect(topbar).toContain('href="/self-understanding"');
     expect(topbar).toContain('href="/memos"');
     expect(topbar).toContain('href="/answers"');
+    expect(topbar).toContain('href="/study"');
     expect(html).toContain('<button id="install-app" class="install-button" type="button" aria-label="PWAとしてインストール" hidden>');
     expect(html).toContain("PWA状態を確認");
     expect(html).toContain("PWAとしてインストール");
@@ -1727,6 +1870,8 @@ describe("createHandler PWA routes", () => {
       "/assets/self-understanding.js",
       "/assets/memos.js",
       "/assets/answers.js",
+      "/assets/study.js",
+      "/assets/study-decks.json",
       "/favicon.svg",
       "/icons/icon-192.png",
       "/icons/icon-512.png",
@@ -1942,6 +2087,22 @@ describe("createHandler PWA routes", () => {
     expect(script).toContain("/self-understanding");
   });
 
+  it("serves a service worker that caches study assets without storing Access redirects", async () => {
+    const handler = createHandler({ verifyAccessJwt: vi.fn().mockResolvedValue() });
+    const response = await handler(new Request("https://capture.sota411.me/service-worker.js"), BASE_ENV);
+    const script = await response.text();
+
+    expect(script).toContain("capture-study-cache-");
+    expect(script).toContain('"/study"');
+    expect(script).toContain('"/assets/study.js"');
+    expect(script).toContain('"/assets/study-decks.json"');
+    expect(script).toContain("response.ok && !response.redirected");
+    expect(script.indexOf("response.ok && !response.redirected")).toBeLessThan(script.indexOf("cache.put"));
+    expect(script.match(/response\.ok && !response\.redirected/g)).toHaveLength(script.match(/cache\.put/g).length);
+    expect(script).toContain('event.request.method === "POST" && url.pathname === "/share"');
+    expect(script).toContain("networkFirstWithFallback(event.request)");
+  });
+
   it("accepts POST /share and issues a signed route context", async () => {
     const handler = createHandler({
       verifyAccessJwt: vi.fn().mockResolvedValue(),
@@ -2023,6 +2184,7 @@ describe("createHandler self-understanding flow", () => {
     expect(topbar).toContain('href="/self-understanding" aria-current="page"');
     expect(topbar).toContain('href="/memos"');
     expect(topbar).toContain('href="/answers"');
+    expect(topbar).toContain('href="/study"');
     expect(html).toContain('class="self-screen"');
     expect(html).toContain('id="progress-label"');
     expect(html).toContain('class="self-progress-track"');
@@ -2264,6 +2426,210 @@ describe("createHandler self-understanding flow", () => {
   });
 });
 
+describe("createHandler study flow", () => {
+  it("keeps the study page protected by Cloudflare Access", async () => {
+    const handler = createHandler();
+    const response = await handler(new Request("https://capture.sota411.me/study"), ACCESS_ENV);
+    const body = await response.json();
+
+    expect(response.status).toBe(403);
+    expect(body.error).toBe("Missing Cloudflare Access token");
+  });
+
+  it("serves the study page with the shared navigation and grading controls", async () => {
+    const handler = createHandler({ verifyAccessJwt: vi.fn().mockResolvedValue() });
+    const response = await handler(new Request("https://capture.sota411.me/study"), BASE_ENV);
+    const html = await response.text();
+    const topbar = extractHeaderBlock(html, '<header class="self-topbar">');
+
+    expect(response.status).toBe(200);
+    expect(html).toContain('<link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials">');
+    expect(html).toContain('<link rel="stylesheet" href="/assets/capture.css">');
+    expect(html).toContain('<script type="module" src="/assets/study.js"></script>');
+    expect(html).toContain('id="study-app"');
+    expect(topbar).toContain('href="/"');
+    expect(topbar).toContain('href="/self-understanding"');
+    expect(topbar).toContain('href="/memos"');
+    expect(topbar).toContain('href="/answers"');
+    expect(topbar).toContain('href="/study" aria-current="page"');
+    expect(html).toContain('id="study-deck-view"');
+    expect(html).toContain('id="study-session-view"');
+    expect(html).toContain('id="study-grade-again"');
+    expect(html).toContain('id="study-grade-hard"');
+    expect(html).toContain('id="study-grade-good"');
+    expect(html).toContain("忘れた");
+    expect(html).toContain("怪しい");
+    expect(html).toContain("覚えた");
+  });
+
+  it("serves validated public study deck JSON", async () => {
+    const handler = createHandler({ verifyAccessJwt: vi.fn().mockResolvedValue() });
+    const response = await handler(new Request("https://capture.sota411.me/assets/study-decks.json"), BASE_ENV);
+    const body = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-type")).toBe("application/json; charset=utf-8");
+    expect(body.decks.map((deck) => deck.id)).toEqual([
+      "js-ts-methods",
+      "git-linux-commands",
+      "web-basics",
+      "sql-grammar",
+    ]);
+    expect(body.decks).toEqual(STUDY_DECKS);
+    expect(() => validateStudyDecks(body.decks)).not.toThrow();
+  });
+
+  it("serves the study script as a parseable static asset", async () => {
+    const handler = createHandler({ verifyAccessJwt: vi.fn().mockResolvedValue() });
+    const response = await handler(new Request("https://capture.sota411.me/assets/study.js"), BASE_ENV);
+    const script = await response.text();
+
+    expect(response.status).toBe(200);
+    expect(() => new Function(script)).not.toThrow();
+    expect(script).toContain("capture-study");
+    expect(script).toContain("scheduleReview");
+    expect(script).toContain("buildQueue");
+    expect(script).toContain("/assets/study-decks.json");
+    expect(script).toContain("忘れた");
+    expect(script).toContain("怪しい");
+    expect(script).toContain("覚えた");
+    expect(script).toContain('navigator.serviceWorker.register("/service-worker.js")');
+    expect(script).toContain("Service Worker の登録に失敗しました");
+  });
+
+  it("schedules review intervals with the simple SM-2 rules", async () => {
+    const handler = createHandler({ verifyAccessJwt: vi.fn().mockResolvedValue() });
+    const response = await handler(new Request("https://capture.sota411.me/assets/study.js"), BASE_ENV);
+    const script = await response.text();
+    const { createDefaultReviewState, scheduleReview } = new Function(script + "; return { createDefaultReviewState, scheduleReview };")();
+    const now = Date.parse("2026-07-05T00:00:00.000Z");
+    const initial = createDefaultReviewState("js-ts-methods", "arr-map", now);
+
+    const firstGood = scheduleReview(initial, "good", now);
+    const secondGood = scheduleReview(firstGood, "good", now);
+    const thirdGood = scheduleReview(secondGood, "good", now);
+    const again = scheduleReview({ ...thirdGood, ease: 1.35 }, "again", now);
+    const hardNew = scheduleReview(initial, "hard", now);
+    const hardReviewed = scheduleReview({ ...thirdGood, intervalDays: 3 }, "hard", now);
+
+    expect(firstGood.repetition).toBe(1);
+    expect(firstGood.intervalDays).toBe(1);
+    expect(firstGood.dueAt).toBe(now + 24 * 60 * 60 * 1000);
+    expect(secondGood.repetition).toBe(2);
+    expect(secondGood.intervalDays).toBe(3);
+    expect(thirdGood.repetition).toBe(3);
+    expect(thirdGood.intervalDays).toBe(8);
+    expect(again.repetition).toBe(0);
+    expect(again.ease).toBe(1.3);
+    expect(again.intervalDays).toBe(0);
+    expect(again.dueAt).toBe(now + 10 * 60 * 1000);
+    expect(hardNew.repetition).toBe(0);
+    expect(hardNew.intervalDays).toBe(0);
+    expect(hardNew.dueAt).toBe(now + 10 * 60 * 1000);
+    expect(hardReviewed.repetition).toBe(3);
+    expect(hardReviewed.intervalDays).toBe(4);
+  });
+
+  it("builds a study queue from due reviews and new cards", async () => {
+    const handler = createHandler({ verifyAccessJwt: vi.fn().mockResolvedValue() });
+    const response = await handler(new Request("https://capture.sota411.me/assets/study.js"), BASE_ENV);
+    const script = await response.text();
+    const { buildQueue } = new Function(script + "; return { buildQueue };")();
+    const now = Date.parse("2026-07-05T00:00:00.000Z");
+    const decks = [{
+      id: "sample",
+      cards: [
+        { id: "due", front: "Due", back: "Due back" },
+        { id: "later", front: "Later", back: "Later back" },
+        { id: "new-1", front: "New 1", back: "New back 1" },
+        { id: "new-2", front: "New 2", back: "New back 2" },
+      ],
+    }];
+    const reviews = [
+      { cardKey: "sample:later", deckId: "sample", cardId: "later", dueAt: now + 1000, intervalDays: 1 },
+      { cardKey: "sample:due", deckId: "sample", cardId: "due", dueAt: now - 1000, intervalDays: 1 },
+    ];
+    const queue = buildQueue(decks[0], reviews, now, 1);
+
+    expect(queue.map((item) => item.card.id)).toEqual(["due", "new-1"]);
+    expect(queue[0].review.cardKey).toBe("sample:due");
+    expect(queue[1].review).toBe(null);
+  });
+
+  it("runs the study browser flow and stores reviews locally only", async () => {
+    const handler = createHandler({ verifyAccessJwt: vi.fn().mockResolvedValue() });
+    const response = await handler(new Request("https://capture.sota411.me/assets/study.js"), BASE_ENV);
+    const script = await response.text();
+    const decks = [{
+      id: "sample",
+      title: "Sample Deck",
+      description: "Sample cards",
+      cards: [{ id: "one", front: "One", back: "First card", tags: ["sample"] }],
+    }];
+    const result = await runStudyScript(script, decks);
+    const deckList = result.document.getElementById("study-deck-list");
+    const deckCard = deckList.children[0];
+    const startButton = deckCard.children[3];
+
+    await startButton.click();
+    expect(result.document.getElementById("study-session-view").hidden).toBe(false);
+    expect(result.document.getElementById("study-card-front").textContent).toBe("One");
+
+    await result.document.getElementById("study-show-answer").click();
+    expect(result.document.getElementById("study-answer-panel").hidden).toBe(false);
+    await result.document.getElementById("study-grade-good").click();
+    for (let index = 0; index < 8; index += 1) {
+      await Promise.resolve();
+    }
+
+    expect(result.fetch).toHaveBeenCalledTimes(1);
+    expect(result.fetch).toHaveBeenCalledWith("/assets/study-decks.json", { credentials: "same-origin" });
+    expect(result.navigator.serviceWorker.register).toHaveBeenCalledWith("/service-worker.js");
+    expect(result.indexedDB.dumpStore("reviews")).toMatchObject([{
+      cardKey: "sample:one",
+      deckId: "sample",
+      cardId: "one",
+      repetition: 1,
+      intervalDays: 1,
+    }]);
+    expect(result.indexedDB.dumpStore("history")).toMatchObject([{
+      cardKey: "sample:one",
+      deckId: "sample",
+      cardId: "one",
+      grade: "good",
+    }]);
+    expect(result.document.getElementById("study-summary").hidden).toBe(false);
+  });
+
+  it("does not immediately requeue forgotten cards before their due time", async () => {
+    const handler = createHandler({ verifyAccessJwt: vi.fn().mockResolvedValue() });
+    const response = await handler(new Request("https://capture.sota411.me/assets/study.js"), BASE_ENV);
+    const script = await response.text();
+    const decks = [{
+      id: "sample",
+      title: "Sample Deck",
+      description: "Sample cards",
+      cards: [{ id: "one", front: "One", back: "First card" }],
+    }];
+    const result = await runStudyScript(script, decks);
+    const startButton = result.document.getElementById("study-deck-list").children[0].children[3];
+
+    await startButton.click();
+    await result.document.getElementById("study-show-answer").click();
+    await result.document.getElementById("study-grade-again").click();
+    for (let index = 0; index < 8; index += 1) {
+      await Promise.resolve();
+    }
+
+    const review = result.indexedDB.dumpStore("reviews")[0];
+    expect(result.document.getElementById("study-card-front").textContent).toBe("セッション完了");
+    expect(result.document.getElementById("study-summary").hidden).toBe(false);
+    expect(review.repetition).toBe(0);
+    expect(review.intervalDays).toBe(0);
+    expect(review.dueAt).toBe(review.lastReviewedAt + 10 * 60 * 1000);
+  });
+});
+
 describe("createHandler memo and answer insight views", () => {
   it("serves memo and answer pages with the shared four-way navigation", async () => {
     const handler = createHandler({ verifyAccessJwt: vi.fn().mockResolvedValue() });
@@ -2278,8 +2644,10 @@ describe("createHandler memo and answer insight views", () => {
     expect(answers.status).toBe(200);
     expect(memoTopbar).toContain('href="/memos" aria-current="page"');
     expect(memoTopbar).toContain('href="/answers"');
+    expect(memoTopbar).toContain('href="/study"');
     expect(answersTopbar).toContain('href="/memos"');
     expect(answersTopbar).toContain('href="/answers" aria-current="page"');
+    expect(answersTopbar).toContain('href="/study"');
     expect(memosHtml).toContain("/assets/memos.js");
     expect(answersHtml).toContain("/assets/answers.js");
     expect(answersHtml).toContain("自己像の要約");
