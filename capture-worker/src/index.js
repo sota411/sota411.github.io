@@ -8420,11 +8420,11 @@ function renderStudyPage() {
                 <span class="study-example-label">コード</span>
                 <pre id="study-question-code" class="study-example-code"></pre>
               </div>
+              <div id="study-choice-list" class="study-choice-list"></div>
               <div id="study-research-panel" class="study-research-panel" hidden>
                 <span id="study-research-title" class="study-research-title"></span>
                 <div id="study-research-list" class="study-doc-link-list"></div>
               </div>
-              <div id="study-choice-list" class="study-choice-list"></div>
             </section>
             <div id="study-lesson-panel" class="study-lesson-panel">
               <article class="study-card">

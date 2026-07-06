@@ -2664,6 +2664,7 @@ describe("createHandler study flow", () => {
     expect(html).toContain('id="study-research-panel"');
     expect(html).toContain('id="study-research-list"');
     expect(html).toContain('id="study-choice-list"');
+    expect(html.indexOf('id="study-choice-list"')).toBeLessThan(html.indexOf('id="study-research-panel"'));
     expect(html).toContain('id="study-result-panel"');
     expect(html).toContain('id="study-answer-docs-panel"');
     expect(html).toContain('id="study-answer-docs-list"');
