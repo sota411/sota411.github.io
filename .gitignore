@@ -28,3 +28,4 @@ output/
 .vscode/
 .playwright-cli/
 suminagasi/
+monkey-test-report/
