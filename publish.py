@@ -17,6 +17,7 @@ import os
 import re
 import sys
 from html import escape
+from urllib.parse import urlsplit
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 ARTICLES_DIR = os.path.join(SCRIPT_DIR, "articles")
@@ -25,11 +26,38 @@ INDEX_PATH = os.path.join(SCRIPT_DIR, "index.html")
 
 ARTICLES_START = "<!-- ARTICLES_START -->"
 ARTICLES_END = "<!-- ARTICLES_END -->"
+STANDALONE_URL_RE = re.compile(r"https?://[^\s<>\"]+\Z")
 
 
 def escape_html(text: str, *, quote: bool = True) -> str:
     """HTML用にエスケープする。"""
     return escape(text, quote=quote)
+
+
+def is_standalone_url(text: str) -> bool:
+    """単独行のHTTP(S) URLかどうかを判定する。"""
+    if not STANDALONE_URL_RE.fullmatch(text):
+        return False
+    parsed = urlsplit(text)
+    return parsed.scheme in {"http", "https"} and bool(parsed.netloc)
+
+
+def link_card_html(url: str) -> str:
+    """単独行URLを記事本文用のリンクカードHTMLに変換する。"""
+    parsed = urlsplit(url)
+    safe_url = escape_html(url)
+    safe_domain = escape_html(parsed.netloc, quote=False)
+    return (
+        '<p class="article-link-card-wrap">'
+        f'<a class="article-link-card" href="{safe_url}">'
+        '<span class="article-link-card__text">'
+        f'<span class="article-link-card__domain">{safe_domain}</span>'
+        f'<span class="article-link-card__url">{safe_url}</span>'
+        "</span>"
+        '<span class="article-link-card__action" aria-hidden="true">↗</span>'
+        "</a>"
+        "</p>"
+    )
 
 
 def parse_frontmatter(text: str) -> tuple[dict[str, str], str]:
@@ -162,6 +190,14 @@ def md_to_html(md: str) -> tuple[str, str, str]:
             flush_list()
             flush_blockquote()
             html_lines.append("<hr>")
+            continue
+
+        # 単独行URL
+        if is_standalone_url(stripped):
+            flush_paragraph()
+            flush_list()
+            flush_blockquote()
+            html_lines.append(link_card_html(stripped))
             continue
 
         # 見出し
