@@ -58,18 +58,19 @@
         <article class="article-page__content">
           <div class="article-page__body">
 <h2 id="section-1">背景</h2>
-<p>以前, Codexの<code>memo.md</code>書き忘れを止めるために, <code>UserPromptSubmit</code>でメモ枠を作り, <code>Stop</code>で未完了なら<code>decision: "block"</code>を返す仕組みを作った. 経緯は前の記事に書いた.</p>
-<p>これはよく効いた. <code>memo.md</code>が空のまま終わることはなくなった.</p>
-<p>ただし, しばらく使い続けると別の問題が積み上がってきた. 今回はその問題を潰すために, 仕組みをほぼ作り直した話である.</p>
-<h2 id="section-2">運用して出てきた4つの問題</h2>
-<p>1つ目, 毎ターン<code>UserPromptSubmit</code>でテンプレを注入し, それをCodex自身が埋めるので, 会話のcontextが確実に太る. 8項目のテンプレは短くない.</p>
-<p>2つ目, 質問に答えるだけの軽いターンでも同じテンプレが挿入される. <code>memo.md</code>があるフォルダにいる限り, 内容を見ずに毎回発火する.</p>
-<p>3つ目, <code>Stop</code>のblockのせいで, ターンの最後に必ず<code>memo.md</code>編集が起きる. 本来の最終回答の後に, もう一往復メモ編集のやり取りが挟まる形になっていた.</p>
-<p>4つ目が一番気になった. <code>memo.md</code>を書くのはCodex自身だから, 「これから書く」と決めた瞬間から, 作業の最終出力が実質「memo.md を書いたこと」になる. 何かを直したセッションでも, 最後に見えるのはmemo編集のdiffだった.</p>
+<p>以前, Codexで作業をした際に, 進捗や試行錯誤, 実装の背景などを保持するために, <code>memo.md</code> を自動で更新するhookを作成した.</p>
+<p class="article-link-card-wrap"><a class="article-link-card" href="https://sota411.me/articles/codex-memo-hooks.html"><span class="article-link-card__text"><span class="article-link-card__domain">sota411.me</span><span class="article-link-card__url">https://sota411.me/articles/codex-memo-hooks.html</span></span><span class="article-link-card__action" aria-hidden="true">↗</span></a></p>
+<p>アイデア自体はよかったものの, しばらく使い続けると別の課題が積み上がってきた. 今回はその問題を潰すために, 仕組みを刷新した話である.</p>
+<h2 id="section-2">運用して出てきた3つの課題</h2>
+<ol>
+<li>私自身がプロンプトを送信するたびに, <code>UserPromptSubmit</code>でテンプレを注入し, それをCodex自身が埋めるという仕組みだったため, main agentのコンテクストが圧迫されてしまっていた.</li>
+<li>実装についての簡単な質問や, 確認をしたいだけのシーンでも, hookが発火してしまい, 余計な要約が増えてしまっていた.</li>
+<li>出力の最後に<code>memo.md</code>への書き込みが起きる仕組みであったため, 送信したプロンプトへの回答を出力してほしいのに, 「memo.mdを更新した」ことが最終的な出力になってしまうことがあった.</li>
+</ol>
 <h2 id="section-3">誰が書くかを変える</h2>
-<p>4つとも根っこは同じだった. 作業しているagent自身に, 同じターンの中でメモを書かせていたことである.</p>
-<p>そこで方針を変えた. メインのagentは<code>memo.md</code>を一切触らない. 代わりに, <code>Stop</code> hookがターン終了後にバックグラウンドで別プロセスを起動し, そちらが判断ログを書く.</p>
-<p>メインのagentから見ると, <code>memo.md</code>はもう存在しないファイルと同じになる. contextも圧迫しないし, 最終回答が「メモを書いたこと」にすり替わることもない.</p>
+<p>浮かび上がってきた課題に共通している原因として, 作業しているagent自身に, 同じターンの中でメモを書かせていたことだと考えた.</p>
+<p>そこで方針を変え, メインのagentは<code>memo.md</code>を一切触らず, <code>Stop</code> hookがバックグラウンドで別プロセスを起動し, 起動したagentで <code>memo.md</code> を書くという仕組みに変えた.</p>
+<p>main agentからすると, <code>memo.md</code> は一切触れることがなくなり, コンテクストも圧迫しなければ, 最終的な回答が「memo.mdを更新した」ことにすり替わることもなくなる.</p>
 <h2 id="section-4">Stop hookでターンを分類する</h2>
 <p><code>Stop</code>はまずセッションのJSONLから, 今回のturnに対応する行を切り出す. <code>task_started</code>から<code>task_complete</code>か<code>turn_aborted</code>までがそのturnの範囲になる.</p>
 <pre class="code-block"><span class="code-block__label">python</span><code class="language-python">def extract_turn_slice(session_path: Path, turn_id: str) -&gt; list[dict]:
@@ -110,22 +111,11 @@
   -c features.hooks=false -m gpt-5.5 -c 'model_reasoning_effort="low"' \
   --color never -o out.md
 </code></pre>
-<p><code>features.hooks=false</code>を付けたのは, この子プロセス自身が自分の<code>Stop</code> hookを再度呼んで無限に増殖するのを防ぐためである. <code>--ephemeral</code>でセッションファイルも残さない.</p>
-<p>出てきた要約は, 旧実装と同じ8項目ではなく6項目にした. 「候補と選定理由」と「試行錯誤」を「判断までの経緯」に畳んだだけなので, 前に書いた<code>memo.md</code>の8項目ブロックも検証はそのまま通る.</p>
-<p>要約が20文字未満の項目を含んでいたり, プレースホルダのままだったりしたら, 1回だけ言い直しを頼み, それでも足りなければ書き込まずに失敗として記録する. 失敗を握りつぶさないのは, 前回と同じ考えのままである.</p>
-<h2 id="section-6">モデル選びで詰まった話</h2>
-<p>要約用のモデルは安いものを使いたかった. <code>gpt-5.1-codex-mini</code>を試したら, こう返ってきた.</p>
-<pre class="code-block"><span class="code-block__label">text</span><code class="language-text">ERROR: {"type":"error","status":400,"error":{"type":"invalid_request_error",
-"message":"The 'gpt-5.1-codex-mini' model is not supported when using Codex with a ChatGPT account."}}
-</code></pre>
-<p><code>gpt-5.5-codex-mini</code>も同じ理由で弾かれた. ChatGPTアカウント経由だとmini系がそもそも使えないらしい. 結局<code>gpt-5.5</code>に<code>model_reasoning_effort="low"</code>を足す形に落ち着いた. 実際に1ターン分の要約を回すと, 3,000〜3,200トークン程度で6項目が埋まった.</p>
-<h2 id="section-7"><code>#nomemo</code>と<code>#memo</code>で例外を作る</h2>
-<p>自動判定だけに頼ると, 「これは記録したくない」も「これは軽いけど残したい」も拾えない.</p>
-<p>ユーザープロンプトに<code>#nomemo</code>があれば, ファイルを変えたターンでも記録をスキップする. <code>#memo</code>があれば, 読み取りだけのターンでも強制的に記録する. 両方書かれていたら<code>#nomemo</code>を優先させた.</p>
-<h2 id="section-8"><code>trusted_hash</code>は手で書けない</h2>
-<p>hookの中身を変えたので, <code>config.toml</code>の<code>[hooks.state]</code>にある<code>trusted_hash</code>も更新が要ると思っていた.</p>
-<p>sha256でコマンド文字列やスクリプトファイルを何通りか試したが, どれも一致しなかった. Codexバイナリの中の文字列を見ると, hookの信頼確認は起動時のreview画面を通す前提の作りらしい. 結局, 次に<code>codex</code>を起動したときのhooks review画面で承認すれば, Codex側が<code>trusted_hash</code>を書き換える, という理解で済ませた. 手で埋めるのはやめておいた.</p>
-<h2 id="section-9">実際に動かして確認したこと</h2>
+<p><code>features.hooks=false</code>を付けたのは, この子プロセス自身が自分の<code>Stop</code> hookを再度呼んで無限に増殖するのを防ぐためである. <code>--ephemeral</code>でセッションファイルも残さないようにした.</p>
+<h2 id="section-6"><code>#nomemo</code>と<code>#memo</code>で例外を作る</h2>
+<p>自動判定だけに頼ると, ｢記録したいこと｣と｢記録したくないこと｣を区別するのが難しい.</p>
+<p>そこで, ユーザープロンプトに<code>#nomemo</code>があれば, ファイルを変えたターンでも記録をスキップする. <code>#memo</code>があれば, 読み取りだけのターンでも強制的に記録する. 両方書かれていたら<code>#nomemo</code>を優先させた.</p>
+<h2 id="section-7">実際に動かして確認したこと</h2>
 <p>テスト用のフォルダで, <code>DEFAULT_TIMEOUT</code>を30から60に変えるという想定の抜粋を<code>summarize</code>に直接渡してみた.</p>
 <pre class="code-block"><span class="code-block__label">markdown</span><code class="language-markdown">## 2026-07-08 06:45 - Codex turn e2e-turn
 &lt;!-- codex-memo:done session=e2e-session turn=e2e-turn --&gt;
@@ -138,9 +128,9 @@
 &lt;!-- /codex-memo:done --&gt;
 </code></pre>
 <p>セッションファイルが増えていないこと(<code>--ephemeral</code>が効いていること), 同じturnで2回<code>Stop</code>が呼ばれても要約プロセスが2度起動しないこと, <code>pre-commit</code>検証が新旧どちらのブロックにも通ることも, ユニットテスト23本と合わせて確認した.</p>
-<h2 id="section-10">やってみて分かったこと</h2>
-<p>前回の設計は「書かせて, 書いていなければ止める」だった. 今回は「書かせず, 後から別プロセスに書かせる」に変えた. 強制する対象がagentからプロセスに移っただけとも言えるが, 効果は結構違う. 会話は太らないし, 質問しかしていないターンでmemo.mdの心配をしなくてよくなった.</p>
-<p>一方で, バックグラウンド要約が失敗しても, メインの作業には何も返ってこない. ログを見に行かない限り, 記録が漏れていることに気づけない. その意味で, 前回の「その場で止める」設計にも良さはあった. 今回はログを<code>~/.cache/codex-memo-guard/logs/</code>に残す形で妥協したが, ここは正直, 気づきやすさを多少犠牲にしている.</p>
+<h2 id="section-8">やってみて分かったこと</h2>
+<p>前回の設計は「main agentに書かせて, 書いていなければturnを終了させない」だったが, 今回は「main agentに書かせずに後から別プロセスに書かせる」という設計に移行した.</p>
+<p>残っている課題として, バックグラウンドでの<code>memo.md</code>の更新が失敗しても, main agentや私には通知が来ないため, ログを見に行かない限り, 記録漏れに気づけないという問題がある. そういった観点では, 前回の設計にも良さはあったと感じている. 今回はログを<code>~/.cache/codex-memo-guard/logs/</code>に残す形で妥協したが, ここは正直, もっとベストプラクティスがありそうだと感じている.</p>
           </div>
           <div class="article-page__footer">
             <a href="../index.html">← トップページに戻る</a>
@@ -150,15 +140,13 @@
         <p class="article-page__toc-title">Sections</p>
         <ol class="article-page__toc-list">
           <li><a href="#section-1">背景</a></li>
-          <li><a href="#section-2">運用して出てきた4つの問題</a></li>
+          <li><a href="#section-2">運用して出てきた3つの課題</a></li>
           <li><a href="#section-3">誰が書くかを変える</a></li>
           <li><a href="#section-4">Stop hookでターンを分類する</a></li>
           <li><a href="#section-5">バックグラウンドの要約プロセス</a></li>
-          <li><a href="#section-6">モデル選びで詰まった話</a></li>
-          <li><a href="#section-7">#nomemoと#memoで例外を作る</a></li>
-          <li><a href="#section-8">trusted_hashは手で書けない</a></li>
-          <li><a href="#section-9">実際に動かして確認したこと</a></li>
-          <li><a href="#section-10">やってみて分かったこと</a></li>
+          <li><a href="#section-6">#nomemoと#memoで例外を作る</a></li>
+          <li><a href="#section-7">実際に動かして確認したこと</a></li>
+          <li><a href="#section-8">やってみて分かったこと</a></li>
         </ol>
       </nav>
       </div>
