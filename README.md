@@ -4,7 +4,7 @@ sota411 の静的サイト用リポジトリです。ルートの `index.html` �
 
 ## 構成
 
-- `index.html`: 公開サイトのトップページです。
+- `index.html`: 公開サイトのトップページです。Works のカードは静的 HTML で配信し、記事一覧だけを `publish.py` で更新します。
 - `articles/`: 記事の Markdown、生成済み HTML、記事用テンプレートを置きます。詳しくは `articles/README.md` を参照してください。
 - `capture-worker/`: Vault への URL やメモ保存、自己理解質問、学習ページを扱う Worker です。詳しくは `capture-worker/README.md` を参照してください。
 - `publish.py`: `articles/*.md` から記事 HTML とトップページの記事一覧を更新します。

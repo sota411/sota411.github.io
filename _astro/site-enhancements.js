@@ -17,6 +17,7 @@
   /* --- Smooth scroll with 60px offset --- */
   document.querySelectorAll('a[href^="#"]').forEach(function (link) {
     link.addEventListener('click', function (e) {
+      if (this.closest('.Tomain')) return;
       var targetId = this.getAttribute('href');
       if (targetId === '#') return;
       var target = document.querySelector(targetId);
