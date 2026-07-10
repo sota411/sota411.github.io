@@ -50,7 +50,8 @@
     </script><!-- Heisei Kaku Gothic Std W5 W7 -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Noto+Serif+JP:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="preload" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Noto+Serif+JP:wght@400;500;700&display=swap" as="style" onload="this.onload=null;this.rel='stylesheet'">
+    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Noto+Serif+JP:wght@400;500;700&display=swap"></noscript>
     <style>
       :root {
         --color-bg: #f0ece6;
@@ -174,7 +175,7 @@
                       <!-- Profile Image — sharp rectangle + offset frame -->
                       <div class="about__profileImg about-image" style="flex-shrink: 0; width: 280px; position: relative;">
                         <picture>
-                          <img src="img/profile.jpg" alt="Sota Haraguchi" style="width: 280px; height: 280px; object-fit: cover; display: block; filter: grayscale(30%);" loading="lazy">
+                          <img src="img/profile.jpg" alt="Sota Haraguchi" width="1280" height="1280" style="width: 280px; height: 280px; object-fit: cover; display: block; filter: grayscale(30%);" loading="lazy" decoding="async">
                         </picture>
                         <div class="about__imageFrame" style="position: absolute; top: 12px; left: 12px; width: 280px; height: 280px; border: 1px solid #e4e4e7; pointer-events: none; z-index: -1;"></div>
                       </div>
@@ -243,7 +244,7 @@
                               <p>01</p>
                             </div>
                             <div class="media">
-                              <picture><img src="img/Project1.png" alt="P&amp;D 軽減率botのイメージ画像" loading="lazy" /></picture>
+                              <picture><source srcset="img/Project1-480.webp 480w, img/Project1.webp 1200w" sizes="100vw" type="image/webp"><img src="img/Project1.png" alt="P&amp;D 軽減率botのイメージ画像" width="1200" height="630" loading="lazy" decoding="async" /></picture>
                             </div>
                             <div class="block">
                               <div class="block__ttl">
@@ -269,7 +270,7 @@
                               <p>02</p>
                             </div>
                             <div class="media">
-                              <picture><img src="img/project2.jpg" alt="Valorant DBのイメージ画像" loading="lazy" /></picture>
+                              <picture><source srcset="img/project2-480.webp 480w, img/project2-960.webp 960w, img/project2.webp 1200w" sizes="100vw" type="image/webp"><img src="img/project2.jpg" alt="Valorant DBのイメージ画像" width="1200" height="600" loading="lazy" decoding="async" /></picture>
                             </div>
                             <div class="block">
                               <div class="block__ttl">
@@ -295,7 +296,7 @@
                               <p>03</p>
                             </div>
                             <div class="media">
-                              <picture><img src="img/project3.jpg" alt="MAC Address Changerのイメージ画像" loading="lazy" /></picture>
+                              <picture><source srcset="img/project3-480.webp 480w, img/project3-960.webp 960w, img/project3-1200.webp 1200w, img/project3.webp 1280w" sizes="100vw" type="image/webp"><img src="img/project3.jpg" alt="MAC Address Changerのイメージ画像" width="1280" height="704" loading="lazy" decoding="async" /></picture>
                             </div>
                             <div class="block">
                               <div class="block__ttl">
@@ -321,7 +322,7 @@
                             <p>04</p>
                           </div>
                           <div class="media">
-                            <picture><img src="img/vscode-theme-changer.png" alt="Workspace Window Color Identifierのイメージ画像" loading="lazy" /></picture>
+                            <picture><source srcset="img/vscode-theme-changer-480.webp 480w, img/vscode-theme-changer-960.webp 960w, img/vscode-theme-changer-1200.webp 1200w, img/vscode-theme-changer.webp 1672w" sizes="100vw" type="image/webp"><img src="img/vscode-theme-changer.png" alt="Workspace Window Color Identifierのイメージ画像" width="1672" height="941" loading="lazy" decoding="async" /></picture>
                           </div>
                           <div class="block">
                             <div class="block__ttl">
@@ -346,7 +347,7 @@
                     <article class="Workspost type-txt">
                       <a href="https://line.me/R/ti/p/%40682idpxa" data-a11y-selection-class="type-no-pad">
                         <div class="media">
-                          <picture><img src="img/Project1.png" alt="P&amp;D 軽減率botのイメージ画像" loading="lazy" /></picture>
+                          <picture><source srcset="img/Project1-480.webp 480w, img/Project1.webp 1200w" sizes="23.1481481481vw" type="image/webp"><img src="img/Project1.png" alt="P&amp;D 軽減率botのイメージ画像" width="1200" height="630" loading="lazy" decoding="async" /></picture>
                         </div>
                         <div class="block">
                           <div class="block__ttl">
@@ -360,8 +361,8 @@
                             <p>2024</p>
                           </div>
                           <div class="Arrow">
-                            <picture><img src="img/ico_arrow.svg" alt="" loading="lazy" /></picture>
-                            <picture><img src="img/ico_arrow.svg" alt="" loading="lazy" /></picture>
+                            <picture><img src="img/ico_arrow.svg" alt="" width="16" height="12" loading="lazy" decoding="async" /></picture>
+                            <picture><img src="img/ico_arrow.svg" alt="" width="16" height="12" loading="lazy" decoding="async" /></picture>
                           </div>
                         </div>
                       </a>
@@ -369,7 +370,7 @@
                     <article class="Workspost type-txt">
                       <a href="https://discordapp.com/oauth2/authorize?client_id=1305187513199099934" data-a11y-selection-class="type-no-pad">
                         <div class="media">
-                          <picture><img src="img/project2.jpg" alt="Valorant DBのイメージ画像" loading="lazy" /></picture>
+                          <picture><source srcset="img/project2-480.webp 480w, img/project2-960.webp 960w, img/project2.webp 1200w" sizes="23.1481481481vw" type="image/webp"><img src="img/project2.jpg" alt="Valorant DBのイメージ画像" width="1200" height="600" loading="lazy" decoding="async" /></picture>
                         </div>
                         <div class="block">
                           <div class="block__ttl">
@@ -383,8 +384,8 @@
                             <p>2024</p>
                           </div>
                           <div class="Arrow">
-                            <picture><img src="img/ico_arrow.svg" alt="" loading="lazy" /></picture>
-                            <picture><img src="img/ico_arrow.svg" alt="" loading="lazy" /></picture>
+                            <picture><img src="img/ico_arrow.svg" alt="" width="16" height="12" loading="lazy" decoding="async" /></picture>
+                            <picture><img src="img/ico_arrow.svg" alt="" width="16" height="12" loading="lazy" decoding="async" /></picture>
                           </div>
                         </div>
                       </a>
@@ -392,7 +393,7 @@
                     <article class="Workspost type-txt">
                       <a href="https://github.com/sota411/denpaninngenn_adb" data-a11y-selection-class="type-no-pad">
                         <div class="media">
-                          <picture><img src="img/project3.jpg" alt="MAC Address Changerのイメージ画像" loading="lazy" /></picture>
+                          <picture><source srcset="img/project3-480.webp 480w, img/project3-960.webp 960w, img/project3-1200.webp 1200w, img/project3.webp 1280w" sizes="23.1481481481vw" type="image/webp"><img src="img/project3.jpg" alt="MAC Address Changerのイメージ画像" width="1280" height="704" loading="lazy" decoding="async" /></picture>
                         </div>
                         <div class="block">
                           <div class="block__ttl">
@@ -406,8 +407,8 @@
                             <p>2023</p>
                           </div>
                           <div class="Arrow">
-                            <picture><img src="img/ico_arrow.svg" alt="" loading="lazy" /></picture>
-                            <picture><img src="img/ico_arrow.svg" alt="" loading="lazy" /></picture>
+                            <picture><img src="img/ico_arrow.svg" alt="" width="16" height="12" loading="lazy" decoding="async" /></picture>
+                            <picture><img src="img/ico_arrow.svg" alt="" width="16" height="12" loading="lazy" decoding="async" /></picture>
                           </div>
                         </div>
                       </a>
@@ -415,7 +416,7 @@
                   <article class="Workspost type-txt">
                     <a href="https://github.com/sota411/VScodeThemeChanger" target="_blank" rel="noopener noreferrer" data-a11y-selection-class="type-no-pad">
                       <div class="media">
-                        <picture><img src="img/vscode-theme-changer.png" alt="Workspace Window Color Identifierのイメージ画像" loading="lazy" /></picture>
+                        <picture><source srcset="img/vscode-theme-changer-480.webp 480w, img/vscode-theme-changer-960.webp 960w, img/vscode-theme-changer-1200.webp 1200w, img/vscode-theme-changer.webp 1672w" sizes="23.1481481481vw" type="image/webp"><img src="img/vscode-theme-changer.png" alt="Workspace Window Color Identifierのイメージ画像" width="1672" height="941" loading="lazy" decoding="async" /></picture>
                       </div>
                       <div class="block">
                         <div class="block__ttl">
@@ -429,8 +430,8 @@
                           <p>2026</p>
                         </div>
                         <div class="Arrow">
-                          <picture><img src="img/ico_arrow.svg" alt="" loading="lazy" /></picture>
-                          <picture><img src="img/ico_arrow.svg" alt="" loading="lazy" /></picture>
+                          <picture><img src="img/ico_arrow.svg" alt="" width="16" height="12" loading="lazy" decoding="async" /></picture>
+                          <picture><img src="img/ico_arrow.svg" alt="" width="16" height="12" loading="lazy" decoding="async" /></picture>
                         </div>
                       </div>
                     </a>
@@ -733,7 +734,7 @@
                     <!-- Content (right) -->
                     <div class="internship__content">
                       <div class="internship__company-header intern-text-reveal">
-                        <img src="img/qia.png" alt="qia株式会社 ロゴ" class="internship__logo" width="56" height="56">
+                        <picture style="display: contents;"><source srcset="img/qia-112.webp 112w, img/qia-168.webp 168w, img/qia.webp 512w" sizes="56px" type="image/webp"><img src="img/qia.png" alt="qia株式会社 ロゴ" class="internship__logo" width="56" height="56" loading="lazy" decoding="async"></picture>
                         <h3 class="internship__company">qia株式会社</h3>
                       </div>
                       <a href="https://qia.co.jp" target="_blank" rel="noopener noreferrer" class="internship__link intern-text-reveal">

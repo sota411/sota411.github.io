@@ -6,6 +6,7 @@
     "capture:deploy": "npx wrangler@4.100.0 deploy --config capture-worker/wrangler.toml",
     "capture:test": "vitest run capture-worker/test",
     "capture:check": "npm run capture:test",
+    "site:test": "vitest run site-test",
     "questions:generate": "node capture-worker/scripts/career-vault-question-generator.mjs",
     "questions:check": "node --check capture-worker/scripts/career-vault-question-generator.mjs"
   },

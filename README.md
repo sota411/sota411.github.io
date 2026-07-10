@@ -13,9 +13,12 @@ sota411 の静的サイト用リポジトリです。ルートの `index.html` �
 
 ```bash
 python3 publish.py
+npm run site:test
 npm run capture:test
 npm run questions:check
 ```
+
+`site:test` は、トップページの 3D 読み込み契約、非ブロッキングフォント、レスポンシブ画像、主要 JavaScript の肥大化防止を検証します。
 
 Cloudflare Worker の開発と deploy は次の npm script を使います。
 
