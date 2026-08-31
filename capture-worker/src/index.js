@@ -2305,26 +2305,29 @@ const preview = document.getElementById("url-preview");
 const previewTitle = document.getElementById("preview-title");
 const previewHost = document.getElementById("preview-host");
 const params = new URLSearchParams(window.location.search);
+const isAndroidEmbed = form.dataset.androidEmbed === "true";
 let isSubmitting = false;
 let installPrompt = null;
 let installPromptSeen = false;
 let restoredShareId = "";
 const INSTALL_DIAGNOSTIC_TIMEOUT_MS = 4000;
 
-if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("/service-worker.js")
-    .then((registration) => {
-      logInstallDiagnostics("service-worker-registered", {
-        serviceWorkerRegistration: describeServiceWorkerRegistration(registration),
+if (!isAndroidEmbed) {
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("/service-worker.js")
+      .then((registration) => {
+        logInstallDiagnostics("service-worker-registered", {
+          serviceWorkerRegistration: describeServiceWorkerRegistration(registration),
+        });
+      })
+      .catch((error) => {
+        logInstallDiagnostics("service-worker-register-failed", {
+          error: publicClientError(error),
+        });
       });
-    })
-    .catch((error) => {
-      logInstallDiagnostics("service-worker-register-failed", {
-        error: publicClientError(error),
-      });
-    });
-} else {
-  logInstallDiagnostics("service-worker-unsupported");
+  } else {
+    logInstallDiagnostics("service-worker-unsupported");
+  }
 }
 
 function isStandaloneDisplay() {
@@ -2332,11 +2335,17 @@ function isStandaloneDisplay() {
 }
 
 function updateInstallButton() {
+  if (!installButton) {
+    return;
+  }
   installButton.hidden = !installPrompt || isStandaloneDisplay();
   installButton.disabled = !installPrompt || isStandaloneDisplay();
 }
 
 window.addEventListener("beforeinstallprompt", (event) => {
+  if (!installButton) {
+    return;
+  }
   event.preventDefault();
   installPrompt = event;
   installPromptSeen = true;
@@ -2349,6 +2358,9 @@ window.addEventListener("beforeinstallprompt", (event) => {
 });
 
 window.addEventListener("appinstalled", () => {
+  if (!installButton) {
+    return;
+  }
   installPrompt = null;
   installButton.hidden = true;
   installButton.disabled = true;
@@ -2360,7 +2372,7 @@ window.addEventListener("appinstalled", () => {
   });
 });
 
-installButton.addEventListener("click", async () => {
+installButton?.addEventListener("click", async () => {
   if (isStandaloneDisplay()) {
     installButton.hidden = true;
     return;
@@ -2393,11 +2405,14 @@ installButton.addEventListener("click", async () => {
 
 updateInstallButton();
 
-installDiagnostics.addEventListener("click", () => {
+installDiagnostics?.addEventListener("click", () => {
   showInstallDiagnostics("manual");
 });
 
 window.addEventListener("load", () => {
+  if (isAndroidEmbed) {
+    return;
+  }
   window.setTimeout(() => {
     logInstallDiagnostics("load");
   }, 1000);
@@ -2814,26 +2829,12 @@ form.addEventListener("submit", async (event) => {
   updateInterface();
 
   try {
-    const response = await fetch("/api/capture", {
-      method: "POST",
-      credentials: "same-origin",
-      headers: {
-        "Content-Type": "application/json",
-        "X-Capture-Request": "1",
-      },
-      body: JSON.stringify({
-        text: textInput.value,
-        url: urlInput.value,
-        title: titleInput.value,
-        target,
-        routeNonce: routeNonceInput.value,
-      }),
+    const { result } = await submitCapture({
+      text: textInput.value,
+      url: urlInput.value,
+      title: titleInput.value,
+      target,
     });
-
-    const result = await response.json();
-    if (!response.ok) {
-      throw new Error(result.error || "Capture failed");
-    }
 
     const elapsedMs = Math.round(performance.now() - requestStartedAt);
     let cleanupWarning = "";
@@ -2864,6 +2865,142 @@ form.addEventListener("submit", async (event) => {
   }
 });
 
+class CaptureRequestError extends Error {
+  constructor(message, status, authRequired = false) {
+    super(message);
+    this.name = "CaptureRequestError";
+    this.status = status;
+    this.authRequired = authRequired;
+  }
+}
+
+async function submitCapture(payload) {
+  const body = JSON.stringify({
+    ...payload,
+    routeNonce: routeNonceInput.value,
+  });
+  if (new TextEncoder().encode(body).byteLength > ${MAX_BODY_BYTES}) {
+    throw new CaptureRequestError("Captureの入力全体が大きすぎます", 413);
+  }
+  const response = await fetch("/api/capture", {
+    method: "POST",
+    credentials: "same-origin",
+    headers: {
+      "Content-Type": "application/json",
+      "X-Capture-Request": "1",
+    },
+    body,
+  });
+  const contentType = response.headers.get("content-type") || "";
+  if (response.redirected || !contentType.includes("application/json")) {
+    throw new CaptureRequestError("Cloudflare Access の認証が必要です", response.status, true);
+  }
+  let result;
+  try {
+    result = await response.json();
+  } catch (_error) {
+    throw new CaptureRequestError("Capture の応答が正しいJSONではありません", response.status);
+  }
+  if (!response.ok) {
+    const message = result.error || "Capture failed";
+    const authRequired = (response.status === 401 || response.status === 403) && /Cloudflare Access token/i.test(message);
+    throw new CaptureRequestError(message, response.status, authRequired);
+  }
+  return { result, status: response.status };
+}
+
+function postAndroidMessage(message) {
+  try {
+    const bridge = window.CaptureAndroid;
+    if (!bridge || typeof bridge.postMessage !== "function") {
+      return false;
+    }
+    bridge.postMessage(JSON.stringify(message));
+    return true;
+  } catch (_error) {
+    return false;
+  }
+}
+
+function androidCaptureMessage(data) {
+  let message = data;
+  if (typeof message === "string") {
+    try {
+      message = JSON.parse(message);
+    } catch (_error) {
+      throw new CaptureRequestError("Androidメッセージは正しいJSONである必要があります", 400);
+    }
+  }
+  if (!message || typeof message !== "object" || Array.isArray(message) || message.v !== 1 || message.type !== "capture.submit") {
+    throw new CaptureRequestError("Androidメッセージの形式が正しくありません", 400);
+  }
+  if (typeof message.requestId !== "string" || !message.requestId.trim() || message.requestId.length > 128) {
+    throw new CaptureRequestError("requestIdが正しくありません", 400);
+  }
+  const payload = message.payload;
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+    throw new CaptureRequestError("payloadが正しくありません", 400);
+  }
+  for (const field of ["title", "text", "url", "target"]) {
+    if (typeof payload[field] !== "string") {
+      throw new CaptureRequestError(field + "は文字列である必要があります", 400);
+    }
+  }
+  if (payload.title.length > ${MAX_TITLE_LENGTH} || payload.text.length > ${MAX_TEXT_LENGTH} || payload.url.length > ${MAX_URL_LENGTH}) {
+    throw new CaptureRequestError("Captureの入力が長すぎます", 400);
+  }
+  if (!["auto", "journal", "knowledge"].includes(payload.target)) {
+    throw new CaptureRequestError("targetが正しくありません", 400);
+  }
+  const target = payload.target === "auto"
+    ? (/https?:\\/\\/[^\\s<>"')\\]]+/i.test(payload.url) || /https?:\\/\\/[^\\s<>"')\\]]+/i.test(payload.text) ? "knowledge" : "journal")
+    : payload.target;
+  return {
+    requestId: message.requestId,
+    payload: {
+      title: payload.title,
+      text: payload.text,
+      url: payload.url,
+      target,
+    },
+  };
+}
+
+async function handleAndroidMessage(event) {
+  let requestId = "";
+  try {
+    const message = androidCaptureMessage(event.data);
+    requestId = message.requestId;
+    const { result, status } = await submitCapture(message.payload);
+    const delivered = postAndroidMessage({
+      v: 1,
+      type: "capture.result",
+      requestId,
+      ok: true,
+      path: result.path || "",
+      source: result.source || "",
+      status,
+      message: "保存しました",
+    });
+    if (delivered) {
+      window.setTimeout(() => window.location.reload(), 0);
+    }
+  } catch (error) {
+    const status = error instanceof CaptureRequestError ? error.status : 0;
+    const message = error instanceof Error ? error.message : "保存に失敗しました";
+    if (error instanceof CaptureRequestError && error.authRequired) {
+      postAndroidMessage({ v: 1, type: "auth.required", requestId, ok: false, path: "", source: "", status, message });
+      return;
+    }
+    postAndroidMessage({ v: 1, type: "capture.result", requestId, ok: false, path: "", source: "", status, message });
+  }
+}
+
+if (isAndroidEmbed && window.CaptureAndroid && typeof window.CaptureAndroid.postMessage === "function") {
+  window.CaptureAndroid.onmessage = handleAndroidMessage;
+  postAndroidMessage({ v: 1, type: "ready" });
+}
+
 updateInterface();
 restoreShare();`;
 
@@ -2879,10 +3016,42 @@ const requestGeneration = document.getElementById("request-generation");
 const enableNotifications = document.getElementById("enable-notifications");
 const jobStatus = document.getElementById("job-status");
 const statusEl = document.getElementById("self-status");
+const selfStage = document.querySelector(".self-stage");
+const isAndroidEmbed = new URLSearchParams(window.location.search).get("embed") === "1";
 let currentQuestion = null;
 let currentJobId = "";
 let jobPollTimer = 0;
 let isSubmittingAnswer = false;
+
+function syncEmbeddedViewportHeight() {
+  if (!isAndroidEmbed) {
+    return;
+  }
+  const height = Math.max(1, window.innerHeight) + "px";
+  for (const element of [document.documentElement, document.body, app, selfStage]) {
+    element.style.height = height;
+    element.style.minHeight = height;
+  }
+  window.requestAnimationFrame(() => {
+    const repaintHeight = Math.max(1, window.innerHeight - 1) + "px";
+    for (const element of [document.documentElement, document.body, app, selfStage]) {
+      element.style.height = repaintHeight;
+      element.style.minHeight = repaintHeight;
+    }
+    window.requestAnimationFrame(() => {
+      const currentHeight = Math.max(1, window.innerHeight) + "px";
+      for (const element of [document.documentElement, document.body, app, selfStage]) {
+        element.style.height = currentHeight;
+        element.style.minHeight = currentHeight;
+      }
+    });
+  });
+}
+
+if (isAndroidEmbed) {
+  syncEmbeddedViewportHeight();
+  window.addEventListener("resize", syncEmbeddedViewportHeight);
+}
 
 function setStatus(text, state = "") {
   statusEl.dataset.state = state;
@@ -5161,7 +5330,10 @@ export function createHandler(options = {}) {
       if (request.method === "GET" && url.pathname === "/share") {
         const nonce = createNonce();
         const cookie = await createRouteContextCookie(env, now(), nonce);
-        return htmlResponse(renderPage({ routeNonce: nonce }), 200, { "Set-Cookie": cookie });
+        return htmlResponse(renderPage({
+          routeNonce: nonce,
+          embedded: url.searchParams.get("embed") === "1",
+        }), 200, { "Set-Cookie": cookie });
       }
       if (request.method === "POST" && url.pathname === "/share") {
         return await handleSharePost(request, env, { now, createNonce });
@@ -5170,16 +5342,16 @@ export function createHandler(options = {}) {
         return await handleCapture(request, env, { writeCapture, fetchUrlTitle, now, createId }, ctx);
       }
       if (request.method === "GET" && url.pathname === "/self-understanding") {
-        return htmlResponse(renderSelfUnderstandingPage());
+        return htmlResponse(renderSelfUnderstandingPage({ embedded: url.searchParams.get("embed") === "1" }));
       }
       if (request.method === "GET" && url.pathname === "/memos") {
-        return htmlResponse(renderMemosPage());
+        return htmlResponse(renderMemosPage({ embedded: url.searchParams.get("embed") === "1" }));
       }
       if (request.method === "GET" && url.pathname === "/answers") {
-        return htmlResponse(renderAnswersPage());
+        return htmlResponse(renderAnswersPage({ embedded: url.searchParams.get("embed") === "1" }));
       }
       if (request.method === "GET" && url.pathname === "/study") {
-        return htmlResponse(renderStudyPage());
+        return htmlResponse(renderStudyPage({ embedded: url.searchParams.get("embed") === "1" }));
       }
       if (request.method === "GET" && url.pathname === "/api/captures") {
         return await handleCaptureList(env, { listVaultFiles, readVaultFile }, url.searchParams);
@@ -7992,7 +8164,7 @@ function createNonceValue() {
   return createRandomId();
 }
 
-function renderPage({ title = "", text = "", url = "", routeNonce = "", error = "" } = {}) {
+function renderPage({ title = "", text = "", url = "", routeNonce = "", error = "", embedded = false } = {}) {
   const metadataOpen = title || url ? " open" : "";
   return `<!doctype html>
 <html lang="ja">
@@ -8010,14 +8182,14 @@ function renderPage({ title = "", text = "", url = "", routeNonce = "", error = 
   <body>
     <main class="workspace" data-target="journal">
       <section class="composer" aria-labelledby="capture-title">
-        <form id="capture-form" class="capture-form" method="post" action="/api/capture" data-service-worker-call="navigator.serviceWorker.register">
+        <form id="capture-form" class="capture-form" method="post" action="/api/capture" data-service-worker-call="navigator.serviceWorker.register"${embedded ? ' data-android-embed="true"' : ""}>
           <header class="composer-topbar">
             <h1 id="capture-title">Capture</h1>
-            <div class="topbar-actions">
+            ${embedded ? "" : `<div class="topbar-actions">
               <button id="install-diagnostics" class="diagnostics-button" type="button" aria-label="PWA状態を確認">状態</button>
               <button id="install-app" class="install-button" type="button" aria-label="PWAとしてインストール" hidden>インストール</button>
               ${renderModeSwitch("capture")}
-            </div>
+            </div>`}
           </header>
 
           <input id="route-nonce" type="hidden" name="route_nonce" value="${escapeHtml(routeNonce)}">
@@ -8079,7 +8251,10 @@ function renderPage({ title = "", text = "", url = "", routeNonce = "", error = 
 </html>`;
 }
 
-function renderModeSwitch(active, extraClass = "") {
+function renderModeSwitch(active, extraClass = "", embedded = false) {
+  if (embedded) {
+    return "";
+  }
   const classes = extraClass ? `mode-switch ${extraClass}` : "mode-switch";
   return `<nav class="${classes}" aria-label="画面切替">
                 <a class="mode-switch-link" href="/"${active === "capture" ? ' aria-current="page"' : ""}>Capture</a>
@@ -8090,7 +8265,7 @@ function renderModeSwitch(active, extraClass = "") {
               </nav>`;
 }
 
-function renderSelfUnderstandingPage() {
+function renderSelfUnderstandingPage({ embedded = false } = {}) {
   return `<!doctype html>
 <html lang="ja">
   <head>
@@ -8109,7 +8284,7 @@ function renderSelfUnderstandingPage() {
       <section class="self-stage" aria-labelledby="question-text">
         <header class="self-topbar">
           <h1>質問</h1>
-          ${renderModeSwitch("self")}
+          ${renderModeSwitch("self", "", embedded)}
         </header>
 
         <header class="self-progress" aria-label="回答進捗">
@@ -8181,7 +8356,7 @@ function renderSelfUnderstandingPage() {
 </html>`;
 }
 
-function renderMemosPage() {
+function renderMemosPage({ embedded = false } = {}) {
   return `<!doctype html>
 <html lang="ja">
   <head>
@@ -8200,7 +8375,7 @@ function renderMemosPage() {
       <section class="vault-view-stage" aria-labelledby="memo-page-title">
         <header class="self-topbar">
           <h1 id="memo-page-title">Memo</h1>
-          ${renderModeSwitch("memos")}
+          ${renderModeSwitch("memos", "", embedded)}
         </header>
 
         <section id="memo-list-view" class="vault-content memo-list-view">
@@ -8274,7 +8449,7 @@ function renderMemosPage() {
 </html>`;
 }
 
-function renderAnswersPage() {
+function renderAnswersPage({ embedded = false } = {}) {
   return `<!doctype html>
 <html lang="ja">
   <head>
@@ -8293,7 +8468,7 @@ function renderAnswersPage() {
       <section class="vault-view-stage" aria-labelledby="answers-page-title">
         <header class="self-topbar">
           <h1 id="answers-page-title">回答</h1>
-          ${renderModeSwitch("answers")}
+          ${renderModeSwitch("answers", "", embedded)}
         </header>
 
         <section class="answer-content">
@@ -8365,7 +8540,7 @@ function renderAnswersPage() {
 </html>`;
 }
 
-function renderStudyPage() {
+function renderStudyPage({ embedded = false } = {}) {
   return `<!doctype html>
 <html lang="ja">
   <head>
@@ -8384,7 +8559,7 @@ function renderStudyPage() {
       <section class="vault-view-stage" aria-labelledby="study-page-title">
         <header class="self-topbar">
           <h1 id="study-page-title">学習</h1>
-          ${renderModeSwitch("study")}
+          ${renderModeSwitch("study", "", embedded)}
         </header>
 
         <section id="study-deck-view" class="vault-content study-deck-view">

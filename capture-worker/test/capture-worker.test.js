@@ -181,6 +181,65 @@ async function runAnswersScript(script, insights) {
   return { document, fetch };
 }
 
+function runAndroidCaptureBroker(script, fetch, postMessage = vi.fn()) {
+  const ids = [
+    "capture-form",
+    "status",
+    "submit",
+    "clear-text",
+    "title",
+    "url",
+    "text",
+    "metadata-panel",
+    "route-nonce",
+    "target-label",
+    "text-count",
+    "url-preview",
+    "preview-title",
+    "preview-host",
+  ];
+  const elements = new Map(ids.map((id) => [id, createFakeElement("div")]));
+  elements.get("capture-form").dataset.androidEmbed = "true";
+  elements.get("route-nonce").value = "server-route-nonce";
+  elements.get("title").value = "";
+  elements.get("url").value = "";
+  elements.get("text").value = "";
+  elements.get("text").focus = vi.fn();
+  const targetInputs = ["auto", "journal", "knowledge"].map((value, index) => ({
+    ...createFakeElement("input"),
+    checked: index === 0,
+    value,
+  }));
+  const workspace = createFakeElement("main");
+  const document = {
+    getElementById(id) {
+      return elements.get(id) || null;
+    },
+    querySelector(selector) {
+      return selector === ".workspace" ? workspace : null;
+    },
+    querySelectorAll(selector) {
+      return selector === 'input[name="target_mode"]' ? targetInputs : [];
+    },
+  };
+  const CaptureAndroid = { postMessage, onmessage: null };
+  const window = {
+    CaptureAndroid,
+    addEventListener: vi.fn(),
+    clearTimeout: vi.fn(),
+    location: { reload: vi.fn(), search: "?embed=1" },
+    matchMedia: vi.fn(() => ({ matches: false })),
+    navigator: {},
+    setTimeout: vi.fn((callback) => {
+      callback();
+      return 1;
+    }),
+  };
+  const execute = new Function("document", "fetch", "indexedDB", "navigator", "window", script);
+  execute(document, fetch, {}, {}, window);
+  return { CaptureAndroid, document, window };
+}
+
 function createFakeIndexedDb() {
   const stores = new Map();
   const db = {
@@ -2026,6 +2085,225 @@ describe("createHandler PWA routes", () => {
     expect(csp).toContain("worker-src 'self'");
   });
 
+  it("renders Android embed pages without duplicate PWA navigation or install controls", async () => {
+    const handler = createHandler({
+      verifyAccessJwt: vi.fn().mockResolvedValue(),
+      createNonce: () => "android-nonce",
+    });
+    const routes = ["/share", "/self-understanding", "/memos", "/answers", "/study"];
+
+    for (const route of routes) {
+      const response = await handler(new Request(`https://capture.sota411.me${route}?embed=1`), BASE_ENV);
+      const html = await response.text();
+
+      expect(response.status).toBe(200);
+      expect(html).not.toContain('class="mode-switch"');
+      expect(html).not.toContain('id="install-diagnostics"');
+      expect(html).not.toContain('id="install-app"');
+    }
+  });
+
+  it("keeps Android embed mode opt-in", async () => {
+    const handler = createHandler({ verifyAccessJwt: vi.fn().mockResolvedValue() });
+    const response = await handler(new Request("https://capture.sota411.me/memos?embed=true"), BASE_ENV);
+    const html = await response.text();
+
+    expect(html).toContain('class="mode-switch"');
+  });
+
+  it("serves the Android capture broker without exposing its route nonce", async () => {
+    const handler = createHandler({
+      verifyAccessJwt: vi.fn().mockResolvedValue(),
+      createNonce: () => "android-nonce",
+    });
+    const page = await handler(new Request("https://capture.sota411.me/share?embed=1"), BASE_ENV);
+    const html = await page.text();
+    const scriptResponse = await handler(new Request("https://capture.sota411.me/assets/capture.js"), BASE_ENV);
+    const script = await scriptResponse.text();
+
+    expect(html).toContain('name="route_nonce" value="android-nonce"');
+    expect(html).toContain('data-android-embed="true"');
+    expect(script).toContain('window.CaptureAndroid.onmessage = handleAndroidMessage;');
+    expect(script).toContain('postAndroidMessage({ v: 1, type: "ready" });');
+    expect(script).toContain('message.type !== "capture.submit"');
+    expect(script).toContain('requestId: message.requestId');
+    expect(script).toContain('type: "capture.result"');
+    expect(script).toContain('type: "auth.required"');
+    expect(script.match(/fetch\("\/api\/capture"/g)).toHaveLength(1);
+    expect(script).toContain('credentials: "same-origin"');
+    expect(script).toContain('"X-Capture-Request": "1"');
+    expect(script).not.toContain('routeNonce: message.payload');
+  });
+
+  it("submits a validated Android message through the existing capture boundary", async () => {
+    const handler = createHandler({ verifyAccessJwt: vi.fn().mockResolvedValue() });
+    const scriptResponse = await handler(new Request("https://capture.sota411.me/assets/capture.js"), BASE_ENV);
+    const script = await scriptResponse.text();
+    const fetch = vi.fn(async () => new Response(JSON.stringify({
+      ok: true,
+      path: "04_knowledge/inbox/demo.md",
+      source: "android",
+    }), {
+      status: 201,
+      headers: { "Content-Type": "application/json" },
+    }));
+    const broker = runAndroidCaptureBroker(script, fetch);
+
+    expect(JSON.parse(broker.CaptureAndroid.postMessage.mock.calls[0][0])).toEqual({ v: 1, type: "ready" });
+    await broker.CaptureAndroid.onmessage({
+      data: JSON.stringify({
+        v: 1,
+        type: "capture.submit",
+        requestId: "request-1",
+        payload: { title: "Demo", text: "https://example.com", url: "", target: "auto" },
+      }),
+    });
+
+    expect(fetch).toHaveBeenCalledTimes(1);
+    const [path, options] = fetch.mock.calls[0];
+    expect(path).toBe("/api/capture");
+    expect(options).toMatchObject({
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "Content-Type": "application/json", "X-Capture-Request": "1" },
+    });
+    expect(JSON.parse(options.body)).toEqual({
+      title: "Demo",
+      text: "https://example.com",
+      url: "",
+      target: "knowledge",
+      routeNonce: "server-route-nonce",
+    });
+    expect(JSON.parse(broker.CaptureAndroid.postMessage.mock.calls[1][0])).toEqual({
+      v: 1,
+      type: "capture.result",
+      requestId: "request-1",
+      ok: true,
+      path: "04_knowledge/inbox/demo.md",
+      source: "android",
+      status: 201,
+      message: "保存しました",
+    });
+    expect(broker.window.location.reload).toHaveBeenCalledTimes(1);
+  });
+
+  it("uses the same complete-URL rule for Android automatic routing as the PWA", async () => {
+    const handler = createHandler({ verifyAccessJwt: vi.fn().mockResolvedValue() });
+    const scriptResponse = await handler(new Request("https://capture.sota411.me/assets/capture.js"), BASE_ENV);
+    const script = await scriptResponse.text();
+    const fetch = vi.fn(async () => new Response(JSON.stringify({
+      ok: true,
+      path: "03_journal/inbox/demo.md",
+      source: "android",
+    }), {
+      status: 201,
+      headers: { "Content-Type": "application/json" },
+    }));
+    const broker = runAndroidCaptureBroker(script, fetch);
+
+    await broker.CaptureAndroid.onmessage({
+      data: JSON.stringify({
+        v: 1,
+        type: "capture.submit",
+        requestId: "request-incomplete-url",
+        payload: { title: "", text: "See https://", url: "", target: "auto" },
+      }),
+    });
+
+    expect(JSON.parse(fetch.mock.calls[0][1].body).target).toBe("journal");
+  });
+
+  it("rejects an oversized UTF-8 capture body before fetch", async () => {
+    const handler = createHandler({ verifyAccessJwt: vi.fn().mockResolvedValue() });
+    const scriptResponse = await handler(new Request("https://capture.sota411.me/assets/capture.js"), BASE_ENV);
+    const script = await scriptResponse.text();
+    const fetch = vi.fn();
+    const broker = runAndroidCaptureBroker(script, fetch);
+
+    await broker.CaptureAndroid.onmessage({
+      data: JSON.stringify({
+        v: 1,
+        type: "capture.submit",
+        requestId: "request-large-utf8",
+        payload: { title: "", text: "あ".repeat(12_000), url: "", target: "journal" },
+      }),
+    });
+
+    expect(fetch).not.toHaveBeenCalled();
+    expect(JSON.parse(broker.CaptureAndroid.postMessage.mock.calls[1][0])).toMatchObject({
+      type: "capture.result",
+      requestId: "request-large-utf8",
+      ok: false,
+      status: 413,
+    });
+  });
+
+  it("does not reload or recurse when the Android reply channel throws", async () => {
+    const handler = createHandler({ verifyAccessJwt: vi.fn().mockResolvedValue() });
+    const scriptResponse = await handler(new Request("https://capture.sota411.me/assets/capture.js"), BASE_ENV);
+    const script = await scriptResponse.text();
+    const fetch = vi.fn(async () => new Response(JSON.stringify({
+      ok: true,
+      path: "03_journal/inbox/demo.md",
+      source: "android",
+    }), {
+      status: 201,
+      headers: { "Content-Type": "application/json" },
+    }));
+    const postMessage = vi.fn(() => {
+      throw new Error("reply proxy disappeared");
+    });
+    const broker = runAndroidCaptureBroker(script, fetch, postMessage);
+
+    await expect(broker.CaptureAndroid.onmessage({
+      data: JSON.stringify({
+        v: 1,
+        type: "capture.submit",
+        requestId: "request-reply-failure",
+        payload: { title: "", text: "Demo", url: "", target: "journal" },
+      }),
+    })).resolves.toBeUndefined();
+
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(postMessage).toHaveBeenCalledTimes(2);
+    expect(broker.window.location.reload).not.toHaveBeenCalled();
+  });
+
+  it("rejects malformed Android messages before fetch and reports Access HTML", async () => {
+    const handler = createHandler({ verifyAccessJwt: vi.fn().mockResolvedValue() });
+    const scriptResponse = await handler(new Request("https://capture.sota411.me/assets/capture.js"), BASE_ENV);
+    const script = await scriptResponse.text();
+    const fetch = vi.fn(async () => new Response("<!doctype html><title>Access</title>", {
+      status: 200,
+      headers: { "Content-Type": "text/html" },
+    }));
+    const broker = runAndroidCaptureBroker(script, fetch);
+
+    await broker.CaptureAndroid.onmessage({ data: "not-json" });
+    expect(fetch).not.toHaveBeenCalled();
+    expect(JSON.parse(broker.CaptureAndroid.postMessage.mock.calls[1][0])).toMatchObject({
+      type: "capture.result",
+      ok: false,
+      status: 400,
+    });
+
+    await broker.CaptureAndroid.onmessage({
+      data: JSON.stringify({
+        v: 1,
+        type: "capture.submit",
+        requestId: "request-auth",
+        payload: { title: "", text: "Demo", url: "", target: "journal" },
+      }),
+    });
+    expect(JSON.parse(broker.CaptureAndroid.postMessage.mock.calls[2][0])).toMatchObject({
+      type: "auth.required",
+      requestId: "request-auth",
+      ok: false,
+      status: 200,
+    });
+    expect(broker.window.location.reload).not.toHaveBeenCalled();
+  });
+
   it("serves non-sensitive PWA assets without Access JWT validation", async () => {
     const verifyAccessJwt = vi.fn().mockRejectedValue(new Error("Access should not be required"));
     const handler = createHandler({ verifyAccessJwt });
@@ -2058,6 +2336,18 @@ describe("createHandler PWA routes", () => {
 
     expect(() => new Function(script)).not.toThrow();
     expect(script).toContain('navigator.serviceWorker.register("/service-worker.js")');
+  });
+
+  it("uses the measured WebView height for the embedded question screen", async () => {
+    const handler = createHandler({ verifyAccessJwt: vi.fn().mockResolvedValue() });
+    const response = await handler(new Request("https://capture.sota411.me/assets/self-understanding.js"), BASE_ENV);
+    const script = await response.text();
+
+    expect(script).toContain('new URLSearchParams(window.location.search).get("embed") === "1"');
+    expect(script).toContain('const height = Math.max(1, window.innerHeight) + "px";');
+    expect(script).toContain('const repaintHeight = Math.max(1, window.innerHeight - 1) + "px";');
+    expect(script).toContain("document.documentElement");
+    expect(script).toContain('window.addEventListener("resize", syncEmbeddedViewportHeight);');
   });
 
   it("serves memo and answer page scripts as parseable static assets", async () => {
