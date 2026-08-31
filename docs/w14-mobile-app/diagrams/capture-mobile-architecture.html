@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Capture Mobile の安全な保存経路</title>
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&amp;family=Geist:wght@400;500;600&amp;family=Instrument+Serif&amp;family=Noto+Sans+JP:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --paper: #f7f7f5;
+      --paper-2: #f1f1ef;
+      --ink: #151515;
+      --muted: #555555;
+      --soft: #767676;
+      --rule: #d9d9d6;
+      --accent: #3f7a54;
+      --accent-tint: rgba(63, 122, 84, 0.10);
+      --danger: #b4233a;
+    }
+
+    html,
+    body {
+      margin: 0;
+      background: transparent;
+    }
+
+    svg {
+      display: block;
+      width: 1280px;
+      height: 720px;
+      background: var(--paper);
+    }
+  </style>
+</head>
+<body>
+  <svg viewBox="0 0 1280 720" role="img" aria-labelledby="capture-arch-title capture-arch-desc">
+    <title id="capture-arch-title">Capture Mobile の安全な保存経路</title>
+    <desc id="capture-arch-desc">Android共有からCompose画面、同一オリジンWebView、Cloudflare Access、Workerを経てprivate GitHubへ保存する経路と、APKからGitHubへ直接アクセスできない境界を示す。</desc>
+    <defs>
+      <marker id="capture-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="strokeWidth">
+        <path d="M0,0 L8,4 L0,8 Z" fill="#555555" />
+      </marker>
+      <marker id="capture-arrow-accent" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="strokeWidth">
+        <path d="M0,0 L8,4 L0,8 Z" fill="#3f7a54" />
+      </marker>
+    </defs>
+
+    <rect x="0" y="0" width="1280" height="720" fill="#f7f7f5" />
+
+    <text x="40" y="64" fill="#151515" font-family="'Instrument Serif', 'Noto Sans JP', serif" font-size="40">Capture Mobile の安全な保存経路</text>
+    <text x="40" y="96" fill="#555555" font-family="'Geist', 'Noto Sans JP', sans-serif" font-size="16">既存の保存契約を再利用し、認証情報とGitHub tokenをAndroidアプリの外に保つ</text>
+
+    <rect x="40" y="132" width="380" height="444" rx="8" fill="rgba(21,21,21,0.02)" stroke="#d9d9d6" stroke-width="1" />
+    <rect x="444" y="132" width="504" height="444" rx="8" fill="rgba(21,21,21,0.02)" stroke="#d9d9d6" stroke-width="1" />
+    <rect x="972" y="132" width="268" height="444" rx="8" fill="rgba(21,21,21,0.02)" stroke="#d9d9d6" stroke-width="1" />
+
+    <rect x="52" y="136" width="132" height="24" rx="2" fill="#f7f7f5" />
+    <text x="64" y="153" fill="#767676" font-family="'Geist Mono', 'Noto Sans Mono CJK JP', monospace" font-size="12" font-weight="500" letter-spacing="1.2">ANDROID APP</text>
+    <rect x="456" y="136" width="172" height="24" rx="2" fill="#f7f7f5" />
+    <text x="468" y="153" fill="#767676" font-family="'Geist Mono', 'Noto Sans Mono CJK JP', monospace" font-size="12" font-weight="500" letter-spacing="1.2">PROTECTED WEB</text>
+    <rect x="984" y="136" width="152" height="24" rx="2" fill="#f7f7f5" />
+    <text x="996" y="153" fill="#767676" font-family="'Geist Mono', 'Noto Sans Mono CJK JP', monospace" font-size="12" font-weight="500" letter-spacing="1.2">PRIVATE DATA</text>
+
+    <!-- Connectors are drawn before nodes. -->
+    <line x1="188" y1="344" x2="232" y2="344" stroke="#555555" stroke-width="2" marker-end="url(#capture-arrow)" />
+    <line x1="396" y1="344" x2="472" y2="344" stroke="#3f7a54" stroke-width="2.4" marker-end="url(#capture-arrow-accent)" />
+    <line x1="616" y1="344" x2="656" y2="344" stroke="#555555" stroke-width="2" marker-end="url(#capture-arrow)" />
+    <line x1="776" y1="344" x2="816" y2="344" stroke="#555555" stroke-width="2" marker-end="url(#capture-arrow)" />
+    <line x1="920" y1="344" x2="1024" y2="344" stroke="#3f7a54" stroke-width="2.4" marker-end="url(#capture-arrow-accent)" />
+    <line x1="314" y1="384" x2="314" y2="444" stroke="#767676" stroke-width="1.6" stroke-dasharray="5,4" marker-end="url(#capture-arrow)" />
+
+    <path d="M 188,528 H 948" fill="none" stroke="#b4233a" stroke-width="1.6" stroke-dasharray="7,5" />
+    <line x1="956" y1="516" x2="956" y2="540" stroke="#b4233a" stroke-width="3" />
+    <text x="568" y="516" fill="#b4233a" font-family="'Geist', 'Noto Sans JP', sans-serif" font-size="13" text-anchor="middle">APKからGitHubへ直接保存する経路は作らない</text>
+
+    <rect x="68" y="304" width="120" height="80" rx="8" fill="#ffffff" stroke="#767676" stroke-width="1.2" />
+    <text x="128" y="336" fill="#151515" font-family="'Geist', 'Noto Sans JP', sans-serif" font-size="16" font-weight="600" text-anchor="middle">共有</text>
+    <text x="128" y="360" fill="#767676" font-family="'Geist Mono', monospace" font-size="12" text-anchor="middle">ACTION_SEND</text>
+
+    <rect x="232" y="304" width="164" height="80" rx="8" fill="rgba(63,122,84,0.10)" stroke="#3f7a54" stroke-width="2" />
+    <text x="314" y="336" fill="#151515" font-family="'Geist', 'Noto Sans JP', sans-serif" font-size="16" font-weight="600" text-anchor="middle">Compose入力画面</text>
+    <text x="314" y="360" fill="#555555" font-family="'Geist', 'Noto Sans JP', sans-serif" font-size="12" text-anchor="middle">下書きを端末内で保持</text>
+
+    <rect x="472" y="304" width="144" height="80" rx="8" fill="#ffffff" stroke="#555555" stroke-width="1.2" />
+    <text x="544" y="336" fill="#151515" font-family="'Geist', 'Noto Sans JP', sans-serif" font-size="16" font-weight="600" text-anchor="middle">WebView</text>
+    <text x="544" y="360" fill="#767676" font-family="'Geist Mono', monospace" font-size="12" text-anchor="middle">postMessage</text>
+
+    <rect x="656" y="304" width="120" height="80" rx="8" fill="rgba(63,122,84,0.05)" stroke="rgba(63,122,84,0.65)" stroke-width="1.6" stroke-dasharray="5,4" />
+    <text x="716" y="336" fill="#151515" font-family="'Geist', 'Noto Sans JP', sans-serif" font-size="16" font-weight="600" text-anchor="middle">Access</text>
+    <text x="716" y="360" fill="#555555" font-family="'Geist', 'Noto Sans JP', sans-serif" font-size="12" text-anchor="middle">本人だけを通す</text>
+
+    <rect x="816" y="304" width="104" height="80" rx="8" fill="rgba(63,122,84,0.10)" stroke="#3f7a54" stroke-width="2" />
+    <text x="868" y="336" fill="#151515" font-family="'Geist', 'Noto Sans JP', sans-serif" font-size="16" font-weight="600" text-anchor="middle">Worker</text>
+    <text x="868" y="360" fill="#555555" font-family="'Geist', 'Noto Sans JP', sans-serif" font-size="12" text-anchor="middle">検証・分類</text>
+
+    <rect x="1024" y="304" width="176" height="80" rx="8" fill="rgba(21,21,21,0.05)" stroke="#555555" stroke-width="1.2" />
+    <text x="1112" y="332" fill="#151515" font-family="'Geist', 'Noto Sans JP', sans-serif" font-size="16" font-weight="600" text-anchor="middle">Private GitHub</text>
+    <text x="1112" y="356" fill="#555555" font-family="'Geist', 'Noto Sans JP', sans-serif" font-size="12" text-anchor="middle">03 journal / 04 knowledge</text>
+    <text x="1112" y="376" fill="#767676" font-family="'Geist', 'Noto Sans JP', sans-serif" font-size="11" text-anchor="middle">commit履歴が保存記録になる</text>
+
+    <rect x="232" y="444" width="164" height="68" rx="8" fill="#ffffff" stroke="#d9d9d6" stroke-width="1" />
+    <text x="314" y="472" fill="#151515" font-family="'Geist', 'Noto Sans JP', sans-serif" font-size="15" font-weight="600" text-anchor="middle">下部ナビゲーション</text>
+    <text x="314" y="496" fill="#767676" font-family="'Geist', 'Noto Sans JP', sans-serif" font-size="12" text-anchor="middle">Capture・質問・Memo・回答・学習</text>
+
+    <rect x="68" y="496" width="120" height="64" rx="8" fill="rgba(180,35,58,0.04)" stroke="rgba(180,35,58,0.35)" stroke-width="1" stroke-dasharray="5,4" />
+    <text x="128" y="524" fill="#b4233a" font-family="'Geist', 'Noto Sans JP', sans-serif" font-size="13" font-weight="600" text-anchor="middle">GitHub token</text>
+    <text x="128" y="548" fill="#767676" font-family="'Geist', 'Noto Sans JP', sans-serif" font-size="11" text-anchor="middle">APKには含めない</text>
+
+    <rect x="40" y="608" width="1200" height="1" fill="#d9d9d6" />
+    <line x1="48" y1="648" x2="100" y2="648" stroke="#3f7a54" stroke-width="2.4" marker-end="url(#capture-arrow-accent)" />
+    <text x="116" y="653" fill="#555555" font-family="'Geist', 'Noto Sans JP', sans-serif" font-size="13">許可された保存経路</text>
+    <line x1="324" y1="648" x2="376" y2="648" stroke="#b4233a" stroke-width="1.6" stroke-dasharray="7,5" />
+    <text x="392" y="653" fill="#555555" font-family="'Geist', 'Noto Sans JP', sans-serif" font-size="13">禁止した直通経路</text>
+    <rect x="600" y="632" width="52" height="28" rx="4" fill="rgba(21,21,21,0.02)" stroke="#d9d9d6" />
+    <text x="668" y="653" fill="#555555" font-family="'Geist', 'Noto Sans JP', sans-serif" font-size="13">信頼境界</text>
+    <text x="1240" y="688" fill="#767676" font-family="'Geist Mono', monospace" font-size="11" text-anchor="end">Capture Mobile / 2026-08-31</text>
+  </svg>
+</body>
+</html>
