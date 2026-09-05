@@ -17,7 +17,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--engine", default="http://127.0.0.1:50021")
     parser.add_argument("--speaker", default="ずんだもん")
     parser.add_argument("--style", default="ノーマル")
-    parser.add_argument("--speed", type=float, default=1.04)
+    parser.add_argument("--speed", type=float, default=1.0)
     return parser.parse_args()
 
 
@@ -54,8 +54,8 @@ def load_sections(source: Path) -> list[dict[str, str]]:
             current_lines.append(line)
     if current_title and current_lines:
         sections.append({"title": current_title, "text": "".join(current_lines)})
-    if len(sections) != 7:
-        raise ValueError(f"7セクション必要ですが、{len(sections)}件でした")
+    if not sections:
+        raise ValueError("番号付き見出しと本文を持つセクションが必要です")
     return sections
 
 
@@ -130,4 +130,3 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-

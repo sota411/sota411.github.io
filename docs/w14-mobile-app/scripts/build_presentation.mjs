@@ -10,6 +10,10 @@ if (!repoRootArg || !outputDirArg) {
 const repoRoot = path.resolve(repoRootArg);
 const outputDir = path.resolve(outputDirArg);
 const evidenceDir = path.join(repoRoot, "docs/w14-mobile-app/evidence");
+const requirementsPreviewPath = path.join(
+  repoRoot,
+  "output/capture-mobile/Capture-Mobile-機能要求一覧.png",
+);
 const architecturePath = path.join(
   repoRoot,
   "docs/w14-mobile-app/diagrams/capture-mobile-architecture.png",
@@ -27,6 +31,8 @@ const C = {
   error: "#B4233A",
 };
 const FONT = "Noto Sans CJK JP";
+const REQUIREMENTS_SHEET_URL = "https://docs.google.com/spreadsheets/d/1-gEkuPzLICcnNTmB3qhDyF3n_GHjZiV9amQD7M9rkhI/edit?usp=drivesdk";
+const FIGMA_URL = "Figma URLを生成後に反映";
 
 async function writeBlob(target, blob) {
   await fs.writeFile(target, new Uint8Array(await blob.arrayBuffer()));
@@ -169,7 +175,7 @@ const presentation = Presentation.create({ slideSize: { width: 1280, height: 720
     bold: true,
     lineSpacing: 0.9,
   });
-  addText(slide, "思いつきとURLを、\n忘れる前に個人Vaultへ。", { left: 82, top: 438, width: 620, height: 112 }, {
+  addText(slide, "私が欲しかった、\nスマホからVaultへ送る入口。", { left: 82, top: 438, width: 650, height: 112 }, {
     fontSize: 28,
     bold: true,
     color: C.muted,
@@ -192,7 +198,7 @@ const presentation = Presentation.create({ slideSize: { width: 1280, height: 720
     bold: true,
     color: C.muted,
   });
-  addText(slide, "移動中に思いついた\nデモの改善案", { left: 882, top: 216, width: 184, height: 92 }, {
+  addText(slide, "移動中の\n改善メモ", { left: 882, top: 216, width: 184, height: 92 }, {
     fontSize: 22,
     bold: true,
   });
@@ -209,60 +215,61 @@ const presentation = Presentation.create({ slideSize: { width: 1280, height: 720
     color: C.surface,
     alignment: "center",
   });
-  addText(slide, "Kotlin / Jetpack Compose / Cloudflare Worker", { left: 82, top: 642, width: 620, height: 28 }, {
-    fontSize: 14,
+  addText(slide, "共有メニューまたは入力画面から、メモとURLを自分のVaultへ安全に残す", { left: 82, top: 636, width: 690, height: 36 }, {
+    fontSize: 15,
+    bold: true,
     color: C.muted,
   });
 }
 
-// 2. Motivation
+// 2. Functional requirements
 {
   const slide = presentation.slides.add();
-  addChrome(slide, "Motivation", 2);
-  addText(slide, "入口が端末ごとに分かれると、\n残す前に忘れてしまう。", { left: 78, top: 104, width: 560, height: 130 }, {
-    fontSize: 38,
+  addChrome(slide, "Functional requirements", 2);
+  addText(slide, "提出版の範囲を、\nMoSCoWで先に固定した", { left: 78, top: 96, width: 470, height: 112 }, {
+    fontSize: 37,
     bold: true,
   });
-  addText(slide, "2026年6月15日の設計相談", { left: 82, top: 260, width: 400, height: 26 }, {
-    fontSize: 14,
-    bold: true,
-    color: C.accent,
-  });
-  addText(slide, "AndroidとArch LinuxのPCから同じ入口へ送り、\nprivate GitHubを介して複数PCへ同期したかった。", { left: 82, top: 302, width: 540, height: 100 }, {
-    fontSize: 23,
+  addText(slide, "機能ID・機能項目・MoSCoW分析を、\nGoogleスプレッドシートで一元管理", { left: 82, top: 242, width: 450, height: 76 }, {
+    fontSize: 20,
     color: C.muted,
   });
-  const flowX = 710;
-  const cards = [
-    ["Android / PC", "思いつき・URL", C.surface, C.ink],
-    ["capture.sota411.me", "本人だけの入口", C.ink, C.surface],
-    ["03_journal", "URLなし", C.surface, C.ink],
-    ["04_knowledge", "URLあり", C.accentSoft, C.accent],
+  const priorities = [
+    ["Must", "入力・共有・認証・保存結果", C.ink, C.surface],
+    ["Should", "手動指定・下書き保護・5画面", C.accentSoft, C.accent],
+    ["Could", "オフライン下書き・通知", C.surface, C.ink],
+    ["Won't", "Play Store公開・全面Compose化", C.surface, C.muted],
   ];
-  cards.forEach(([title, detail, fill, color], index) => {
-    const left = index < 2 ? flowX : flowX + (index - 2) * 240;
-    const top = index < 2 ? 126 + index * 162 : 472;
-    const width = index < 2 ? 470 : 220;
-    addShape(slide, { left, top, width, height: 112 }, {
+  priorities.forEach(([title, detail, fill, color], index) => {
+    const top = 350 + index * 66;
+    addShape(slide, { left: 80, top, width: 470, height: 52 }, {
       geometry: "roundRect",
       fill,
-      line: { style: "solid", fill: index === 1 ? C.ink : C.rule, width: 1 },
-      borderRadius: "rounded-2xl",
+      line: { style: "solid", fill: index === 0 ? C.ink : C.rule, width: 1 },
+      borderRadius: "rounded-xl",
     });
-    addText(slide, title, { left: left + 22, top: top + 22, width: width - 44, height: 34 }, {
-      fontSize: 22,
+    addText(slide, title, { left: 98, top: top + 13, width: 86, height: 26 }, {
+      fontSize: 15,
       bold: true,
       color,
-      alignment: "center",
     });
-    addText(slide, detail, { left: left + 22, top: top + 64, width: width - 44, height: 24 }, {
+    addText(slide, detail, { left: 190, top: top + 13, width: 338, height: 26 }, {
       fontSize: 14,
-      color: index === 1 ? C.soft : C.muted,
-      alignment: "center",
+      color: index === 0 ? C.soft : C.muted,
     });
   });
-  addText(slide, "↓", { left: 895, top: 244, width: 100, height: 42 }, { fontSize: 30, bold: true, color: C.accent, alignment: "center" });
-  addText(slide, "↙　　　　　　　↘", { left: 790, top: 414, width: 310, height: 46 }, { fontSize: 27, bold: true, color: C.accent, alignment: "center" });
+  await addImageOrPlaceholder(
+    slide,
+    requirementsPreviewPath,
+    "Googleスプレッドシートで作成した機能要求一覧",
+    { left: 610, top: 132, width: 570, height: 468 },
+    { fit: "contain" },
+  );
+  addText(slide, REQUIREMENTS_SHEET_URL, { left: 610, top: 626, width: 570, height: 32 }, {
+    fontSize: 10,
+    color: C.muted,
+    alignment: "center",
+  });
 }
 
 // 3. Architecture
@@ -287,7 +294,7 @@ const presentation = Presentation.create({ slideSize: { width: 1280, height: 720
 {
   const slide = presentation.slides.add();
   addChrome(slide, "Native entry", 4);
-  addText(slide, "Androidらしい入口を、2つ追加した", { left: 78, top: 82, width: 930, height: 58 }, {
+  addText(slide, "メモは、成功応答まで消さない", { left: 78, top: 82, width: 930, height: 58 }, {
     fontSize: 36,
     bold: true,
   });
@@ -295,26 +302,72 @@ const presentation = Presentation.create({ slideSize: { width: 1280, height: 720
     slide,
     path.join(evidenceDir, "capture-form.png"),
     "Composeで作ったCapture入力画面",
-    { left: 172, top: 170, width: 240, height: 450 },
+    { left: 122, top: 164, width: 270, height: 486 },
+    { fit: "cover" },
+  );
+  const nativeSteps = [
+    ["01", "入力", "Memoを常時表示。TitleとURLは任意の詳細へ"],
+    ["02", "判定", "URLがなければjournal。送信前に保存先を表示"],
+    ["03", "保存", "成功パスとsource: androidを画面内で確認"],
+    ["04", "失敗", "下書きを保持し、同じ画面から再試行"],
+  ];
+  nativeSteps.forEach(([number, title, detail], index) => {
+    const top = 168 + index * 116;
+    addShape(slide, { left: 510, top, width: 650, height: 92 }, {
+      geometry: "roundRect",
+      fill: index === 2 ? C.accentSoft : C.surface,
+      line: { style: "solid", fill: index === 2 ? C.accent : C.rule, width: 1 },
+      borderRadius: "rounded-xl",
+    });
+    addPill(slide, number, 532, top + 25, 60, {
+      fill: index === 2 ? C.accent : C.ink,
+      color: C.surface,
+      line: index === 2 ? C.accent : C.ink,
+    });
+    addText(slide, title, { left: 620, top: top + 16, width: 126, height: 30 }, {
+      fontSize: 20,
+      bold: true,
+      color: index === 2 ? C.accent : C.ink,
+    });
+    addText(slide, detail, { left: 620, top: top + 50, width: 506, height: 26 }, {
+      fontSize: 15,
+      color: C.muted,
+    });
+  });
+}
+
+// 5. Android share
+{
+  const slide = presentation.slides.add();
+  addChrome(slide, "Android share", 5);
+  addText(slide, "別アプリのURLを、共有からknowledgeへ", { left: 78, top: 82, width: 1040, height: 58 }, {
+    fontSize: 34,
+    bold: true,
+  });
+  await addImageOrPlaceholder(
+    slide,
+    path.join(evidenceDir, "shared-url.png"),
+    "Android共有からURLを取り込んだ画面",
+    { left: 120, top: 166, width: 258, height: 474 },
     { fit: "cover" },
   );
   await addImageOrPlaceholder(
     slide,
-    path.join(evidenceDir, "shared-url.png"),
-    "共有IntentからURLを取り込んだ画面",
-    { left: 744, top: 170, width: 240, height: 450 },
+    path.join(evidenceDir, "share-replacement-confirmation.png"),
+    "入力中の下書きを共有内容で置き換える前の確認画面",
+    { left: 480, top: 166, width: 258, height: 474 },
     { fit: "cover" },
   );
-  addText(slide, "Compose入力", { left: 92, top: 238, width: 150, height: 34 }, { fontSize: 20, bold: true, color: C.accent });
-  addText(slide, "本文を主役にし、\n詳細は折りたたむ", { left: 92, top: 290, width: 150, height: 82 }, { fontSize: 17, color: C.muted });
-  addText(slide, "共有Intent", { left: 1010, top: 238, width: 170, height: 34 }, { fontSize: 20, bold: true, color: C.accent });
-  addText(slide, "URLを受け取り、\nknowledgeへ自動判定", { left: 1010, top: 290, width: 180, height: 82 }, { fontSize: 17, color: C.muted });
+  addText(slide, "共有内容を分解", { left: 830, top: 196, width: 330, height: 40 }, { fontSize: 24, bold: true, color: C.accent });
+  addText(slide, "タイトル・本文・最初のHTTP(S) URLを入力欄へ反映", { left: 830, top: 256, width: 330, height: 82 }, { fontSize: 18, color: C.muted });
+  addText(slide, "下書きを守る", { left: 830, top: 388, width: 330, height: 40 }, { fontSize: 24, bold: true, color: C.accent });
+  addText(slide, "入力済みなら確認を出し、承認されるまで置き換えない", { left: 830, top: 448, width: 330, height: 82 }, { fontSize: 18, color: C.muted });
 }
 
-// 5. Five destinations
+// 6. Five destinations
 {
   const slide = presentation.slides.add();
-  addChrome(slide, "Five destinations", 5);
+  addChrome(slide, "Five destinations", 6);
   addText(slide, "CaptureはCompose、4画面は既存Web資産を再利用", { left: 78, top: 82, width: 1020, height: 58 }, {
     fontSize: 34,
     bold: true,
@@ -348,61 +401,119 @@ const presentation = Presentation.create({ slideSize: { width: 1280, height: 720
   }
 }
 
-// 6. Verification
+// 7. Figma external design
 {
   const slide = presentation.slides.add();
-  addChrome(slide, "Verification", 6);
-  addText(slide, "外から確認できる境界を、先に失敗させてから実装した", { left: 78, top: 82, width: 1120, height: 58 }, {
-    fontSize: 32,
+  addChrome(slide, "Figma external design", 7);
+  addText(slide, "状態を並べ、保存前後の変化を外から確認できる設計にした", { left: 78, top: 82, width: 1120, height: 58 }, {
+    fontSize: 31,
     bold: true,
   });
-  const metrics = [
-    ["122", "Worker境界テスト"],
-    ["22", "Android単体テスト"],
-    ["5", "API 36 計装テスト"],
+  const designStates = [
+    ["空状態", "capture-form.png", "Memoを主役にする"],
+    ["共有受信", "shared-url.png", "knowledgeを予測する"],
+    ["置換確認", "share-replacement-confirmation.png", "入力の所有権を守る"],
   ];
-  metrics.forEach(([value, label], index) => {
+  for (const [index, [label, file, detail]] of designStates.entries()) {
+    const left = 126 + index * 372;
+    await addImageOrPlaceholder(slide, path.join(evidenceDir, file), `Figma外部設計の${label}`, {
+      left,
+      top: 162,
+      width: 222,
+      height: 398,
+    });
+    addText(slide, label, { left, top: 586, width: 222, height: 30 }, {
+      fontSize: 19,
+      bold: true,
+      alignment: "center",
+    });
+    addText(slide, detail, { left: left - 24, top: 622, width: 270, height: 24 }, {
+      fontSize: 13,
+      color: C.muted,
+      alignment: "center",
+    });
+  }
+  addText(slide, FIGMA_URL, { left: 160, top: 670, width: 960, height: 20 }, {
+    fontSize: 10,
+    color: C.muted,
+    alignment: "center",
+  });
+}
+
+// 8. Three-role review and verification
+{
+  const slide = presentation.slides.add();
+  addChrome(slide, "Three-role AI review", 8);
+  addText(slide, "3つの役割が、同じ外部設計を別の失敗条件から確認した", { left: 78, top: 82, width: 1120, height: 58 }, {
+    fontSize: 31,
+    bold: true,
+  });
+  const reviewers = [
+    ["UI・情報設計", "入力の優先順位\nフィードバック\nエラー回復", "条件付き提出可"],
+    ["Android開発", "共有Intent\n下書き・認証\nWebView状態", "提出前修正が必要"],
+    ["a11y・授業評価", "48dp操作\n反証条件\n課題の証拠", "条件付き提出可"],
+  ];
+  reviewers.forEach(([role, focus, verdict], index) => {
     const left = 78 + index * 376;
-    addShape(slide, { left, top: 180, width: 330, height: 184 }, {
+    addShape(slide, { left, top: 176, width: 330, height: 250 }, {
       geometry: "roundRect",
       fill: index === 0 ? C.ink : C.surface,
       line: { style: "solid", fill: index === 0 ? C.ink : C.rule, width: 1 },
       borderRadius: "rounded-2xl",
     });
-    addText(slide, value, { left: left + 22, top: 208, width: 286, height: 80 }, {
-      fontSize: 62,
-      bold: true,
-      color: index === 0 ? C.surface : C.accent,
-      alignment: "center",
+    addPill(slide, String(index + 1), left + 24, 200, 54, {
+      fill: C.accent,
+      color: C.surface,
+      line: C.accent,
     });
-    addText(slide, label, { left: left + 20, top: 306, width: 290, height: 32 }, {
-      fontSize: 16,
+    addText(slide, role, { left: left + 24, top: 264, width: 282, height: 36 }, {
+      fontSize: 21,
       bold: true,
+      color: index === 0 ? C.surface : C.ink,
+    });
+    addText(slide, focus, { left: left + 24, top: 316, width: 282, height: 62 }, {
+      fontSize: 15,
       color: index === 0 ? C.soft : C.muted,
-      alignment: "center",
+      lineSpacing: 1.05,
+    });
+    addText(slide, verdict, { left: left + 24, top: 388, width: 282, height: 24 }, {
+      fontSize: 14,
+      bold: true,
+      color: index === 1 ? C.error : C.accent,
     });
   });
-  addShape(slide, { left: 78, top: 416, width: 1082, height: 178 }, {
-    geometry: "roundRect",
-    fill: C.accentSoft,
-    line: { style: "solid", fill: C.accent, width: 1 },
-    borderRadius: "rounded-2xl",
-  });
-  addText(slide, "守った境界", { left: 110, top: 448, width: 180, height: 32 }, {
+  addText(slide, "統合判断: 条件付き提出可", { left: 82, top: 482, width: 360, height: 32 }, {
     fontSize: 18,
     bold: true,
     color: C.accent,
   });
-  addText(slide, "GitHub tokenはAPKに置かない", { left: 110, top: 500, width: 304, height: 44 }, { fontSize: 22, bold: true });
-  addText(slide, "Access CookieとnonceはWeb側に閉じる", { left: 466, top: 500, width: 360, height: 44 }, { fontSize: 22, bold: true });
-  addText(slide, "失敗時も下書きを消さない", { left: 872, top: 500, width: 260, height: 44 }, { fontSize: 22, bold: true });
-  addText(slide, "lint 0 errors  /  debug APK installed on API 36 emulator", { left: 82, top: 632, width: 760, height: 24 }, { fontSize: 13, color: C.muted });
+  const metrics = [
+    ["122", "Worker"],
+    ["22", "Android単体"],
+    ["5", "API 36 計装"],
+    ["0", "lint errors"],
+  ];
+  metrics.forEach(([value, label], index) => {
+    const left = 78 + index * 280;
+    addText(slide, value, { left, top: 526, width: 110, height: 62 }, {
+      fontSize: 44,
+      bold: true,
+      color: C.accent,
+      alignment: "center",
+    });
+    addText(slide, label, { left: left + 108, top: 546, width: 150, height: 28 }, {
+      fontSize: 14,
+      bold: true,
+      color: C.muted,
+    });
+  });
+  addText(slide, "共通条件: 認証復帰・TalkBack・保存中／失敗／認証切れの状態証拠を補う", { left: 82, top: 632, width: 920, height: 24 }, { fontSize: 13, color: C.muted });
 }
 
-// 7. Close
+// 9. Close
 {
   const slide = presentation.slides.add();
-  addChrome(slide, "Conclusion", 7);
+  addChrome(slide, "Conclusion", 9);
   addText(slide, "入口だけを\nネイティブ化した。", { left: 78, top: 126, width: 610, height: 168 }, {
     fontSize: 52,
     bold: true,

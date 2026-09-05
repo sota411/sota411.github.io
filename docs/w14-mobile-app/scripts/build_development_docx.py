@@ -29,6 +29,13 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser()
     parser.add_argument("source", type=Path)
     parser.add_argument("output", type=Path)
+    parser.add_argument(
+        "--appendix",
+        action="append",
+        default=[],
+        type=Path,
+        help="本編の後へ改ページして追加するMarkdown。複数回指定できます。",
+    )
     return parser.parse_args()
 
 
@@ -231,7 +238,7 @@ def add_cover(doc: Document) -> None:
     subtitle = doc.add_paragraph()
     subtitle.alignment = WD_ALIGN_PARAGRAPH.CENTER
     subtitle.paragraph_format.space_after = Pt(30)
-    run = subtitle.add_run("思いつきとURLを、忘れる前に個人Vaultへ残す")
+    run = subtitle.add_run("スマートフォンから、自分の個人Vaultへ送る")
     set_run_font(run, 15, MUTED)
 
     course = doc.add_paragraph()
@@ -388,6 +395,11 @@ def parse_markdown(doc: Document, source: Path) -> None:
             previous_was_ordered = False
             index += 1
             continue
+        if line.startswith("#### "):
+            previous_was_ordered = False
+            doc.add_paragraph(line[5:], style="Heading 3")
+            index += 1
+            continue
         if line.startswith("### "):
             previous_was_ordered = False
             doc.add_paragraph(line[4:], style="Heading 2")
@@ -440,6 +452,9 @@ def main() -> None:
     args = parse_args()
     if not args.source.is_file():
         raise FileNotFoundError(args.source)
+    for appendix in args.appendix:
+        if not appendix.is_file():
+            raise FileNotFoundError(appendix)
     args.output.parent.mkdir(parents=True, exist_ok=True)
 
     doc = Document()
@@ -448,13 +463,16 @@ def main() -> None:
     add_running_furniture(doc)
     add_cover(doc)
     parse_markdown(doc, args.source)
+    for appendix in args.appendix:
+        doc.add_page_break()
+        parse_markdown(doc, appendix)
 
     properties = doc.core_properties
     properties.title = "Capture Mobile 開発ドキュメント"
     properties.subject = "モバイルアプリ開発 最終課題"
     properties.author = "Sota411"
     properties.keywords = "Android, Jetpack Compose, PWA, Cloudflare Workers"
-    properties.comments = "Generated from docs/w14-mobile-app/development-report.md"
+    properties.comments = "Generated from docs/w14-mobile-app/development-report.md and its explicit appendices"
     doc.save(args.output)
     print(args.output.resolve())
 

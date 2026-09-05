@@ -10,10 +10,12 @@ from pathlib import Path
 
 PAPER = "0xF7F7F5"
 VIDEO_NAMES = {
-    3: "demo-native-memo.mp4",
-    4: "demo-share-url.mp4",
-    5: "demo-navigation.mp4",
+    4: "demo-native-memo.mp4",
+    5: "demo-share-url.mp4",
+    6: "demo-navigation.mp4",
 }
+MIN_COURSE_DURATION_SECONDS = 180.0
+MAX_COURSE_DURATION_SECONDS = 300.0
 
 
 def parse_args() -> argparse.Namespace:
@@ -22,11 +24,54 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("slides_dir", type=Path)
     parser.add_argument("clips_dir", type=Path)
     parser.add_argument("output", type=Path)
+    parser.add_argument("--playback-rate", type=float, default=1.5)
+    parser.add_argument("--clip", action="append", metavar="SCENE=FILENAME",
+                        help="実演映像を使う場面。指定時は既定の映像対応を置き換える")
     return parser.parse_args()
 
 
 def run(command: list[str], cwd: Path | None = None) -> None:
     subprocess.run(command, cwd=cwd, check=True)
+
+
+def normalization_filter(source: Path, rate: str) -> str:
+    target = "loudnorm=I=-16:TP=-1.5:LRA=11"
+    analysis = subprocess.run([
+        "ffmpeg", "-hide_banner", "-nostats", "-i", str(source), "-vn",
+        "-af", f"atempo={rate},{target}:print_format=json", "-f", "null", "-",
+    ], check=True, capture_output=True, text=True)
+    match = re.search(r'\{\s*"input_i".*?\}', analysis.stderr, re.S)
+    if match is None:
+        raise RuntimeError("音量の測定結果がありません")
+    levels = json.loads(match.group())
+    if not -70 < float(levels["input_i"]) < 0:
+        raise ValueError(f"ナレーション音量が不正です: {levels['input_i']}")
+    return (
+        f"{target}:measured_I={levels['input_i']}:measured_TP={levels['input_tp']}:"
+        f"measured_LRA={levels['input_lra']}:measured_thresh={levels['input_thresh']}:"
+        f"offset={levels['target_offset']}:linear=true"
+    )
+
+
+def final_duration(source_duration: float, playback_rate: float) -> float:
+    if playback_rate <= 0:
+        raise ValueError("再生速度は0より大きい値が必要です")
+    return source_duration / playback_rate
+
+
+def validate_playback_rate(
+    playback_rate: float,
+    source_duration: float | None = None,
+) -> float:
+    duration = final_duration(source_duration or 0.0, playback_rate)
+    if source_duration is None:
+        return playback_rate
+    if not MIN_COURSE_DURATION_SECONDS <= duration <= MAX_COURSE_DURATION_SECONDS:
+        raise ValueError(
+            "最終動画は3〜5分必要です。"
+            f"現在は{duration:.1f}秒です（素材{source_duration:.1f}秒、{playback_rate:.2f}倍速）",
+        )
+    return duration
 
 
 def format_srt_time(seconds: float) -> str:
@@ -208,11 +253,12 @@ def build_segment(
         raise FileNotFoundError(f"デモクリップがありません: {clip}")
     run([
         "ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
-        "-stream_loop", "-1", "-i", str(clip),
-        "-f", "lavfi", "-i", f"color=c={PAPER}:s=1920x1080:r=30",
+        "-i", str(clip),
         "-i", str(voice),
         "-filter_complex",
-        "[0:v]scale=-2:980[phone];[1:v][phone]overlay=(W-w)/2:(H-h)/2:shortest=1[v];[2:a]apad=pad_dur=0.4[a]",
+        "[0:v]scale=1920:1080:force_original_aspect_ratio=decrease,"
+        f"pad=1920:1080:(ow-iw)/2:(oh-ih)/2:color={PAPER},"
+        f"tpad=stop_mode=clone:stop_duration={duration:.3f}[v];[1:a]apad=pad_dur=0.4[a]",
         "-map", "[v]", "-map", "[a]",
         *common,
     ])
@@ -220,24 +266,35 @@ def build_segment(
 
 def main() -> None:
     args = parse_args()
+    validate_playback_rate(args.playback_rate)
     manifest_path = args.voice_dir / "manifest.json"
     if not manifest_path.is_file():
         raise FileNotFoundError(manifest_path)
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     segments = manifest.get("segments", [])
-    if len(segments) != 7:
-        raise ValueError(f"音声セグメントは7件必要ですが、{len(segments)}件でした")
+    if not segments:
+        raise ValueError("音声セグメントがありません")
+    video_names = VIDEO_NAMES
+    if args.clip:
+        video_names = {}
+        for specification in args.clip:
+            scene_text, name = specification.split("=", 1)
+            scene = int(scene_text)
+            if not 1 <= scene <= len(segments) or scene in video_names or not name:
+                raise ValueError(f"実演映像の指定が不正です: {specification}")
+            video_names[scene] = name
 
     build_dir = args.output.parent / "video-build"
     build_dir.mkdir(parents=True, exist_ok=True)
     subtitles = build_dir / "captions.srt"
     total_duration = make_subtitles(segments, subtitles)
+    expected_duration = validate_playback_rate(args.playback_rate, total_duration)
 
     segment_files: list[Path] = []
     for index, segment in enumerate(segments, start=1):
         voice = args.voice_dir / str(segment["file"])
         slide = args.slides_dir / f"slide-{index:02d}.png"
-        clip_name = VIDEO_NAMES.get(index)
+        clip_name = video_names.get(index)
         clip = args.clips_dir / clip_name if clip_name else None
         if not voice.is_file():
             raise FileNotFoundError(voice)
@@ -267,12 +324,13 @@ def main() -> None:
     ])
 
     args.output.parent.mkdir(parents=True, exist_ok=True)
+    captioned = build_dir / "captioned.mp4"
     subtitle_filter = (
         "subtitles=captions.srt:force_style='"
-        "FontName=Noto Sans CJK JP,FontSize=17,PrimaryColour=&H00FFFFFF,"
+        "FontName=Noto Sans CJK JP,FontSize=14,PrimaryColour=&H00FFFFFF,"
         "BackColour=&H70000000,OutlineColour=&H70000000,"
         "BorderStyle=3,Outline=1,Shadow=0,MarginL=40,MarginR=40,"
-        "MarginV=28,Alignment=2'"
+        "MarginV=8,Alignment=2'"
     )
     run([
         "ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
@@ -282,8 +340,22 @@ def main() -> None:
         "-pix_fmt", "yuv420p",
         "-c:a", "copy",
         "-movflags", "+faststart",
-        str(args.output.resolve()),
+        str(captioned.resolve()),
     ], cwd=build_dir)
+
+    rate = f"{args.playback_rate:.6f}".rstrip("0").rstrip(".")
+    normalized_audio = normalization_filter(captioned.resolve(), rate)
+    run([
+        "ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
+        "-i", str(captioned.resolve()),
+        "-filter_complex", f"[0:v]setpts=PTS/{rate}[v];[0:a]atempo={rate},{normalized_audio}[a]",
+        "-map", "[v]", "-map", "[a]",
+        "-c:v", "libx264", "-preset", "medium", "-crf", "18",
+        "-pix_fmt", "yuv420p",
+        "-c:a", "aac", "-b:a", "192k", "-ar", "48000",
+        "-movflags", "+faststart",
+        str(args.output.resolve()),
+    ])
 
     probe = subprocess.run([
         "ffprobe", "-v", "error", "-show_entries",
@@ -291,7 +363,9 @@ def main() -> None:
         "-of", "json", str(args.output.resolve()),
     ], check=True, capture_output=True, text=True)
     result = json.loads(probe.stdout)
-    result["expectedDurationSeconds"] = round(total_duration, 3)
+    result["sourceDurationSeconds"] = round(total_duration, 3)
+    result["playbackRate"] = args.playback_rate
+    result["expectedDurationSeconds"] = round(expected_duration, 3)
     print(json.dumps(result, ensure_ascii=False, indent=2))
 
 
