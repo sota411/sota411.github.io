@@ -2275,7 +2275,7 @@ describe("createHandler PWA routes", () => {
     const response = await handler(new Request("https://capture.sota411.me/service-worker.js"), BASE_ENV);
     const script = await response.text();
 
-    expect(script).toContain('const STUDY_CACHE = "capture-study-cache-v3";');
+    expect(script).toContain('const STUDY_CACHE = "capture-study-cache-v4";');
     expect(script).toContain("capture-study-cache-");
     expect(script).toContain('"/study"');
     expect(script).toContain('"/assets/study.js"');

@@ -4954,7 +4954,7 @@ const SERVICE_WORKER_JS = `const DB_NAME = "career-vault-capture";
 const STORE_NAME = "shares";
 const SHARE_TTL_MS = 10 * 60 * 1000;
 const SHARE_MAX_TEXT_LENGTH = 1500;
-const STUDY_CACHE = "capture-study-cache-v3";
+const STUDY_CACHE = "capture-study-cache-v4";
 const STUDY_CACHE_PREFIX = "capture-study-cache-";
 const PRECACHE_PATHS = [
   "/study",
@@ -4986,6 +4986,10 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
   if (event.request.method === "POST" && url.pathname === "/share") {
+    if (CAREER_FEATURES_RETIRED) {
+      event.respondWith(new Response(RETIREMENT_PAGE, { status: 410, headers: { "Content-Type": "text/html; charset=utf-8" } }));
+      return;
+    }
     event.respondWith(handleShare(event.request));
     return;
   }
@@ -5052,6 +5056,7 @@ async function networkFirstWithFallback(request) {
   }
 }
 
+if (!CAREER_FEATURES_RETIRED) {
 self.addEventListener("push", (event) => {
   let payload = {};
   if (event.data) {
@@ -5086,6 +5091,7 @@ self.addEventListener("notificationclick", (event) => {
     return self.clients.openWindow(targetUrl);
   })());
 });
+}
 
 function openDb() {
   return new Promise((resolve, reject) => {
@@ -5143,12 +5149,22 @@ export function createHandler(options = {}) {
   return async function handleRequest(request, env, ctx) {
     try {
       const url = new URL(request.url);
-      const publicPwaAsset = publicPwaAssetResponse(request, url);
+      const retired = env.CAREER_FEATURES_RETIRED === "true";
+      const publicPwaAsset = publicPwaAssetResponse(request, url, retired);
       if (publicPwaAsset) {
         return publicPwaAsset;
       }
 
       await verifyAccessJwt(request, env);
+
+      if (retired) {
+        if (/^\/api\/(?:captures?|self-understanding|notifications)(?:\/|$)/.test(url.pathname)) {
+          return jsonResponse({ error: "メモ取り込みと自己理解機能は終了しました。内容は保存されていません。", code: "career_features_retired" }, 410);
+        }
+        if (["/", "/share", "/self-understanding", "/memos", "/answers"].includes(url.pathname)) {
+          return htmlResponse(renderRetirementPage(), 410);
+        }
+      }
 
       if (request.method === "GET" && url.pathname === "/") {
         const shareError = shareErrorMessage(url.searchParams.get("share_error"));
@@ -5179,7 +5195,7 @@ export function createHandler(options = {}) {
         return htmlResponse(renderAnswersPage());
       }
       if (request.method === "GET" && url.pathname === "/study") {
-        return htmlResponse(renderStudyPage());
+        return htmlResponse(renderStudyPage(retired));
       }
       if (request.method === "GET" && url.pathname === "/api/captures") {
         return await handleCaptureList(env, { listVaultFiles, readVaultFile }, url.searchParams);
@@ -5223,20 +5239,24 @@ export function createHandler(options = {}) {
   };
 }
 
-function publicPwaAssetResponse(request, url) {
+function publicPwaAssetResponse(request, url, retired = false) {
   if (request.method !== "GET") {
     return null;
   }
   if (url.pathname === "/manifest.webmanifest") {
-    return manifestResponse();
+    return manifestResponse(retired);
   }
   if (url.pathname === "/service-worker.js") {
-    return textResponse(SERVICE_WORKER_JS, "text/javascript; charset=utf-8", 200, {
+    const retirement = `const CAREER_FEATURES_RETIRED = ${retired};\nconst RETIREMENT_PAGE = ${JSON.stringify(renderRetirementPage())};\n`;
+    return textResponse(retirement + SERVICE_WORKER_JS, "text/javascript; charset=utf-8", 200, {
       "Cache-Control": "no-store",
     });
   }
   if (url.pathname === "/assets/capture.css") {
     return textResponse(PAGE_CSS, "text/css; charset=utf-8");
+  }
+  if (url.pathname === "/assets/retirement.js") {
+    return textResponse(RETIREMENT_JS, "text/javascript; charset=utf-8");
   }
   if (url.pathname === "/assets/capture.js") {
     return textResponse(PAGE_JS, "text/javascript; charset=utf-8");
@@ -7992,6 +8012,45 @@ function createNonceValue() {
   return createRandomId();
 }
 
+const RETIREMENT_JS = `
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("/service-worker.js").catch(() => {
+  document.getElementById("retirement-status").textContent = "画面の更新に失敗しました。接続を確認して再読み込みしてください。";
+});
+const shareId = new URLSearchParams(location.search).get("share_id");
+if (shareId) {
+  const request = indexedDB.open("career-vault-capture");
+  request.onerror = () => { document.getElementById("retirement-status").textContent = "未送信の共有内容を読み出せませんでした。共有元のアプリで内容を確認してください。"; };
+  request.onsuccess = () => {
+    const db = request.result;
+    if (!db.objectStoreNames.contains("shares")) { db.close(); return; }
+    const transaction = db.transaction("shares", "readonly");
+    const record = transaction.objectStore("shares").get(shareId);
+    record.onsuccess = () => {
+      if (!record.result) return;
+      document.getElementById("unsaved-content").value = [record.result.title, record.result.text, record.result.url].filter(Boolean).join("\\n");
+      document.getElementById("unsaved-share").hidden = false;
+    };
+    transaction.oncomplete = () => db.close();
+    transaction.onerror = request.onerror;
+  };
+}
+`;
+
+function renderRetirementPage() {
+  return `<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>機能終了のお知らせ</title><link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials">
+<link rel="stylesheet" href="/assets/capture.css"><script type="module" src="/assets/retirement.js"></script></head>
+<body class="self-body"><main class="self-screen"><section class="vault-view-stage">
+<h1>メモ取り込みと自己理解機能は終了しました</h1>
+<p>ここから送った内容は保存されていません。今後の記録はキャリア設計ノートで管理してください。</p>
+<p><a href="/study">学習を開く</a></p>
+<section id="unsaved-share" hidden><h2>共有した内容（未保存）</h2>
+<p>必要な内容をコピーして、ノートへ保存してください。元の一時データは削除していません。</p>
+<textarea id="unsaved-content" aria-label="未保存の共有内容" rows="10" readonly></textarea></section>
+<p id="retirement-status" role="status"></p></section></main></body></html>`;
+}
+
 function renderPage({ title = "", text = "", url = "", routeNonce = "", error = "" } = {}) {
   const metadataOpen = title || url ? " open" : "";
   return `<!doctype html>
@@ -8365,7 +8424,7 @@ function renderAnswersPage() {
 </html>`;
 }
 
-function renderStudyPage() {
+function renderStudyPage(retired = false) {
   return `<!doctype html>
 <html lang="ja">
   <head>
@@ -8384,7 +8443,7 @@ function renderStudyPage() {
       <section class="vault-view-stage" aria-labelledby="study-page-title">
         <header class="self-topbar">
           <h1 id="study-page-title">学習</h1>
-          ${renderModeSwitch("study")}
+          ${retired ? '<a class="mode-link" href="/">機能終了のお知らせ</a>' : renderModeSwitch("study")}
         </header>
 
         <section id="study-deck-view" class="vault-content study-deck-view">
@@ -8477,8 +8536,8 @@ function renderStudyPage() {
 </html>`;
 }
 
-function manifestResponse() {
-  return new Response(JSON.stringify({
+function manifestResponse(retired = false) {
+  const manifest = {
     id: "/",
     name: "キャリアVault Capture",
     short_name: "Vault Capture",
@@ -8505,7 +8564,15 @@ function manifestResponse() {
         url: "url",
       },
     },
-  }), {
+  };
+  if (retired) {
+    manifest.name = "キャリア学習";
+    manifest.short_name = "学習";
+    manifest.description = "学習デッキを使って復習できます。";
+    manifest.start_url = "/study";
+    delete manifest.share_target;
+  }
+  return new Response(JSON.stringify(manifest), {
     status: 200,
     headers: {
       ...SECURITY_HEADERS,

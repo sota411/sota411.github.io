@@ -11,6 +11,7 @@ custom_domain = true
 enabled = true
 
 [vars]
+CAREER_FEATURES_RETIRED = "true"
 ALLOWED_ORIGIN = "https://capture.sota411.me"
 GITHUB_OWNER = "sota411"
 GITHUB_BRANCH = "main"
