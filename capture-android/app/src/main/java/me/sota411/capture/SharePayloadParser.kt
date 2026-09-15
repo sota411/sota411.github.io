@@ -1,7 +1,7 @@
 package me.sota411.capture
 
 object SharePayloadParser {
-    private val httpUrl = Regex("https?://[^\\s]+", RegexOption.IGNORE_CASE)
+    private val httpUrl = Regex("""https?://[^\s<>"')\]]+""", RegexOption.IGNORE_CASE)
     private val whitespace = Regex("\\s+")
 
     fun parse(title: String?, subject: String?, text: String?): CaptureDraft {

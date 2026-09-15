@@ -19,6 +19,20 @@ class SharePayloadParserTest {
     }
 
     @Test
+    fun `URL delimiters remain in the surrounding text`() {
+        for ((prefix, suffix) in listOf("(" to ").", "[" to "]", "\"" to "\"", "'" to "'", "<" to ">")) {
+            val result = SharePayloadParser.parse(
+                title = null,
+                subject = null,
+                text = "読む ${prefix}https://example.com/article${suffix}",
+            )
+
+            assertEquals("https://example.com/article", result.url)
+            assertEquals("読む $prefix$suffix", result.text)
+        }
+    }
+
+    @Test
     fun `plain text remains a journal candidate`() {
         val result = SharePayloadParser.parse(
             title = "",
