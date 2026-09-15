@@ -1,0 +1,145 @@
+{
+  "source": "source-atlas.png",
+  "frames": [
+    {
+      "svg": "img/sig/action/frame-01.svg",
+      "png": "img/sig/action/frame-01.png",
+      "width": 397,
+      "height": 396,
+      "bounds": [
+        0,
+        0,
+        397,
+        396
+      ],
+      "differentPixels": 0,
+      "svgBytes": 1392064
+    },
+    {
+      "svg": "img/sig/action/frame-02.svg",
+      "png": "img/sig/action/frame-02.png",
+      "width": 396,
+      "height": 396,
+      "bounds": [
+        397,
+        0,
+        793,
+        396
+      ],
+      "differentPixels": 0,
+      "svgBytes": 1349561
+    },
+    {
+      "svg": "img/sig/action/frame-03.svg",
+      "png": "img/sig/action/frame-03.png",
+      "width": 397,
+      "height": 396,
+      "bounds": [
+        793,
+        0,
+        1190,
+        396
+      ],
+      "differentPixels": 0,
+      "svgBytes": 1347454
+    },
+    {
+      "svg": "img/sig/action/frame-04.svg",
+      "png": "img/sig/action/frame-04.png",
+      "width": 396,
+      "height": 396,
+      "bounds": [
+        1190,
+        0,
+        1586,
+        396
+      ],
+      "differentPixels": 0,
+      "svgBytes": 1357313
+    },
+    {
+      "svg": "img/sig/action/frame-05.svg",
+      "png": "img/sig/action/frame-05.png",
+      "width": 397,
+      "height": 396,
+      "bounds": [
+        1586,
+        0,
+        1983,
+        396
+      ],
+      "differentPixels": 0,
+      "svgBytes": 1457091
+    },
+    {
+      "svg": "img/sig/action/frame-06.svg",
+      "png": "img/sig/action/frame-06.png",
+      "width": 397,
+      "height": 397,
+      "bounds": [
+        0,
+        396,
+        397,
+        793
+      ],
+      "differentPixels": 0,
+      "svgBytes": 1355621
+    },
+    {
+      "svg": "img/sig/action/frame-07.svg",
+      "png": "img/sig/action/frame-07.png",
+      "width": 396,
+      "height": 397,
+      "bounds": [
+        397,
+        396,
+        793,
+        793
+      ],
+      "differentPixels": 0,
+      "svgBytes": 1565941
+    },
+    {
+      "svg": "img/sig/action/frame-08.svg",
+      "png": "img/sig/action/frame-08.png",
+      "width": 397,
+      "height": 397,
+      "bounds": [
+        793,
+        396,
+        1190,
+        793
+      ],
+      "differentPixels": 0,
+      "svgBytes": 1411817
+    },
+    {
+      "svg": "img/sig/action/frame-09.svg",
+      "png": "img/sig/action/frame-09.png",
+      "width": 396,
+      "height": 397,
+      "bounds": [
+        1190,
+        396,
+        1586,
+        793
+      ],
+      "differentPixels": 0,
+      "svgBytes": 1398458
+    },
+    {
+      "svg": "img/sig/action/frame-10.svg",
+      "png": "img/sig/action/frame-10.png",
+      "width": 397,
+      "height": 397,
+      "bounds": [
+        1586,
+        396,
+        1983,
+        793
+      ],
+      "differentPixels": 0,
+      "svgBytes": 1393586
+    }
+  ]
+}

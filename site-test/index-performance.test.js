@@ -89,20 +89,27 @@ const optimizedImages = [
 ];
 
 describe("トップページの表示性能契約", () => {
-  it("スクロール演出用の画像1枚を先読みし、3D資産を読み込まない", () => {
+  it("背景の最初のSVGを先読みし、3D資産を読み込まない", () => {
     expect(moduleScriptSrc).toBe("site-src/motion.js");
     expect(existsSync(layoutPath)).toBe(true);
     expect(html).not.toMatch(/\.glb|src="_astro\/.*\.js/);
-    const poster = new URL("img/sig/motion-poster.png", root);
-    expect(statSync(poster).size).toBeLessThan(2_000_000);
-    const bytes = readFileSync(poster);
-    expect([bytes.readUInt32BE(16), bytes.readUInt32BE(20)]).toEqual([
-      1254, 1254,
-    ]);
     expect(html).toMatch(
-      /<link\s+rel="preload"\s+href="img\/sig\/motion-poster.png"\s+as="image"\s+fetchpriority="high"\s*\/?\s*>/,
+      /<link\s+rel="preload"\s+href="img\/sig\/action\/frame-01.svg"\s+as="image"\s+fetchpriority="high"\s*\/?\s*>/,
     );
-    expect(html.match(/class="story-image"/g)).toHaveLength(1);
+    expect(html).toContain('id="ambient-scene"');
+    expect(html).not.toContain('class="art-window"');
+    const manifest = JSON.parse(
+      readFileSync(new URL("img/sig/action/frames.json", root), "utf8"),
+    );
+    expect(manifest.frames).toHaveLength(10);
+    for (const frame of manifest.frames) {
+      const svg = readFileSync(new URL(frame.svg, root), "utf8");
+      expect(svg).toContain("<path ");
+      expect(svg).not.toMatch(/<image\b|<foreignObject\b|data:image/);
+      expect(svg).toContain(`viewBox="0 0 ${frame.width} ${frame.height}"`);
+      expect(svg.length).toBeLessThan(2_000_000);
+      expect(existsSync(new URL(frame.png, root))).toBe(true);
+    }
   });
 
   it("既存のローカルフォントをswapで読み込み、外部フォントを要求しない", () => {
@@ -148,7 +155,7 @@ describe("トップページの表示性能契約", () => {
 
       expect(matchingPictures).toHaveLength(1);
       expect(matchingPictures[0]).toContain(
-        'sizes="(max-width: 700px) calc(100vw - 40px), (max-width: 1240px) 44vw, 540px"',
+        'sizes="(max-width: 700px) calc(100vw - 40px), (max-width: 1000px) 54vw, (max-width: 1125px) 48vw, 540px"',
       );
     },
   );
@@ -160,8 +167,9 @@ describe("トップページの表示性能契約", () => {
 
     expect(imageTags.length).toBeGreaterThan(0);
     for (const tag of imageTags) {
-      if (tag.includes('class="story-image"')) {
-        expect(tag).toContain('fetchpriority="high"');
+      if (tag.includes('class="scene-frame')) {
+        if (tag.includes("scene-frame--base"))
+          expect(tag).toContain('fetchpriority="high"');
         expect(tag).not.toContain('loading="lazy"');
       } else {
         expect(tag).toContain('loading="lazy"');

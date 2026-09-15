@@ -28,7 +28,7 @@
     />
     <link
       rel="preload"
-      href="img/sig/motion-poster.png"
+      href="img/sig/action/frame-01.svg"
       as="image"
       fetchpriority="high"
     />
@@ -40,6 +40,112 @@
     ></script>
   </head>
   <body>
+    <div
+      id="ambient-scene"
+      class="ambient-scene"
+      aria-hidden="true"
+      data-position="0"
+    >
+      <div class="ambient-figure">
+        <img
+          class="scene-frame scene-frame--base"
+          src="img/sig/action/frame-01.svg"
+          alt=""
+          width="397"
+          height="396"
+          fetchpriority="high"
+          decoding="async"
+        />
+      </div>
+      <svg
+        class="ambient-effects"
+        viewBox="0 0 1600 1000"
+        preserveAspectRatio="xMidYMid slice"
+        aria-hidden="true"
+      >
+        <g class="fx-ring" fill="none">
+          <ellipse
+            cx="1180"
+            cy="460"
+            rx="480"
+            ry="490"
+            stroke="var(--cyan)"
+            stroke-width="44"
+            stroke-dasharray="980 440"
+          />
+          <ellipse
+            cx="1180"
+            cy="460"
+            rx="560"
+            ry="570"
+            stroke="var(--navy)"
+            stroke-width="9"
+            stroke-dasharray="180 120 720 440"
+          />
+        </g>
+        <g class="fx-speed" fill="var(--navy)">
+          <path
+            d="M500 20 1510 190 920 130Z M760 240 1690 310 1210 280Z M700 840 1650 690 1130 750Z M410 1040 1610 800 1160 930Z"
+          />
+          <path
+            fill="var(--cyan)"
+            d="M1000 60 1680 230 1470 270Z M780 970 1680 650 1440 870Z"
+          />
+        </g>
+        <g class="fx-impact" fill="var(--red)">
+          <path
+            d="M1060 390 840 -80 1030 140Z M1220 350 1640 -40 1450 310Z M1330 490 1760 370 1590 560Z M1260 640 1650 1100 1380 870Z M1070 710 970 1140 1160 900Z M930 550 600 740 850 530Z"
+          />
+          <circle
+            cx="1140"
+            cy="510"
+            r="390"
+            fill="none"
+            stroke="var(--red)"
+            stroke-width="14"
+          />
+        </g>
+        <g class="fx-landing" fill="var(--cyan)">
+          <path
+            d="M1160 810 490 940 770 805Z M1160 810 1700 940 1490 790Z M1110 820 900 1070 1130 970Z"
+          />
+          <ellipse
+            cx="1170"
+            cy="840"
+            rx="450"
+            ry="115"
+            fill="none"
+            stroke="var(--navy)"
+            stroke-width="13"
+          />
+        </g>
+        <g class="fx-wipe" fill="var(--cyan)">
+          <path d="M580 -200 900 -200 1640 1200 1320 1200Z" />
+          <path
+            fill="var(--navy)"
+            d="M960 -200 1000 -200 1740 1200 1700 1200Z"
+          />
+        </g>
+      </svg>
+    </div>
+    <div class="background-controls">
+      <p
+        id="background-status"
+        class="background-status"
+        role="status"
+        hidden
+      ></p>
+      <button
+        id="motion-toggle"
+        class="motion-toggle"
+        type="button"
+        aria-pressed="false"
+        hidden
+      >
+        動きを止める
+      </button>
+    </div>
+
     <a class="skip-link" href="#works">作品一覧へ移動</a>
     <header class="site-header">
       <a class="wordmark" href="#top" aria-label="Sota411 トップへ"
@@ -52,162 +158,24 @@
       </nav>
     </header>
     <main id="top">
-      <section
-        id="scroll-story"
-        class="scroll-story"
-        aria-labelledby="hero-title"
-        data-frame="0"
-      >
-        <div class="story-stage">
-          <div class="story-topline">
-            <p class="eyebrow">SOTA HARAGUCHI / BACKEND DEVELOPER</p>
-            <button
-              id="motion-toggle"
-              class="motion-toggle"
-              type="button"
-              aria-pressed="false"
-              hidden
-            >
-              動きを減らす
-            </button>
-          </div>
-          <div class="hero-layout">
-            <div class="hero-copy">
-              <p class="eyebrow hero-kicker">
-                <span class="small-dot" aria-hidden="true"></span> PORTFOLIO IN
-                MOTION
-              </p>
-              <h1 id="hero-title">
-                <span>SOTA</span><span class="title-outline">IN</span
-                ><span>MOTION<span class="title-dot">.</span></span>
-              </h1>
-              <div class="chapter-copy">
-                <p data-chapter="0">好奇心から、<br />つくりはじめる。</p>
-                <p data-chapter="1" hidden>
-                  つくって、試して、<br />また一歩。
-                </p>
-                <p data-chapter="2" hidden>
-                  好きなことから、<br />次のものづくりへ。
-                </p>
-              </div>
-              <a class="story-skip text-link" href="#works"
-                >制作したものを見る <span aria-hidden="true">↘</span></a
-              >
-            </div>
-            <figure class="story-art">
-              <div class="art-topline" aria-hidden="true">
-                <span>FRAME <b id="frame-count">01</b> / 09</span
-                ><span class="art-cross">+</span>
-              </div>
-              <div class="art-window">
-                <img
-                  class="story-image"
-                  src="img/sig/motion-poster.png"
-                  width="1254"
-                  height="1254"
-                  alt="シグをモチーフにした白・水色・紺・赤の9コマ。歩く、走る、振り向く姿を抽象的に描いたポスター。"
-                  fetchpriority="high"
-                  decoding="async"
-                />
-              </div>
-              <figcaption class="art-caption">
-                <span>SIG / MOTION STUDY</span
-                ><span aria-hidden="true">↙ &nbsp; SCROLL TO PLAY</span>
-              </figcaption>
-              <p class="art-error" role="status" hidden>
-                イラストを読み込めませんでした。ページを再読み込みしてください。
-              </p>
-            </figure>
-          </div>
-          <div class="story-bottom">
-            <p class="scroll-hint">
-              <span aria-hidden="true">↓</span
-              ><span
-                >スクロールで、つづく。<small>SCROLL TO EXPLORE</small></span
-              >
-            </p>
-            <nav class="frame-picker" aria-label="イラストのコマを選ぶ" hidden>
-              <button
-                type="button"
-                data-frame="0"
-                aria-label="1コマ目を表示"
-                aria-current="step"
-                style="--thumb-x: 0%; --thumb-y: 0%"
-              >
-                <span class="frame-thumb" aria-hidden="true"></span
-                ><span class="frame-number" aria-hidden="true">01</span></button
-              ><button
-                type="button"
-                data-frame="1"
-                aria-label="2コマ目を表示"
-                style="--thumb-x: 50%; --thumb-y: 0%"
-              >
-                <span class="frame-thumb" aria-hidden="true"></span
-                ><span class="frame-number" aria-hidden="true">02</span></button
-              ><button
-                type="button"
-                data-frame="2"
-                aria-label="3コマ目を表示"
-                style="--thumb-x: 100%; --thumb-y: 0%"
-              >
-                <span class="frame-thumb" aria-hidden="true"></span
-                ><span class="frame-number" aria-hidden="true">03</span></button
-              ><button
-                type="button"
-                data-frame="3"
-                aria-label="4コマ目を表示"
-                style="--thumb-x: 0%; --thumb-y: 50%"
-              >
-                <span class="frame-thumb" aria-hidden="true"></span
-                ><span class="frame-number" aria-hidden="true">04</span></button
-              ><button
-                type="button"
-                data-frame="4"
-                aria-label="5コマ目を表示"
-                style="--thumb-x: 50%; --thumb-y: 50%"
-              >
-                <span class="frame-thumb" aria-hidden="true"></span
-                ><span class="frame-number" aria-hidden="true">05</span></button
-              ><button
-                type="button"
-                data-frame="5"
-                aria-label="6コマ目を表示"
-                style="--thumb-x: 100%; --thumb-y: 50%"
-              >
-                <span class="frame-thumb" aria-hidden="true"></span
-                ><span class="frame-number" aria-hidden="true">06</span></button
-              ><button
-                type="button"
-                data-frame="6"
-                aria-label="7コマ目を表示"
-                style="--thumb-x: 0%; --thumb-y: 100%"
-              >
-                <span class="frame-thumb" aria-hidden="true"></span
-                ><span class="frame-number" aria-hidden="true">07</span></button
-              ><button
-                type="button"
-                data-frame="7"
-                aria-label="8コマ目を表示"
-                style="--thumb-x: 50%; --thumb-y: 100%"
-              >
-                <span class="frame-thumb" aria-hidden="true"></span
-                ><span class="frame-number" aria-hidden="true">08</span></button
-              ><button
-                type="button"
-                data-frame="8"
-                aria-label="9コマ目を表示"
-                style="--thumb-x: 100%; --thumb-y: 100%"
-              >
-                <span class="frame-thumb" aria-hidden="true"></span
-                ><span class="frame-number" aria-hidden="true">09</span>
-              </button>
-            </nav>
-            <p class="story-end-label" aria-hidden="true">
-              ONE STORY.<br />NINE FRAMES.
-            </p>
-          </div>
-          <div class="story-progress" aria-hidden="true"></div>
+      <section class="intro" aria-labelledby="hero-title">
+        <p class="eyebrow">SOTA HARAGUCHI / BACKEND DEVELOPER</p>
+        <div class="intro-copy">
+          <p class="eyebrow">
+            <span class="small-dot" aria-hidden="true"></span> KEEP CURIOUS.
+            KEEP MAKING.
+          </p>
+          <h1 id="hero-title">
+            SOTA<br /><span>HARAGUCHI</span><span class="title-dot">.</span>
+          </h1>
+          <p class="intro-message">好奇心から、<br />つくりはじめる。</p>
+          <a class="text-link" href="#works"
+            >制作したものを見る <span aria-hidden="true">↘</span></a
+          >
         </div>
+        <p class="intro-scroll">
+          <span aria-hidden="true">↓</span> スクロールして、つづきを。
+        </p>
       </section>
       <section
         id="works"
@@ -238,7 +206,7 @@
                     img/vscode-theme-changer-1200.webp 1200w,
                     img/vscode-theme-changer.webp      1672w
                   "
-                  sizes="(max-width: 700px) calc(100vw - 40px), (max-width: 1240px) 44vw, 540px"
+                  sizes="(max-width: 700px) calc(100vw - 40px), (max-width: 1000px) 54vw, (max-width: 1125px) 48vw, 540px"
                   type="image/webp" />
                 <img
                   src="img/vscode-theme-changer.png"
@@ -273,7 +241,7 @@
               ><picture
                 ><source
                   srcset="img/Project1-480.webp 480w, img/Project1.webp 1200w"
-                  sizes="(max-width: 700px) calc(100vw - 40px), (max-width: 1240px) 44vw, 540px"
+                  sizes="(max-width: 700px) calc(100vw - 40px), (max-width: 1000px) 54vw, (max-width: 1125px) 48vw, 540px"
                   type="image/webp" />
                 <img
                   src="img/Project1.png"
@@ -312,7 +280,7 @@
                     img/project2-960.webp  960w,
                     img/project2.webp     1200w
                   "
-                  sizes="(max-width: 700px) calc(100vw - 40px), (max-width: 1240px) 44vw, 540px"
+                  sizes="(max-width: 700px) calc(100vw - 40px), (max-width: 1000px) 54vw, (max-width: 1125px) 48vw, 540px"
                   type="image/webp" />
                 <img
                   src="img/project2.jpg"
@@ -352,7 +320,7 @@
                     img/project3-1200.webp 1200w,
                     img/project3.webp      1280w
                   "
-                  sizes="(max-width: 700px) calc(100vw - 40px), (max-width: 1240px) 44vw, 540px"
+                  sizes="(max-width: 700px) calc(100vw - 40px), (max-width: 1000px) 54vw, (max-width: 1125px) 48vw, 540px"
                   type="image/webp" />
                 <img
                   src="img/project3.jpg"
