@@ -2,6 +2,7 @@
 from importlib.util import module_from_spec, spec_from_file_location
 from pathlib import Path
 import json
+import re
 import cv2
 import numpy as np
 from PIL import Image
@@ -26,6 +27,53 @@ labels[(labels == 2) & ~((x > 263) & (x < 336) & (y > 232) & (y < 298))] = 0
 labels[(x < 247) | (y < 175)] = 0
 labels = labels[175:395, 247:398]
 figure = ''.join(tracer.trace(labels, silhouette_size=5))
+# Partition the original drawing, retaining its paths once in <defs>.
+# Boundaries sit at the costume's white joint bands; one-pixel overlap
+# prevents antialiasing seams when the neutral pose is assembled.
+y, x = np.indices(labels.shape)
+parts = np.zeros(labels.shape, dtype='uint8')
+parts[(y < 82) & (x < 95)] = 1
+parts[y < 55] = 2
+parts[(y > 137) & (x < 80)] = 3
+parts[(y > 165) & (x < 80)] = 4
+parts[(x > 78) & (y > 108)] = 5
+parts[(x > 92) & (y > 134)] = 6
+parts[(x < 43) & (y > 112) & (y < 145)] = 7
+head = cv2.dilate((labels == 2).astype('uint8'), np.ones((3,3), dtype='uint8'))
+cv2.fillPoly(head, [np.array([[43,118],[75,119],[73,129],[61,133],[44,126]])], 1)
+parts[head.astype(bool)] = 8
+parts[(labels == 2) & ((x < 38) | ((x < 54) & (y < 82)))] = 9
+names = ['torso', 'rear-leg', 'rear-shin', 'front-leg', 'front-boot',
+         'red-arm', 'red-hand', 'near-arm', 'head', 'hair']
+clips = []
+bounds = {}
+for index, name in enumerate(names):
+    mask = cv2.dilate((parts == index).astype('uint8'), np.ones((3,3), dtype='uint8'))
+    outlines = ''.join(tracer.trace(mask, silhouette_size=1))
+    boundary = ''.join(re.findall(r'<path fill="#173355"[^>]+/>', outlines))
+    assert boundary, f'Missing body part: {name}'
+    clips.append(f'<clipPath id="clip-{name}">{boundary}</clipPath>')
+    py, px = np.where(mask & (labels > 0))
+    bounds[name] = f'{px.min()-1} {py.min()-1} {px.max()+1} {py.max()+1}'
+
+def limb(name, pivot, children=''):
+    px, py = pivot
+    radius = {'rear-shin': 12, 'front-leg': 11, 'front-boot': 9}.get(name, 7)
+    joint = '' if name in ('torso', 'head', 'hair') else (
+        f'<circle cx="{px}" cy="{py}" r="{radius}" fill="#173355"/>')
+    if name == 'torso':
+        # Reconstruct the shirt hidden by the head before moving the head away.
+        joint = '<path fill="#173355" d="M45 94Q65 76 91 94L99 124Q81 143 48 144L33 125Z"/>'
+    return (f'<g id="sig-{name}" data-joint="{px} {py}" data-bounds="{bounds[name]}">{joint}'
+            f'<g clip-path="url(#clip-{name})"><use href="#sig-source"/></g>{children}</g>')
+
+body = limb('torso', (64,114),
+    limb('rear-leg', (76,80), limb('rear-shin', (72,55))) +
+    limb('front-leg', (48,140), limb('front-boot', (38,165))) +
+    limb('red-arm', (86,113), limb('red-hand', (101,138))) +
+    limb('near-arm', (39,117)) +
+    limb('head', (61,113), limb('hair', (57,100))))
+figure = '<defs><g id="sig-source">' + figure + '</g>' + ''.join(clips) + '</defs>' + body
 svg = '''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" width="1600" height="1000" class="poster-scene" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
 <rect width="1600" height="1000" fill="#ffffff"/>
 <g id="poster-orbit">

@@ -1,3 +1,5 @@
+import { bindParts } from "./sig-parts.js";
+
 const scene = document.querySelector("#ambient-scene");
 const stage = document.querySelector(".poster-stage");
 const toggle = document.querySelector("#motion-toggle");
@@ -6,6 +8,7 @@ const preference = matchMedia("(prefers-reduced-motion: reduce)");
 let reduced = preference.matches;
 let pending = false;
 let layers;
+let poseSig;
 
 function phase(p, start, end) {
   const t = Math.max(0, Math.min(1, (p - start) / (end - start)));
@@ -21,6 +24,7 @@ function render() {
   );
   const p = Math.max(0, Math.min(1, scrollY / distance));
   scene.dataset.position = (p * 9).toFixed(6);
+  poseSig(p);
   const a = phase(p, 0, 0.7),
     b = phase(p, 0.08, 0.95);
   const c = phase(p, 0, 1),
@@ -145,6 +149,7 @@ async function loadPoster() {
     result[name] = svg.querySelector("#poster-" + name);
     if (!result[name]) throw new Error("Missing poster layer: " + name);
   }
+  poseSig = bindParts(svg);
   stage.append(svg);
   document.querySelector(".scene-frame--base").hidden = true;
   return result;

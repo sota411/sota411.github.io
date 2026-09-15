@@ -175,12 +175,14 @@ describe("トップページの表示性能契約", () => {
     }
   });
 
-  it("16パーツの背景演出を6KB以内、gzip後2KB以内に収める", () => {
+  it("背景を6KB以内、人物を3KB以内、合計をgzip後3KB以内に収める", () => {
     const layout = readFileSync(layoutPath);
+    const character = readFileSync(new URL('site-src/sig-parts.js', root));
 
     expect(layout.byteLength).toBeLessThanOrEqual(6_000);
-    expect(gzipSync(layout, { level: 9 }).byteLength).toBeLessThanOrEqual(
-      2_000,
+    expect(character.byteLength).toBeLessThanOrEqual(3_000);
+    expect(gzipSync(layout, { level: 9 }).byteLength + gzipSync(character, { level: 9 }).byteLength).toBeLessThanOrEqual(
+      3_000,
     );
   });
 
