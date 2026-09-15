@@ -530,74 +530,23 @@ body {
   z-index: -1;
   background: var(--paper);
 }
-.ambient-figure {
-  position: absolute;
-  z-index: 1;
-  right: -6vw;
-  bottom: -2vh;
-  width: min(74vw, 95vh);
-  aspect-ratio: 1;
-  --travel: 1;
-  transform: translate3d(
-      calc(var(--camera-x, 0) * var(--travel) * 1vw),
-      calc(var(--camera-y, 0) * 1vh),
-      0
-    )
-    rotate(calc(var(--camera-roll, 0) * 1deg)) scale(var(--camera-scale, 1));
-  will-change: transform;
-}
-.sig-rig {
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-}
+.poster-stage,
+.poster-scene,
 .scene-frame {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-  object-fit: contain;
 }
-.ambient-effects {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-}
-.fx-ring {
-  transform-origin: 1180px 460px;
-  transform: rotate(calc(var(--orbit, 0) * 1deg))
-    scale(calc(1 + var(--impact, 0) * 0.3));
-}
-.fx-speed {
-  transform-origin: 1180px 460px;
-  transform: translateX(calc(var(--scene-progress, 0) * -120px))
-    rotate(calc(var(--camera-roll, 0) * -0.7deg));
-}
-.fx-impact {
-  opacity: var(--impact, 0);
-  transform-origin: 1140px 510px;
-  transform: scale(calc(0.6 + var(--impact, 0) * 0.6))
-    rotate(calc(var(--orbit, 0) * -0.3deg));
-}
-.fx-landing {
-  opacity: var(--landing, 0);
-  transform-origin: 1170px 840px;
-  transform: scaleX(calc(0.6 + var(--landing, 0) * 0.6));
+.scene-frame {
+  object-fit: cover;
 }
 .ambient-scene::after {
-  z-index: 2;
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(
-    90deg,
-    #fff 0%,
-    #fff 33%,
-    #ffffffee 42%,
-    #ffffff00 59%
-  );
+  background: #fff;
+  clip-path: polygon(0 0, 42% 0, 54% 100%, 0 100%);
 }
 .site-header {
   border-bottom: 0;
@@ -762,18 +711,8 @@ body {
   padding-right: 240px;
 }
 @media (max-width: 1000px) {
-  .ambient-figure {
-    right: -24vw;
-    width: 90vw;
-  }
   .ambient-scene::after {
-    background: linear-gradient(
-      90deg,
-      #fff 0%,
-      #fff 25%,
-      #ffffffed 46%,
-      #ffffff00 73%
-    );
+    clip-path: polygon(0 0, 45% 0, 60% 100%, 0 100%);
   }
   .section {
     width: 54vw;
@@ -799,20 +738,9 @@ body {
   .wordmark {
     font-size: 25px;
   }
-  .ambient-figure {
-    width: 148vw;
-    max-width: none;
-    right: -42vw;
-    --travel: 0.45;
-    bottom: 2vh;
-  }
   .ambient-scene::after {
-    background: linear-gradient(
-      90deg,
-      #fffffff5 0%,
-      #ffffffd9 45%,
-      #ffffff66 100%
-    );
+    clip-path: none;
+    background: linear-gradient(90deg, #fffffffa, #ffffffed 70%, #ffffffb8);
   }
   .intro {
     padding: 100px 20px 80px;

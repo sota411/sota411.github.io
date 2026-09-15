@@ -1,15 +1,15 @@
 # sota411.github.io
 
-sota411 のポートフォリオです。ページ全体にシグをモチーフにしたSVGの背景を配置し、スクロールに合わせて全身の輪郭、カメラ、エフェクトを連続的に動かします。制作物、プロフィール、インターンシップ、資格・称号、記事、連絡先を掲載しています。`capture-worker/` には `capture.sota411.me` で動かす Cloudflare Worker を置いています。
+sota411 のポートフォリオです。制作物、プロフィール、インターンシップ、資格・称号、記事、連絡先を掲載しています。背景には、シグをモチーフにした抽象ポスターの色面、円弧、斜めの床、長い影を配置しています。16個の部品がスクロールに合わせて別々に動きます。`capture-worker/` には `capture.sota411.me` で動かす Cloudflare Worker を置いています。
 
 ## 構成
 
 - `index.html`: 公開サイトのトップページです。Works のカードは静的 HTML で配信し、記事一覧だけを `publish.py` で更新します。
-- `site-src/motion.css` / `motion.js`: ページの見た目とスクロール演出です。ブラウザー標準のスクロール、固定背景、`requestAnimationFrame`、CSSの回転を使います。
-- `img/sig/rig.svg`: 元の立ち姿を曲線でトレースした、約21KBの背景用SVGです。白・紺・水色・赤の4色で描いています。
-- `site-src/sig-rig.js`: 足首・膝・腰・肩・頭など19の制御点を使って、全身の輪郭を変形します。溜め、伸び上がり、離地、着地、立ち姿への復帰を6つの姿勢で指定しています。
-- `site-src/build-sig-rig.py`: 生成原画から色ごとの輪郭を抽出し、Potraceで曲線に変換します。
-- `img/sig/action/`: 以前に生成した10コマと画素単位のSVGを、原画と比較用の資料として保存しています。現在の背景は `frame-01.png` を元にしています。
+- `site-src/motion.css` / `motion.js`: ページの見た目とスクロール演出です。ブラウザー標準のスクロール、固定背景、`requestAnimationFrame`、SVGの座標と曲線を使います。
+- `img/sig/poster-stage.svg`: 約14KBの背景用SVGです。真っ白・紺・水色・赤の4色で描いています。
+- `img/sig/motion-poster.png`: 参照元の3×3ポスターです。上段中央の大きな赤い円と小さな人物を元に、ページの背景を構成しています。
+- `site-src/build-poster-stage.py`: 元のポスターから人物を抽出し、円弧や床などの独立した部品と組み合わせます。輪郭の変換には `build-sig-rig.py` の共通処理を使います。
+- `img/sig/action/`、`img/sig/rig.svg`、`site-src/sig-rig.js`: 以前の全身アニメーションの資料です。現在のページでは読み込みません。
 - `_astro/`: 既存の配信資産です。トップページではローカルのBarlowフォントを使います。旧3DページのJavaScriptは読み込みません。
 - `articles/`: 記事の Markdown、生成済み HTML、記事用テンプレートを置きます。詳しくは `articles/README.md` を参照してください。
 - `capture-worker/`: Vault への URL やメモ保存、自己理解質問、学習ページを扱う Worker です。詳しくは `capture-worker/README.md` を参照してください。
@@ -32,35 +32,37 @@ npm run questions:check
 python3 -m http.server 8765 --bind 127.0.0.1
 ```
 
-ブラウザーで `http://127.0.0.1:8765/` を開いてください。ページの先頭から末尾までのスクロール量に合わせて全身のポーズとカメラが変わり、上へ戻すと元の姿勢に戻ります。「制作したものを見る」から作品一覧へ移動できます。
+ブラウザーで `http://127.0.0.1:8765/` を開いてください。ページの先頭から末尾までのスクロール量に合わせて、背景の円弧や床が動きます。上へ戻すと同じ構図に戻ります。「制作したものを見る」から作品一覧へ移動できます。
 
-「動きを止める」を選ぶと、その姿勢で背景が止まります。OSの動きを減らす設定にも従います。JavaScriptが無効な場合は、最初のSVGと本文を表示します。
+「動きを止める」を選ぶと、その位置で背景が止まります。OSの動きを減らす設定にも従います。JavaScriptが無効な場合は、最初のSVGと本文を表示します。
 
 ブラウザーの操作確認には、インストール済みのPlaywright CLIを使います。上のサーバーを起動した状態で、リポジトリのルートから実行してください。
 
 ```bash
-mkdir -p output/sig-vector
+mkdir -p output/poster-space
 playwright-cli --session sig-check open http://127.0.0.1:8765/
 playwright-cli --session sig-check run-code "$(cat site-test/scroll-browser-check.js)"
 playwright-cli --session sig-check close
 ```
 
-ページ全体での背景表示、連続した回転と逆方向へのスクロール、作品への移動、スマホ幅、動きを減らす設定、JavaScriptなしの表示を確認します。100位置で身体の輪郭が変わること、近接する位置で形が飛ばないこと、最後に元の輪郭へ戻ることをChromiumで確認します。スクリーンショットを `output/sig-vector/` に保存します。実行中に失敗した場合も、最後の `close` で検証用ブラウザーを閉じてください。
+ページ全体での背景表示、部品ごとの動きと開始タイミング、帯の変形、逆方向へのスクロール、作品への移動、スマホ幅、動きを減らす設定、JavaScriptなしの表示をChromiumで確認します。10か所のスクロール位置で人物の大きさを確認し、中間の近接位置でも部品が動くことを検証します。スクリーンショットを `output/poster-space/` に保存します。実行中に失敗した場合も、最後の `close` で検証用ブラウザーを閉じてください。
 
 ## 確認版の範囲と再生成
 
-今回は、1枚の立ち姿を元にした「溜めて跳び、着地する」動作を制作しています。膝と腰を沈め、伸び上がって離地し、髪と服の裾にも追従する動きを付けています。ポーズ間では同じSVGの曲線を変形させます。
+元のポスターの大きな色面と白い余白を、ページ全体の背景に使っています。人物は小さく配置し、本文を読む領域には白い面を重ねています。
 
-このSVGは画素の小さな四角形を並べたものではなく、拡大して描画できる曲線です。原画の輪郭をトレースし、塗りを4色に整理しています。原画との画素一致は保証していません。原画の顔・衣装・手足と、実際の表示サイズでの輪郭を目視で確認しています。空中での一回転や、大きく奥行きが変わる姿勢には追加の作画が必要です。
+背景は赤い円、外周の弧、水色の線、床、白い切れ目、断片、影、人物の16部品です。それぞれの動き始め、方向、速度を変え、手前の帯は頂点の位置も変えます。静止画のコマ数には依存せず、スクロール位置から座標を連続的に計算します。
 
-再生成には、この端末にあるPython、Pillow、NumPy、OpenCV、[Potrace](https://potrace.sourceforge.net/)を使います。Web側には新しい依存パッケージを追加していません。輪郭の変形は、[Moving Least Squaresの論文](https://www.cs.rice.edu/~jwarren/research/mls.pdf)のアフィン変形に基づいています。各制御点の影響を初期化時に計算し、再生中はその値を再利用します。
+人物の輪郭は元の上段中央のカットを曲線としてトレースしています。背景全体はWeb用に再構成しているため、元画像と画素単位で一致するものではありません。構図と本文の読みやすさは実際の表示で確認します。
+
+再生成には、この端末にあるPython、Pillow、NumPy、OpenCV、[Potrace](https://potrace.sourceforge.net/)を使います。Web側には新しい依存パッケージを追加していません。
 
 ```bash
-python3 site-src/build-sig-rig.py
+python3 site-src/build-poster-stage.py
 ```
 
-- 色とエフェクトの配置は `site-src/motion.css` で変更します。キャラクターとエフェクトの4色をそろえてください。
-- 動作は `site-src/sig-rig.js` の `controls` と `poses`、カメラは `site-src/motion.js` で調整します。
+- 初期の構図は `site-src/build-poster-stage.py`、動作は `site-src/motion.js` で調整します。
+- 本文の配置と白い面は `site-src/motion.css` で変更します。背景とページの4色をそろえてください。
 - 記事一覧の `ARTICLES_START` / `ARTICLES_END` コメントは、`publish.py` が使うため残してください。
 
 操作の設計では、[SHIG 7「ユーザーの主導権」](https://www.sociomedia.co.jp/9058)に沿って作品への直接移動と演出の切り替えを用意し、[SHIG 64「トランジションは両方向につける」](https://www.sociomedia.co.jp/9711)に沿ってスクロールを戻したときの表示をそろえています。実装にはMDNの [`position`](https://developer.mozilla.org/en-US/docs/Web/CSS/position)、[`requestAnimationFrame`](https://developer.mozilla.org/en-US/docs/Web/API/Window/requestAnimationFrame)、[`prefers-reduced-motion`](https://developer.mozilla.org/en-US/docs/Web/CSS/@media/prefers-reduced-motion) を参照しています。

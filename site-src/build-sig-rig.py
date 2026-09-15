@@ -50,8 +50,7 @@ def absolute_path(data, height):
     return ' '.join(result)
 
 
-def main():
-    image = Image.open(SOURCE).convert('RGB')
+def classify(image):
     pixels = np.asarray(image).astype(float)
     palette = np.array([[int(color[i:i+2], 16) for i in (1, 3, 5)] for color in PALETTE])
     ink = 255 - palette[1:]
@@ -61,6 +60,10 @@ def main():
     choice = np.argmin(error, axis=2)
     coverage = np.take_along_axis(alpha, choice[:, :, None], axis=2)[:, :, 0]
     labels = np.where(coverage > .40, choice + 1, 0)
+    return labels
+
+
+def trace(labels, silhouette_size=13):
     paths = []
     with tempfile.TemporaryDirectory(prefix='sig-trace-') as directory:
         directory = Path(directory)
@@ -69,7 +72,7 @@ def main():
                 # Bridge white cuff/sole stripes before filling the silhouette,
                 # so background effects cannot show through the white costume.
                 occupied = (labels != 0).astype('uint8')
-                closed = cv2.morphologyEx(occupied, cv2.MORPH_CLOSE, np.ones((13, 13), dtype='uint8'))
+                closed = cv2.morphologyEx(occupied, cv2.MORPH_CLOSE, np.ones((silhouette_size, silhouette_size), dtype='uint8'))
                 silhouette = Image.fromarray(np.where(closed | occupied, 0, 255).astype('uint8')).copy()
                 ImageDraw.floodfill(silhouette, (0, 0), 128)
                 mask = Image.fromarray(np.where(np.asarray(silhouette) != 128, 0, 255).astype('uint8')).convert('1')
@@ -79,8 +82,14 @@ def main():
             mask.save(bitmap)
             subprocess.run(['potrace', str(bitmap), '-s', '-o', str(vector), '-t', '1', '-a', '1', '-O', '0.15'], check=True)
             for path in ET.parse(vector).getroot().iter('{http://www.w3.org/2000/svg}path'):
-                data = absolute_path(path.attrib['d'], image.height)
+                data = absolute_path(path.attrib['d'], labels.shape[0])
                 paths.append(f'<path fill="{color}" d="{data}"/>')
+    return paths
+
+
+def main():
+    image = Image.open(SOURCE).convert('RGB')
+    paths = trace(classify(image))
     svg = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {image.width} {image.height}" width="{image.width}" height="{image.height}" class="sig-rig" aria-hidden="true"><g id="sig-character">' + ''.join(paths) + '</g></svg>'
     destination = ROOT / 'img/sig/rig.svg'
     destination.write_text(svg, encoding='utf-8')

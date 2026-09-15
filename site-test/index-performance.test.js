@@ -94,11 +94,13 @@ describe("トップページの表示性能契約", () => {
     expect(existsSync(layoutPath)).toBe(true);
     expect(html).not.toMatch(/\.glb|src="_astro\/.*\.js/);
     expect(html).toMatch(
-      /<link\s+rel="preload"\s+href="img\/sig\/rig.svg"\s+as="image"\s+fetchpriority="high"\s*\/?\s*>/,
+      /<link\s+rel="preload"\s+href="img\/sig\/poster-stage.svg"\s+as="image"\s+fetchpriority="high"\s*\/?\s*>/,
     );
     expect(html).toContain('id="ambient-scene"');
     expect(html).not.toContain('class="art-window"');
-    const svg = readFileSync(new URL("img/sig/rig.svg", root), "utf8");
+    const svg = readFileSync(new URL("img/sig/poster-stage.svg", root), "utf8");
+    expect(svg).toContain('id="poster-orbit"');
+    expect(svg).toContain('id="poster-traveler"');
     expect(svg).toContain("C");
     expect(svg).not.toMatch(/<image\b|crispEdges|data:image/);
     expect(svg.length).toBeLessThan(60_000);
@@ -173,15 +175,12 @@ describe("トップページの表示性能契約", () => {
     }
   });
 
-  it("スクロールと輪郭変形のJavaScriptを合計10KB以内に収める", () => {
-    const layout = Buffer.concat([
-      readFileSync(layoutPath),
-      readFileSync(new URL("site-src/sig-rig.js", root)),
-    ]);
+  it("16パーツの背景演出を6KB以内、gzip後2KB以内に収める", () => {
+    const layout = readFileSync(layoutPath);
 
-    expect(layout.byteLength).toBeLessThanOrEqual(10_000);
+    expect(layout.byteLength).toBeLessThanOrEqual(6_000);
     expect(gzipSync(layout, { level: 9 }).byteLength).toBeLessThanOrEqual(
-      4_000,
+      2_000,
     );
   });
 
