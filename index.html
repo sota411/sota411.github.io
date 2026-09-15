@@ -1,660 +1,1043 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ja">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Sota Haraguchi — Portfolio in motion</title>
-    <meta
-      name="description"
-      content="Sota Haraguchi（sota411）のポートフォリオ。バックエンド、インフラ、機械学習の開発と、個人制作の記録。"
-    />
-    <meta name="theme-color" content="#FFFFFF" />
-    <link rel="canonical" href="index.html" />
-    <link rel="icon" href="img/profile.jpg" />
-    <meta property="og:title" content="Sota Haraguchi — Portfolio in motion" />
-    <meta property="og:type" content="website" />
-    <meta
-      property="og:description"
-      content="バックエンド、インフラ、機械学習の開発と、個人制作の記録。"
-    />
-    <meta property="og:image" content="img/sig/motion-poster.png" />
-    <meta name="twitter:card" content="summary_large_image" />
-    <link
-      rel="preload"
-      href="_astro/barlow-latin-700-normal.A9pxMQ4z.woff2"
-      as="font"
-      type="font/woff2"
-      crossorigin
-    />
-    <link
-      rel="preload"
-      href="img/sig/poster-stage.svg"
-      as="image"
-      fetchpriority="high"
-    />
-    <link rel="stylesheet" href="site-src/motion.css" />
-    <script
-      type="module"
-      src="site-src/motion.js"
-      fetchpriority="high"
-    ></script>
-  </head>
-  <body>
-    <div
-      id="ambient-scene"
-      class="ambient-scene"
-      aria-hidden="true"
-      data-position="0"
-    >
-      <div class="poster-stage">
-        <img
-          class="scene-frame scene-frame--base"
-          src="img/sig/poster-stage.svg"
-          alt=""
-          width="1600"
-          height="1000"
-          fetchpriority="high"
-          decoding="async"
-        />
-      </div>
-    </div>
-    <div class="background-controls">
-      <p
-        id="background-status"
-        class="background-status"
-        role="status"
-        hidden
-      ></p>
-      <button
-        id="motion-toggle"
-        class="motion-toggle"
-        type="button"
-        aria-pressed="false"
-        hidden
-      >
-        動きを止める
-      </button>
-    </div>
 
-    <a class="skip-link" href="#works">作品一覧へ移動</a>
-    <header class="site-header">
-      <a class="wordmark" href="#top" aria-label="Sota411 トップへ"
-        >sota<span>411</span><span class="brand-dot" aria-hidden="true"></span
-      ></a>
-      <nav aria-label="メインナビゲーション">
-        <a href="#works">作品</a><a href="#about">私について</a
-        ><a href="#articles">記事</a
-        ><a href="#contact">連絡先 <span aria-hidden="true">↗</span></a>
-      </nav>
-    </header>
-    <main id="top">
-      <section class="intro" aria-labelledby="hero-title">
-        <p class="eyebrow">SOTA HARAGUCHI / BACKEND DEVELOPER</p>
-        <div class="intro-copy">
-          <p class="eyebrow">
-            <span class="small-dot" aria-hidden="true"></span> KEEP CURIOUS.
-            KEEP MAKING.
-          </p>
-          <h1 id="hero-title">
-            SOTA<br /><span>HARAGUCHI</span><span class="title-dot">.</span>
-          </h1>
-          <p class="intro-message">好奇心から、<br />つくりはじめる。</p>
-          <a class="text-link" href="#works"
-            >制作したものを見る <span aria-hidden="true">↘</span></a
-          >
-        </div>
-        <p class="intro-scroll">
-          <span aria-hidden="true">↓</span> スクロールして、つづきを。
-        </p>
-      </section>
-      <section
-        id="works"
-        class="section works"
-        aria-labelledby="works-title"
-        tabindex="-1"
-      >
-        <div class="section-heading">
-          <div>
-            <p class="eyebrow">THINGS I'VE MADE</p>
-            <h2 id="works-title">Selected<br /><span>works.</span></h2>
-          </div>
-          <p>日々の「こうしたい」を、<br />使えるかたちに。</p>
-        </div>
-        <div class="works-grid">
-          <article class="work-card">
-            <a
-              class="work-visual"
-              href="https://github.com/sota411/VScodeThemeChanger"
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="Workspace Window Color Identifier：ソースを見る"
-              ><picture
-                ><source
-                  srcset="
-                    img/vscode-theme-changer-480.webp   480w,
-                    img/vscode-theme-changer-960.webp   960w,
-                    img/vscode-theme-changer-1200.webp 1200w,
-                    img/vscode-theme-changer.webp      1672w
-                  "
-                  sizes="(max-width: 700px) calc(100vw - 40px), (max-width: 1000px) 54vw, (max-width: 1125px) 48vw, 540px"
-                  type="image/webp" />
-                <img
-                  src="img/vscode-theme-changer.png"
-                  alt="Workspace Window Color Identifierのイメージ画像"
-                  width="1672"
-                  height="941"
-                  loading="lazy"
-                  decoding="async" /></picture
-              ><span class="work-arrow" aria-hidden="true">↗</span></a
-            >
-            <div class="work-meta">
-              <p class="eyebrow">2026 / VS CODE EXTENSION</p>
-              <h3>Workspace Window Color Identifier</h3>
-              <p>ウィンドウの色で、ワークスペースを見分ける。</p>
-              <p class="work-stack">TypeScript · Productivity</p>
-              <a
-                class="text-link"
-                href="https://github.com/sota411/VScodeThemeChanger"
-                target="_blank"
-                rel="noopener noreferrer"
-                >ソースを見る <span aria-hidden="true">↗</span></a
-              >
-            </div>
-          </article>
-          <article class="work-card">
-            <a
-              class="work-visual"
-              href="https://line.me/R/ti/p/%40682idpxa"
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="P&amp;D 軽減率bot：LINEで開く"
-              ><picture
-                ><source
-                  srcset="img/Project1-480.webp 480w, img/Project1.webp 1200w"
-                  sizes="(max-width: 700px) calc(100vw - 40px), (max-width: 1000px) 54vw, (max-width: 1125px) 48vw, 540px"
-                  type="image/webp" />
-                <img
-                  src="img/Project1.png"
-                  alt="P&amp;D 軽減率botのイメージ画像"
-                  width="1200"
-                  height="630"
-                  loading="lazy"
-                  decoding="async" /></picture
-              ><span class="work-arrow" aria-hidden="true">↗</span></a
-            >
-            <div class="work-meta">
-              <p class="eyebrow">2024 / LINE BOT</p>
-              <h3>P&amp;D 軽減率bot</h3>
-              <p>LINEで使う、軽減率の計算ボット。</p>
-              <p class="work-stack">Bot · Automation · LINE</p>
-              <a
-                class="text-link"
-                href="https://line.me/R/ti/p/%40682idpxa"
-                target="_blank"
-                rel="noopener noreferrer"
-                >LINEで開く <span aria-hidden="true">↗</span></a
-              >
-            </div>
-          </article>
-          <article class="work-card">
-            <a
-              class="work-visual"
-              href="https://discordapp.com/oauth2/authorize?client_id=1305187513199099934"
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="Valorant DB：Discordで開く"
-              ><picture
-                ><source
-                  srcset="
-                    img/project2-480.webp  480w,
-                    img/project2-960.webp  960w,
-                    img/project2.webp     1200w
-                  "
-                  sizes="(max-width: 700px) calc(100vw - 40px), (max-width: 1000px) 54vw, (max-width: 1125px) 48vw, 540px"
-                  type="image/webp" />
-                <img
-                  src="img/project2.jpg"
-                  alt="Valorant DBのイメージ画像"
-                  width="1200"
-                  height="600"
-                  loading="lazy"
-                  decoding="async" /></picture
-              ><span class="work-arrow" aria-hidden="true">↗</span></a
-            >
-            <div class="work-meta">
-              <p class="eyebrow">2024 / DISCORD BOT</p>
-              <h3>Valorant DB</h3>
-              <p>Discordから使う、Valorantのデータベース。</p>
-              <p class="work-stack">Python · Database</p>
-              <a
-                class="text-link"
-                href="https://discordapp.com/oauth2/authorize?client_id=1305187513199099934"
-                target="_blank"
-                rel="noopener noreferrer"
-                >Discordで開く <span aria-hidden="true">↗</span></a
-              >
-            </div>
-          </article>
-          <article class="work-card">
-            <a
-              class="work-visual"
-              href="https://github.com/sota411/denpaninngenn_adb"
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="MAC Address Changer：ソースを見る"
-              ><picture
-                ><source
-                  srcset="
-                    img/project3-480.webp   480w,
-                    img/project3-960.webp   960w,
-                    img/project3-1200.webp 1200w,
-                    img/project3.webp      1280w
-                  "
-                  sizes="(max-width: 700px) calc(100vw - 40px), (max-width: 1000px) 54vw, (max-width: 1125px) 48vw, 540px"
-                  type="image/webp" />
-                <img
-                  src="img/project3.jpg"
-                  alt="MAC Address Changerのイメージ画像"
-                  width="1280"
-                  height="704"
-                  loading="lazy"
-                  decoding="async" /></picture
-              ><span class="work-arrow" aria-hidden="true">↗</span></a
-            >
-            <div class="work-meta">
-              <p class="eyebrow">2023 / ANDROID TOOL</p>
-              <h3>MAC Address Changer</h3>
-              <p>AndroidのMACアドレスを変更するツール。</p>
-              <p class="work-stack">Python · Android · Networking</p>
-              <a
-                class="text-link"
-                href="https://github.com/sota411/denpaninngenn_adb"
-                target="_blank"
-                rel="noopener noreferrer"
-                >ソースを見る <span aria-hidden="true">↗</span></a
-              >
-            </div>
-          </article>
-        </div>
-      </section>
-      <section id="about" class="section about" aria-labelledby="about-title">
-        <div class="section-heading">
-          <div>
-            <p class="eyebrow">A LITTLE ABOUT ME</p>
-            <h2 id="about-title">
-              Hello,<br />I'm Sota<span class="title-dot">.</span>
-            </h2>
-          </div>
-        </div>
-        <div class="about-grid">
-          <div class="profile-visual">
-            <img
-              src="img/profile.jpg"
-              alt="Sota Haraguchiのプロフィール画像"
-              width="1280"
-              height="1280"
-              loading="lazy"
-              decoding="async"
-            /><span aria-hidden="true">SOTA<br />HARAGUCHI</span>
-          </div>
-          <div class="profile-copy">
-            <h3>Sota Haraguchi</h3>
-            <p class="eyebrow">BACKEND DEVELOPER / SOTA411</p>
-            <p>
-              バックエンドやインフラ、機械学習など、さまざまな分野の開発に取り組んでいます。インターンでの実務経験を通じて、設計と実装の両面を磨いています。
-            </p>
-            <dl class="profile-facts">
-              <div>
-                <dt>生まれ</dt>
-                <dd>2006年</dd>
-              </div>
-              <div>
-                <dt>学校</dt>
-                <dd>日本工学院八王子専門学校</dd>
-              </div>
-              <div>
-                <dt>好きなこと</dt>
-                <dd>一人旅行、メイクアップ</dd>
-              </div>
-            </dl>
-            <div class="profile-links">
-              <a
-                class="text-link"
-                href="https://github.com/sota411"
-                target="_blank"
-                rel="noopener noreferrer"
-                >GitHub ↗</a
-              ><a
-                class="text-link"
-                href="https://x.com/Sota_411"
-                target="_blank"
-                rel="noopener noreferrer"
-                >X ↗</a
-              >
-            </div>
-          </div>
-        </div>
-        <div id="skills" class="skills-block">
-          <h3>Tools &amp; technologies</h3>
-          <ul class="skill-list">
-            <li>TypeScript</li>
-            <li>Ruby</li>
-            <li>C#</li>
-            <li>CSS</li>
-            <li>JavaScript</li>
-            <li>HTML</li>
-            <li>Python</li>
-            <li>Docker</li>
-            <li>AWS GameLift</li>
-            <li>AWS DynamoDB</li>
-            <li>AWS Lambda</li>
-            <li>AWS S3</li>
-            <li>AWS EC2</li>
-            <li>Linux</li>
-            <li>SQL</li>
-            <li>Unity</li>
-            <li>Git</li>
-            <li>Office365</li>
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="format-detection" content="telephone=no">
+    <title>Sota411 portfolio</title>
+    <link rel="canonical" href="index.html">
+    <meta name="description" content="Sota Haraguchi（Sota411）のポートフォリオサイト。バックエンド開発を主軸に、Python・AWS・TypeScript・C#などを用いた開発に取り組んでいます。">
+    <meta name="robots" content="index, follow">
+    <meta property="og:title" content="Sota411 portfolio">
+    <meta property="og:type" content="website">
+    <meta property="og:image" content="/img/ogp.png">
+    <meta property="og:url" content="/">
+    <meta property="og:description" content="Sota Haraguchi（Sota411）のポートフォリオサイト。バックエンド開発を主軸に、Python・AWS・TypeScript・C#などを用いた開発に取り組んでいます。">
+    <meta property="og:image:url" content="/img/ogp.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Sota411 portfolio">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Sota411 portfolio">
+    <meta name="twitter:description" content="Sota Haraguchi（Sota411）のポートフォリオサイト。バックエンド開発を主軸に、Python・AWS・TypeScript・C#などを用いた開発に取り組んでいます。">
+    <link rel="icon" href="img/profile.jpg">
+    <link rel="apple-touch-icon" href="img/profile.jpg">
+    <meta name="twitter:image" content="/img/ogp.png">
+    <meta name="theme-color" content="#fafafa">
+    <link rel="modulepreload" href="_astro/Layout.astro_astro_type_script_index_0_lang.DuVT18vk.js" fetchpriority="high">
+    <link rel="preload" href="model/fv_logo_nm.glb" as="fetch" type="model/gltf-binary" crossorigin="anonymous" fetchpriority="high">
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebSite",
+        "name": "Sota411 portfolio",
+        "url": "/",
+        "description": "Sota Haraguchi（Sota411）のポートフォリオサイト。バックエンド開発を主軸に、Python・AWS・TypeScript・C#などを用いた開発に取り組んでいます。"
+      }
+    </script>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        "itemListElement": [{
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "/"
+        }]
+      }
+    </script><!-- Heisei Kaku Gothic Std W5 W7 -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preload" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Noto+Serif+JP:wght@400;500;700&display=swap" as="style" onload="this.onload=null;this.rel='stylesheet'">
+    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Noto+Serif+JP:wght@400;500;700&display=swap"></noscript>
+    <style>
+      :root {
+        --color-bg: #f0ece6;
+        --color-txt: #18181b;
+        --user-accent: #18181b;
+      }
+      body {
+        font-family: 'Noto Serif JP', 'Yu Mincho', '游明朝', serif;
+        background-color: #f0ece6;
+      }
+      .home main .Layers_5 .skill-item__bar-fill,
+      .home main .Layers_1 .skill-item__bar-fill {
+        background: #18181b;
+      }
+      .home main .Layers_5 .skill-item__bar-bg,
+      .home main .Layers_1 .skill-item__bar-bg {
+        background: #e4e4e7;
+      }
+    </style>
+    <script>
+      /* bfcache復元時にswupの壊れた状態をリセットするためリロード */
+      window.addEventListener('pageshow', function(e) {
+        if (e.persisted) window.location.reload();
+      });
+    </script>
+    <script type="module" src="_astro/Layout.astro_astro_type_script_index_0_lang.DuVT18vk.js" fetchpriority="high"></script>
+    <link rel="stylesheet" href="_astro/news.DnTrm4Yx.css">
+    <link rel="stylesheet" href="_astro/about-custom.css">
+    <script src="_astro/about-custom.js" defer></script>
+    <link rel="stylesheet" href="_astro/internship-custom.css">
+    <script src="_astro/internship-custom.js" defer></script>
+    <link rel="stylesheet" href="_astro/site-enhancements.css">
+    <script src="_astro/site-enhancements.js" defer></script>
+    <link rel="stylesheet" href="_astro/certifications-custom.css">
+    <script src="_astro/certifications-custom.js" defer></script>
+    <link rel="stylesheet" href="_astro/articles-custom.css">
+    <script src="_astro/articles-custom.js" defer></script>
+  </head>
+
+  <body class="home">
+    <div class="a11y-selection" inert></div>
+    <div class="Tomain">
+      <a href="#main">
+        <p>このページの本文へ移動</p>
+      </a>
+    </div>
+    <div class="wrapper">
+      <header id="header" class="header">
+        <nav class="site-nav">
+          <a href="#" class="site-nav__logo">Sota411</a>
+          <ul class="site-nav__links">
+            <li><a href="#about">About</a></li>
+            <li><a href="#works">Works</a></li>
+            <li><a href="#skills">Skills</a></li>
+            <li><a href="#internship">Internship</a></li>
+            <li><a href="#certifications">Certifications</a></li>
+            <li><a href="#articles">Articles</a></li>
+            <li><a href="#contact">Contact</a></li>
           </ul>
+          <button class="site-nav__hamburger" aria-label="メニュー">
+            <span></span>
+            <span></span>
+            <span></span>
+          </button>
+        </nav>
+        <div class="site-nav__overlay">
+          <a href="#about">About</a>
+          <a href="#works">Works</a>
+          <a href="#skills">Skills</a>
+          <a href="#internship">Internship</a>
+          <a href="#certifications">Certifications</a>
+          <a href="#articles">Articles</a>
+          <a href="#contact">Contact</a>
         </div>
-        <div id="internship" class="experience">
-          <div>
-            <p class="eyebrow">EXPERIENCE</p>
-            <h3>インターンシップ</h3>
-            <p>2024.12 — 2026.02</p>
-          </div>
-          <div>
-            <div class="company">
-              <picture
-                ><source
-                  srcset="
-                    img/qia-112.webp 112w,
-                    img/qia-168.webp 168w,
-                    img/qia.webp     512w
-                  "
-                  sizes="56px"
-                  type="image/webp" />
-                <img
-                  src="img/qia.png"
-                  alt="qia株式会社 ロゴ"
-                  class="internship__logo"
-                  width="56"
-                  height="56"
-                  loading="lazy"
-                  decoding="async"
-              /></picture>
-              <h4>qia株式会社</h4>
-              <a
-                class="text-link"
-                href="https://qia.co.jp"
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="qia株式会社のサイトを開く"
-                >↗</a
-              >
+      </header>
+      <svg class="svgast" xmlns="http://www.w3.org/2000/svg" version="1.1">
+        <defs>
+          <filter id="goo">
+            <feGaussianBlur in="SourceGraphic" stdDeviation="1" result="blur"></feGaussianBlur>
+            <feColorMatrix in="blur" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 18 -7" result="goo"></feColorMatrix>
+            <feBlend in="SourceGraphic" in2="goo"></feBlend>
+          </filter>
+        </defs>
+      </svg>
+      <div class="wrapper__cookie">
+      </div>
+      <div class="wrapper__swup">
+        <main id="main" tabindex="-1">
+          <div class="Layers">
+            <div class="Layers_1" inert>
+              <canvas id="renderCanvas"></canvas>
             </div>
-            <p>
-              バックエンドのデプロイやインフラ構築を担当しました。チームでの開発フローやコードレビューを経験し、設計と実装に取り組みました。
-            </p>
-            <p class="work-stack">AWS · Python · C# · TypeScript</p>
-          </div>
-        </div>
-        <details id="certifications" class="certifications">
-          <summary>
-            資格・称号 <span>8 ITEMS <b aria-hidden="true">+</b></span>
-          </summary>
-          <ul>
-            <li>
-              <span>応用情報技術者</span><small>情報処理推進機構（IPA）</small>
-            </li>
-            <li>
-              <span>基本情報技術者</span><small>情報処理推進機構（IPA）</small>
-            </li>
-            <li>
-              <span>埼玉県警サイバー対策課主催 第一回CTF大会 優勝</span
-              ><small>埼玉県警察本部 サイバー対策課</small>
-            </li>
-            <li>
-              <span>JDLA Deep Learning For GENERAL</span
-              ><small>日本ディープラーニング協会（JDLA）</small>
-            </li>
-            <li>
-              <span>JANOG56 若者支援プログラム</span
-              ><small>Japan Network Operators' Group</small>
-            </li>
-            <li>
-              <span>情報処理技能検定 表計算二級</span
-              ><small>日本情報処理検定協会</small>
-            </li>
-            <li>
-              <span>日本書人連盟 硬筆五段</span><small>日本書人連盟</small>
-            </li>
-            <li>
-              <span>日本書人連盟 毛筆五段</span><small>日本書人連盟</small>
-            </li>
-          </ul>
-        </details>
-      </section>
-      <section
-        id="articles"
-        class="section articles"
-        aria-labelledby="articles-title"
-      >
-        <div class="section-heading">
-          <div>
-            <p class="eyebrow">NOTES FROM THE PROCESS</p>
-            <h2 id="articles-title">
-              Learning<br />out loud<span class="title-dot">.</span>
-            </h2>
-          </div>
-          <p>つくる途中で気づいたことを、<br />少しずつ書き残しています。</p>
-        </div>
-        <div class="articles__list">
-          <!-- ARTICLES_START -->
-          <a
-            href="articles/codex-memo-hook-background-summary.html"
-            class="article-card article-text-reveal"
-            data-no-swup
-          >
-            <span class="article-card__date">2026-07-08</span>
-            <div class="article-card__body">
-              <h3 class="article-card__title">
-                Codexのmemo.md強制をblockからバックグラウンド要約に作り直した
-              </h3>
-              <p class="article-card__desc">
-                Stop hookでmemo.md未完了ならCodexを終了させない仕組みを,
-                運用後に出た問題をきっかけにバックグラウンド要約方式へ作り直した記録です.
-              </p>
-            </div>
-            <span class="article-card__arrow">→</span>
-          </a>
-          <a
-            href="articles/pacman-anacron-auto-upgrade.html"
-            class="article-card article-text-reveal"
-            data-no-swup
-          >
-            <span class="article-card__date">2026-06-01</span>
-            <div class="article-card__body">
-              <h3 class="article-card__title">
-                pacmanの自動更新をcronからanacronへ移した
-              </h3>
-              <p class="article-card__desc">
-                Arch Linux の pacman 自動更新を root cron から anacron 配下の
-                cron.daily へ移し, 03:00
-                固定実行の取りこぼしを避けるようにした記録です.
-              </p>
-            </div>
-            <span class="article-card__arrow">→</span>
-          </a>
-          <a
-            href="articles/codex-memo-hooks.html"
-            class="article-card article-text-reveal"
-            data-no-swup
-          >
-            <span class="article-card__date">2026-06-01</span>
-            <div class="article-card__body">
-              <h3 class="article-card__title">
-                Codexの作業メモ漏れをhooksで止めるようにした
-              </h3>
-              <p class="article-card__desc">
-                memo.md の書き忘れを AGENTS.md だけに頼らず, Codex hooks と
-                pre-commit で止めるようにしたメモ.
-              </p>
-            </div>
-            <span class="article-card__arrow">→</span>
-          </a>
-          <a
-            href="articles/codex-custom-fork.html"
-            class="article-card article-text-reveal"
-            data-no-swup
-          >
-            <span class="article-card__date">2026-06-01</span>
-            <div class="article-card__body">
-              <h3 class="article-card__title">
-                Codexの選択UIを自分用にforkしてcodex-customにした
-              </h3>
-              <p class="article-card__desc">
-                Codex CLI の選択UIを 4択 + 自由記述にし, 通常版と分けて
-                codex-custom として使うまでのメモ.
-              </p>
-            </div>
-            <span class="article-card__arrow">→</span>
-          </a>
-          <a
-            href="articles/vscode-theme-changer.html"
-            class="article-card article-text-reveal"
-            data-no-swup
-          >
-            <span class="article-card__date">2026-05-29</span>
-            <div class="article-card__body">
-              <h3 class="article-card__title">
-                VS Codeのウィンドウを見分ける拡張機能を作った
-              </h3>
-              <p class="article-card__desc">
-                複数のVS Codeウィンドウを開いたときに,
-                どれがどのワークスペースなのかを見分けやすくする拡張機能を作った記録です.
-              </p>
-            </div>
-            <span class="article-card__arrow">→</span>
-          </a>
-          <a
-            href="articles/zsh-yolo-aliases.html"
-            class="article-card article-text-reveal"
-            data-no-swup
-          >
-            <span class="article-card__date">2026-05-22</span>
-            <div class="article-card__body">
-              <h3 class="article-card__title">
-                zshのaliasで起動コマンドをショートカット化した
-              </h3>
-              <p class="article-card__desc">
-                Codex,agy,Claudeをyoloモードで起動する機会が多いため,
-                zshのaliasとして登録してショートカット化した記録.
-              </p>
-            </div>
-            <span class="article-card__arrow">→</span>
-          </a>
-          <a
-            href="articles/home-network-dns-troubleshooting.html"
-            class="article-card article-text-reveal"
-            data-no-swup
-          >
-            <span class="article-card__date">2026-04-11</span>
-            <div class="article-card__body">
-              <h3 class="article-card__title">
-                家の回線が急に重くなったので切り分けた
-              </h3>
-              <p class="article-card__desc">
-                有線でも無線でも重かった家庭内回線を, Arch Linux で切り分けて
-                DNS が主因だと特定し, Windows 側の対処までつなげた記録です.
-              </p>
-            </div>
-            <span class="article-card__arrow">→</span>
-          </a>
-          <a
-            href="articles/blog-feature.html"
-            class="article-card article-text-reveal"
-            data-no-swup
-          >
-            <span class="article-card__date">2026-03-02</span>
-            <div class="article-card__body">
-              <h3 class="article-card__title">
-                ポートフォリオにブログ機能を追加しました
-              </h3>
-              <p class="article-card__desc">
-                ポートフォリオサイトに記事を書いて公開できる機能を追加しました.
-                Markdownから自前でHTMLに変換する仕組みについて技術的に紹介します.
-              </p>
-            </div>
-            <span class="article-card__arrow">→</span>
-          </a>
-          <a
-            href="articles/redesign.html"
-            class="article-card article-text-reveal"
-            data-no-swup
-          >
-            <span class="article-card__date">2026-03-02</span>
-            <div class="article-card__body">
-              <h3 class="article-card__title">
-                ポートフォリオサイトのデザインを作り直した
-              </h3>
-              <p class="article-card__desc">
-                ダークテーマからライトテーマへ全面的に作り直しました.
-                旧デザインとの比較と, 変更の意図について書きます.
-              </p>
-            </div>
-            <span class="article-card__arrow">→</span>
-          </a>
-          <a
-            href="articles/sample.html"
-            class="article-card article-text-reveal"
-            data-no-swup
-          >
-            <span class="article-card__date">2025-07-01</span>
-            <div class="article-card__body">
-              <h3 class="article-card__title">
-                ポートフォリオサイトを公開しました
-              </h3>
-              <p class="article-card__desc">
-                バックエンド開発を軸に活動している自分のポートフォリオサイトを作成・公開しました.
-                サイトの設計で意識したことを紹介します.
-              </p>
-            </div>
-            <span class="article-card__arrow">→</span>
-          </a>
-          <!-- ARTICLES_END -->
-        </div>
-      </section>
-      <section
-        id="contact"
-        class="section contact"
-        aria-labelledby="contact-title"
-      >
-        <p class="eyebrow">LET'S MAKE SOMETHING</p>
-        <h2 id="contact-title">Say hello<span>.</span></h2>
-        <p>お仕事のご相談やお問い合わせは、こちらへ。</p>
-        <a class="contact-link" href="mailto:sikre04@gmail.com"
-          >sikre04@gmail.com <span aria-hidden="true">↗</span></a
-        >
-        <div class="contact-bottom">
-          <a
-            href="https://github.com/sota411"
-            target="_blank"
-            rel="noopener noreferrer"
-            >GitHub ↗</a
-          ><a
-            href="https://x.com/Sota_411"
-            target="_blank"
-            rel="noopener noreferrer"
-            >X ↗</a
-          ><a href="#top">ページの先頭へ ↑</a>
-        </div>
-      </section>
-    </main>
-    <footer class="site-footer">
-      <a class="wordmark" href="#top">sota<span>411</span></a>
-      <p>© Sota Haraguchi</p>
-      <p>KEEP CURIOUS. KEEP MAKING.</p>
-    </footer>
+            <div class="Layers_5">
+              <section class="fv">
+                <div class="fv__h">
+                  <h1 class="fv__name">Sota Haraguchi</h1>
+                  <p class="fv__role">Backend Developer</p>
+                </div>
+                <div class="fv__scroll">
+                  <div class="fv__scroll-icon">
+                    <div class="fv__scroll-wheel"></div>
+                  </div>
+                  <span class="fv__scroll-text">Scroll</span>
+                </div>
+              </section>
+              <section id="about" class="about">
+                <div class="about__inner">
+
+                  <!-- Section title — same .Ttl pattern as Works / Skills -->
+                  <div class="Ttl attr-en-underline about-label">
+                    <div class="Dottxt" inert="">
+                      <p>About</p>
+                    </div>
+                    <h2>
+                      <span class="txt">プロフィール</span>
+                    </h2>
+                  </div>
+
+                  <div class="about__innerBlock" style="display: flex; justify-content: flex-end; padding-top: 12px; padding-right: 3vw;">
+                    <div class="about__profile" style="display: flex; gap: 50px; align-items: flex-start; width: min(100%, 920px); margin-left: auto;">
+                      <!-- Profile Image — sharp rectangle + offset frame -->
+                      <div class="about__profileImg about-image" style="flex-shrink: 0; width: 280px; position: relative;">
+                        <picture>
+                          <img src="img/profile.jpg" alt="Sota Haraguchi" width="1280" height="1280" style="width: 280px; height: 280px; object-fit: cover; display: block; filter: grayscale(30%);" loading="lazy" decoding="async">
+                        </picture>
+                        <div class="about__imageFrame" style="position: absolute; top: 12px; left: 12px; width: 280px; height: 280px; border: 1px solid #e4e4e7; pointer-events: none; z-index: -1;"></div>
+                      </div>
+                      <!-- Profile Info -->
+                      <div class="about__profileInfo" style="flex: 1; min-width: 0; color: #18181b;">
+                        <h3 class="about-text-reveal" style="margin: 0 0 14px; font-size: 58px; line-height: 1; font-weight: 700; letter-spacing: -0.03em; font-family: 'Inter', sans-serif;">Sota Haraguchi</h3>
+                        <p class="about-text-reveal" style="margin: 0 0 28px; font-size: 14px; font-weight: 500; letter-spacing: 0.2em; text-transform: uppercase; color: #71717a;">Backend Developer</p>
+                        <p class="about-text-reveal" style="margin: 0; width: 100%; font-size: 22px; line-height: 1.8; font-weight: 400; color: #525252;">バックエンドやインフラ, 機械学習など多岐分野の開発を行っています. インターンでの実務経験を通じて, 設計と実装の両面を磨いています. </p>
+                        <!-- Separator -->
+                        <div class="about-text-reveal" style="width: 40px; height: 1px; background: #e4e4e7; margin: 32px 0;"></div>
+                        <!-- Details — flex 3-column -->
+                        <div class="about__details">
+                          <div class="about__detailItem">
+                            <div class="about__detailLabel">Age</div>
+                            <div class="about__detailValue">20歳（2006年生まれ）</div>
+                          </div>
+                          <div class="about__detailItem">
+                            <div class="about__detailLabel">School</div>
+                            <div class="about__detailValue">日本工学院八王子専門学校</div>
+                          </div>
+                          <div class="about__detailItem">
+                            <div class="about__detailLabel">Hobby</div>
+                            <div class="about__detailValue">一人旅行、メイクアップ</div>
+                          </div>
+                        </div>
+                        <!-- SNS Links -->
+                        <div class="about__profileSns" style="display: flex; gap: 24px; margin-top: 28px; align-items: center;">
+                          <a href="https://github.com/sota411" target="_blank" rel="noopener noreferrer" aria-label="GitHub" class="about-sns-link">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77 5.44 5.44 0 0 0 3.5 8.53c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg>
+                          </a>
+                          <a href="https://x.com/Sota_411" target="_blank" rel="noopener noreferrer" aria-label="X (Twitter)" class="about-sns-link">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+                          </a>
+                          <a href="mailto:sikre04@gmail.com" aria-label="Email" class="about-sns-link">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="5" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
+                          </a>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </section>
+              <section id="works" class="works">
+                <div class="works__inner">
+                  <div class="Ttl attr-en-underline">
+                    <div class="Dottxt" inert="">
+                      <p>Works</p>
+                    </div>
+                    <h2>
+                      <span class="txt">制作物</span>
+                    </h2>
+                  </div>
+                </div>
+                <div class="works__imgposts">
+                  <div class="works__imgpostsAnchors" inert>
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                  </div>
+                  <div class="works__imgpostsMain">
+                    <div class="works__imgpostsMainPost">
+                        <article class="Workspost attr-vh type-top-img">
+                          <a href="https://line.me/R/ti/p/%40682idpxa" data-a11y-selection-class="color-invert type-no-pad">
+                            <div class="Dottxt color-only-white attr-txt-num" inert="">
+                              <p>01</p>
+                            </div>
+                            <div class="media">
+                              <picture><source srcset="img/Project1-480.webp 480w, img/Project1.webp 1200w" sizes="100vw" type="image/webp"><img src="img/Project1.png" alt="P&amp;D 軽減率botのイメージ画像" width="1200" height="630" loading="lazy" decoding="async" /></picture>
+                            </div>
+                            <div class="block">
+                              <div class="block__ttl">
+                                <p class="cp">Personal Project</p>
+                                <h3><span>P&amp;D 軽減率bot</span><span inert="">P&amp;D 軽減率bot</span></h3>
+                              </div>
+                              <div class="block__dtags">
+                                <p>Bot<span class="comma">,</span>Automation<span class="comma">,</span>LINE</p>
+                              </div>
+                              <div class="block__date">
+                                <p>2024</p>
+                              </div>
+                            </div>
+                            <p class="date" inert="">2024</p>
+                          </a>
+                        </article>
+                    </div>
+
+                    <div class="works__imgpostsMainPost">
+                        <article class="Workspost attr-vh type-top-img">
+                          <a href="https://discordapp.com/oauth2/authorize?client_id=1305187513199099934" data-a11y-selection-class="color-invert type-no-pad">
+                            <div class="Dottxt color-only-white attr-txt-num" inert="">
+                              <p>02</p>
+                            </div>
+                            <div class="media">
+                              <picture><source srcset="img/project2-480.webp 480w, img/project2-960.webp 960w, img/project2.webp 1200w" sizes="100vw" type="image/webp"><img src="img/project2.jpg" alt="Valorant DBのイメージ画像" width="1200" height="600" loading="lazy" decoding="async" /></picture>
+                            </div>
+                            <div class="block">
+                              <div class="block__ttl">
+                                <p class="cp">Personal Project</p>
+                                <h3><span>Valorant DB</span><span inert="">Valorant DB</span></h3>
+                              </div>
+                              <div class="block__dtags">
+                                <p>Discord Bot<span class="comma">,</span>Database<span class="comma">,</span>Python</p>
+                              </div>
+                              <div class="block__date">
+                                <p>2024</p>
+                              </div>
+                            </div>
+                            <p class="date" inert="">2024</p>
+                          </a>
+                        </article>
+                    </div>
+
+                    <div class="works__imgpostsMainPost">
+                        <article class="Workspost attr-vh type-top-img">
+                          <a href="https://github.com/sota411/denpaninngenn_adb" data-a11y-selection-class="color-invert type-no-pad">
+                            <div class="Dottxt color-only-white attr-txt-num" inert="">
+                              <p>03</p>
+                            </div>
+                            <div class="media">
+                              <picture><source srcset="img/project3-480.webp 480w, img/project3-960.webp 960w, img/project3-1200.webp 1200w, img/project3.webp 1280w" sizes="100vw" type="image/webp"><img src="img/project3.jpg" alt="MAC Address Changerのイメージ画像" width="1280" height="704" loading="lazy" decoding="async" /></picture>
+                            </div>
+                            <div class="block">
+                              <div class="block__ttl">
+                                <p class="cp">Personal Project</p>
+                                <h3><span>MAC Address Changer</span><span inert="">MAC Address Changer</span></h3>
+                              </div>
+                              <div class="block__dtags">
+                                <p>Android<span class="comma">,</span>Networking<span class="comma">,</span>Python</p>
+                              </div>
+                              <div class="block__date">
+                                <p>2023</p>
+                              </div>
+                            </div>
+                            <p class="date" inert="">2023</p>
+                          </a>
+                        </article>
+                    </div>
+
+                    <div class="works__imgpostsMainPost">
+                      <article class="Workspost attr-vh type-top-img">
+                        <a href="https://github.com/sota411/VScodeThemeChanger" target="_blank" rel="noopener noreferrer" data-a11y-selection-class="color-invert type-no-pad">
+                          <div class="Dottxt color-only-white attr-txt-num" inert="">
+                            <p>04</p>
+                          </div>
+                          <div class="media">
+                            <picture><source srcset="img/vscode-theme-changer-480.webp 480w, img/vscode-theme-changer-960.webp 960w, img/vscode-theme-changer-1200.webp 1200w, img/vscode-theme-changer.webp 1672w" sizes="100vw" type="image/webp"><img src="img/vscode-theme-changer.png" alt="Workspace Window Color Identifierのイメージ画像" width="1672" height="941" loading="lazy" decoding="async" /></picture>
+                          </div>
+                          <div class="block">
+                            <div class="block__ttl">
+                              <p class="cp">Personal Project</p>
+                              <h3><span>Workspace Window Color Identifier</span><span inert="">Workspace Window Color Identifier</span></h3>
+                            </div>
+                            <div class="block__dtags">
+                              <p>VS Code Extension<span class="comma">,</span>TypeScript<span class="comma">,</span>Productivity</p>
+                            </div>
+                            <div class="block__date">
+                              <p>2026</p>
+                            </div>
+                          </div>
+                          <p class="date" inert="">2026</p>
+                        </a>
+                      </article>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="works__txtposts">
+                    <article class="Workspost type-txt">
+                      <a href="https://line.me/R/ti/p/%40682idpxa" data-a11y-selection-class="type-no-pad">
+                        <div class="media">
+                          <picture><source srcset="img/Project1-480.webp 480w, img/Project1.webp 1200w" sizes="23.1481481481vw" type="image/webp"><img src="img/Project1.png" alt="P&amp;D 軽減率botのイメージ画像" width="1200" height="630" loading="lazy" decoding="async" /></picture>
+                        </div>
+                        <div class="block">
+                          <div class="block__ttl">
+                            <p class="cp">Personal Project</p>
+                            <h3><span>P&amp;D 軽減率bot</span><span inert="">P&amp;D 軽減率bot</span></h3>
+                          </div>
+                          <div class="block__dtags">
+                            <p>Google Apps Script<span class="comma">,</span>LINE Developers<span class="comma">,</span>Spreadsheets</p>
+                          </div>
+                          <div class="block__date">
+                            <p>2024</p>
+                          </div>
+                          <div class="Arrow">
+                            <picture><img src="img/ico_arrow.svg" alt="" width="16" height="12" loading="lazy" decoding="async" /></picture>
+                            <picture><img src="img/ico_arrow.svg" alt="" width="16" height="12" loading="lazy" decoding="async" /></picture>
+                          </div>
+                        </div>
+                      </a>
+                    </article>
+                    <article class="Workspost type-txt">
+                      <a href="https://discordapp.com/oauth2/authorize?client_id=1305187513199099934" data-a11y-selection-class="type-no-pad">
+                        <div class="media">
+                          <picture><source srcset="img/project2-480.webp 480w, img/project2-960.webp 960w, img/project2.webp 1200w" sizes="23.1481481481vw" type="image/webp"><img src="img/project2.jpg" alt="Valorant DBのイメージ画像" width="1200" height="600" loading="lazy" decoding="async" /></picture>
+                        </div>
+                        <div class="block">
+                          <div class="block__ttl">
+                            <p class="cp">Personal Project</p>
+                            <h3><span>Valorant DB</span><span inert="">Valorant DB</span></h3>
+                          </div>
+                          <div class="block__dtags">
+                            <p>Python<span class="comma">,</span>Discord Developers<span class="comma">,</span>Spreadsheets</p>
+                          </div>
+                          <div class="block__date">
+                            <p>2024</p>
+                          </div>
+                          <div class="Arrow">
+                            <picture><img src="img/ico_arrow.svg" alt="" width="16" height="12" loading="lazy" decoding="async" /></picture>
+                            <picture><img src="img/ico_arrow.svg" alt="" width="16" height="12" loading="lazy" decoding="async" /></picture>
+                          </div>
+                        </div>
+                      </a>
+                    </article>
+                    <article class="Workspost type-txt">
+                      <a href="https://github.com/sota411/denpaninngenn_adb" data-a11y-selection-class="type-no-pad">
+                        <div class="media">
+                          <picture><source srcset="img/project3-480.webp 480w, img/project3-960.webp 960w, img/project3-1200.webp 1200w, img/project3.webp 1280w" sizes="23.1481481481vw" type="image/webp"><img src="img/project3.jpg" alt="MAC Address Changerのイメージ画像" width="1280" height="704" loading="lazy" decoding="async" /></picture>
+                        </div>
+                        <div class="block">
+                          <div class="block__ttl">
+                            <p class="cp">Personal Project</p>
+                            <h3><span>MAC Address Changer</span><span inert="">MAC Address Changer</span></h3>
+                          </div>
+                          <div class="block__dtags">
+                            <p>Python<span class="comma">,</span>Android<span class="comma">,</span>ADB</p>
+                          </div>
+                          <div class="block__date">
+                            <p>2023</p>
+                          </div>
+                          <div class="Arrow">
+                            <picture><img src="img/ico_arrow.svg" alt="" width="16" height="12" loading="lazy" decoding="async" /></picture>
+                            <picture><img src="img/ico_arrow.svg" alt="" width="16" height="12" loading="lazy" decoding="async" /></picture>
+                          </div>
+                        </div>
+                      </a>
+                    </article>
+                  <article class="Workspost type-txt">
+                    <a href="https://github.com/sota411/VScodeThemeChanger" target="_blank" rel="noopener noreferrer" data-a11y-selection-class="type-no-pad">
+                      <div class="media">
+                        <picture><source srcset="img/vscode-theme-changer-480.webp 480w, img/vscode-theme-changer-960.webp 960w, img/vscode-theme-changer-1200.webp 1200w, img/vscode-theme-changer.webp 1672w" sizes="23.1481481481vw" type="image/webp"><img src="img/vscode-theme-changer.png" alt="Workspace Window Color Identifierのイメージ画像" width="1672" height="941" loading="lazy" decoding="async" /></picture>
+                      </div>
+                      <div class="block">
+                        <div class="block__ttl">
+                          <p class="cp">Personal Project</p>
+                          <h3><span>Workspace Window Color Identifier</span><span inert="">Workspace Window Color Identifier</span></h3>
+                        </div>
+                        <div class="block__dtags">
+                          <p>TypeScript<span class="comma">,</span>VS Code API<span class="comma">,</span>Extension</p>
+                        </div>
+                        <div class="block__date">
+                          <p>2026</p>
+                        </div>
+                        <div class="Arrow">
+                          <picture><img src="img/ico_arrow.svg" alt="" width="16" height="12" loading="lazy" decoding="async" /></picture>
+                          <picture><img src="img/ico_arrow.svg" alt="" width="16" height="12" loading="lazy" decoding="async" /></picture>
+                        </div>
+                      </div>
+                    </a>
+                  </article>
+                </div>
+
+              </section>
+              <section id="skills" class="skills">
+                <div class="skills__inner">
+                  <div class="Ttl attr-en-underline">
+                    <div class="Dottxt" inert="">
+                      <p>Skills</p>
+                    </div>
+                    <h2>
+                      <span class="txt">スキル</span>
+                    </h2>
+                  </div>
+                  <div class="skills__grid">
+                    <!-- Programming Languages -->
+                    <div class="skill-category">
+                      <h4 class="skill-category__title">Programming Languages</h4>
+<div class="skill-item" data-level="20">
+                        <div class="skill-item__header">
+                          <div class="skill-item__name-wrapper">
+                            <svg class="skill-item__icon" width="32" height="32" viewBox="0 0 24 24" fill="#18181b" aria-hidden="true">
+                              <path d="M1.125 0C.502 0 0 .502 0 1.125v21.75C0 23.498.502 24 1.125 24h21.75c.623 0 1.125-.502 1.125-1.125V1.125C24 .502 23.498 0 22.875 0zm17.363 9.75c.612 0 1.154.037 1.627.111a6.38 6.38 0 0 1 1.306.34v2.458a3.95 3.95 0 0 0-.643-.361 5.093 5.093 0 0 0-.717-.26 5.453 5.453 0 0 0-1.426-.2c-.3 0-.573.028-.819.086a2.1 2.1 0 0 0-.623.242c-.17.104-.3.229-.393.374a.888.888 0 0 0-.14.49c0 .196.053.373.156.529.104.156.252.304.443.444s.423.276.696.41c.273.135.582.274.926.416.47.197.892.407 1.266.628.374.222.695.473.963.753.268.279.472.598.614.957.142.359.214.776.214 1.253 0 .657-.125 1.21-.373 1.656a3.033 3.033 0 0 1-1.012 1.085 4.38 4.38 0 0 1-1.487.596c-.566.12-1.163.18-1.79.18a9.916 9.916 0 0 1-1.84-.164 5.544 5.544 0 0 1-1.512-.493v-2.63a5.033 5.033 0 0 0 3.237 1.2c.333 0 .624-.03.872-.09.249-.06.456-.144.623-.25.166-.108.29-.234.373-.38a1.023 1.023 0 0 0-.074-1.089 2.12 2.12 0 0 0-.537-.5 5.597 5.597 0 0 0-.807-.444 27.72 27.72 0 0 0-1.007-.436c-.918-.383-1.602-.852-2.053-1.405-.45-.553-.676-1.222-.676-2.005 0-.614.123-1.141.369-1.582.246-.441.58-.804 1.004-1.089a4.494 4.494 0 0 1 1.47-.629 7.536 7.536 0 0 1 1.77-.201zm-15.113.188h9.563v2.166H9.506v9.646H6.789v-9.646H3.375z"/>
+                            </svg>
+                            <span class="skill-item__name">TypeScript</span>
+                          </div>
+                          <span class="skill-item__level">0%</span>
+                        </div>
+                        <div class="skill-item__bar-bg">
+                          <div class="skill-item__bar-fill" style="width: 0%"></div>
+                        </div>
+                      </div><div class="skill-item" data-level="20">
+                        <div class="skill-item__header">
+                          <div class="skill-item__name-wrapper">
+                            <svg class="skill-item__icon" width="32" height="32" viewBox="0 0 24 24" fill="#18181b" aria-hidden="true">
+                              <path d="M20.156.083c3.033.525 3.893 2.598 3.829 4.77L24 4.822 22.635 22.71 4.89 23.926h.016C3.433 23.864.15 23.729 0 19.139l1.645-3 2.819 6.586.503 1.742 2.819-9.316-2.819-2.988.989-1.83 4.557 1.256 3.278-5.757-4.464-.56.926-2.006L10.28 2l7.246 5.208 1.64-5.934L20.156.083zm-7.247 9.834-2.093 5.27-7.11-3.583.143-.333 1.914-3.577 7.146 2.223z"/>
+                            </svg>
+                            <span class="skill-item__name">Ruby</span>
+                          </div>
+                          <span class="skill-item__level">0%</span>
+                        </div>
+                        <div class="skill-item__bar-bg">
+                          <div class="skill-item__bar-fill" style="width: 0%"></div>
+                        </div>
+                      </div><div class="skill-item" data-level="30">
+                        <div class="skill-item__header">
+                          <div class="skill-item__name-wrapper">
+                            <svg class="skill-item__icon" width="32" height="32" viewBox="0 0 50 50" fill="#18181b" aria-hidden="true">
+                              <path d="M 25 2 C 24.285156 2 23.570313 2.179688 22.933594 2.539063 L 6.089844 12.003906 C 4.800781 12.726563 4 14.082031 4 15.535156 L 4 34.464844 C 4 35.917969 4.800781 37.273438 6.089844 37.996094 L 22.933594 47.460938 C 23.570313 47.820313 24.285156 48 25 48 C 25.714844 48 26.429688 47.820313 27.066406 47.460938 L 43.910156 38 C 45.199219 37.273438 46 35.917969 46 34.464844 L 46 15.535156 C 46 14.082031 45.199219 12.726563 43.910156 12.003906 L 27.066406 2.539063 C 26.429688 2.179688 25.714844 2 25 2 Z M 25 13 C 28.78125 13 32.277344 14.753906 34.542969 17.738281 L 30.160156 20.277344 C 28.84375 18.835938 26.972656 18 25 18 C 21.140625 18 18 21.140625 18 25 C 18 28.859375 21.140625 32 25 32 C 26.972656 32 28.84375 31.164063 30.160156 29.722656 L 34.542969 32.261719 C 32.277344 35.246094 28.78125 37 25 37 C 18.382813 37 13 31.617188 13 25 C 13 18.382813 18.382813 13 25 13 Z M 35 20 L 37 20 L 37 22 L 39 22 L 39 20 L 41 20 L 41 22 L 43 22 L 43 24 L 41 24 L 41 26 L 43 26 L 43 28 L 41 28 L 41 30 L 39 30 L 39 28 L 37 28 L 37 30 L 35 30 L 35 28 L 33 28 L 33 26 L 35 26 L 35 24 L 33 24 L 33 22 L 35 22 Z M 37 24 L 37 26 L 39 26 L 39 24 Z"/>
+                            </svg>
+                            <span class="skill-item__name">C#</span>
+                          </div>
+                          <span class="skill-item__level">0%</span>
+                        </div>
+                        <div class="skill-item__bar-bg">
+                          <div class="skill-item__bar-fill" style="width: 0%"></div>
+                        </div>
+                      </div><div class="skill-item" data-level="50">
+                        <div class="skill-item__header">
+                          <div class="skill-item__name-wrapper">
+                            <svg class="skill-item__icon" width="32" height="32" viewBox="0 0 24 24" fill="#18181b" aria-hidden="true">
+                              <path d="M1.5 0h21l-1.91 21.563L11.977 24l-8.565-2.438L1.5 0zm17.09 4.413L5.41 4.41l.213 2.622 10.125.002-.255 2.716h-6.64l.24 2.573h6.182l-.366 3.523-2.91.804-2.956-.81-.188-2.11h-2.61l.29 3.855L12 19.288l5.373-1.53L18.59 4.414z"/>
+                            </svg>
+                            <span class="skill-item__name">CSS</span>
+                          </div>
+                          <span class="skill-item__level">0%</span>
+                        </div>
+                        <div class="skill-item__bar-bg">
+                          <div class="skill-item__bar-fill" style="width: 0%"></div>
+                        </div>
+                      </div><div class="skill-item" data-level="55">
+                        <div class="skill-item__header">
+                          <div class="skill-item__name-wrapper">
+                            <svg class="skill-item__icon" width="32" height="32" viewBox="0 0 24 24" fill="#18181b" aria-hidden="true">
+                              <path d="M0 0h24v24H0V0zm22.034 18.276c-.175-1.095-.888-2.015-3.003-2.873-.736-.345-1.554-.585-1.797-1.14-.091-.33-.105-.51-.046-.705.15-.646.915-.84 1.515-.66.39.12.75.42.976.9 1.034-.676 1.034-.676 1.755-1.125-.27-.42-.404-.601-.586-.78-.63-.705-1.469-1.065-2.834-1.034l-.705.089c-.676.165-1.32.525-1.71 1.005-1.14 1.291-.811 3.541.569 4.471 1.365 1.02 3.361 1.244 3.616 2.205.24 1.17-.87 1.545-1.966 1.41-.811-.18-1.26-.586-1.755-1.336l-1.83 1.051c.21.48.45.689.81 1.109 1.74 1.756 6.09 1.666 6.871-1.004.029-.09.24-.705.074-1.65l.046.067zm-8.983-7.245h-2.248c0 1.938-.009 3.864-.009 5.805 0 1.232.063 2.363-.138 2.711-.33.689-1.18.601-1.566.48-.396-.196-.597-.466-.83-.855-.063-.105-.11-.196-.127-.196l-1.825 1.125c.305.63.75 1.172 1.324 1.517.855.51 2.004.675 3.207.405.783-.226 1.458-.691 1.811-1.411.51-.93.402-2.07.397-3.346.012-2.054 0-4.109 0-6.179l.004-.056z"/>
+                            </svg>
+                            <span class="skill-item__name">JavaScript</span>
+                          </div>
+                          <span class="skill-item__level">0%</span>
+                        </div>
+                        <div class="skill-item__bar-bg">
+                          <div class="skill-item__bar-fill" style="width: 0%"></div>
+                        </div>
+                      </div><div class="skill-item" data-level="70">
+                        <div class="skill-item__header">
+                          <div class="skill-item__name-wrapper">
+                            <svg class="skill-item__icon" width="32" height="32" viewBox="0 0 24 24" fill="#18181b" aria-hidden="true">
+                              <path d="M1.5 0h21l-1.91 21.563L11.977 24l-8.564-2.438L1.5 0zm7.031 9.75l-.232-2.718 10.059.003.23-2.622L5.412 4.41l.698 8.01h9.126l-.326 3.426-2.91.804-2.955-.81-.188-2.11H6.248l.33 4.171L12 19.351l5.379-1.443.744-8.157H8.531z"/>
+                            </svg>
+                            <span class="skill-item__name">HTML</span>
+                          </div>
+                          <span class="skill-item__level">0%</span>
+                        </div>
+                        <div class="skill-item__bar-bg">
+                          <div class="skill-item__bar-fill" style="width: 0%"></div>
+                        </div>
+                      </div><div class="skill-item" data-level="90">
+                        <div class="skill-item__header">
+                          <div class="skill-item__name-wrapper">
+                            <svg class="skill-item__icon" width="32" height="32" viewBox="0 0 24 24" fill="#18181b" aria-hidden="true">
+                              <path d="M14.25.18l.9.2.73.26.59.3.45.32.34.34.25.34.16.33.1.3.04.26.02.2-.01.13V8.5l-.05.63-.13.55-.21.46-.26.38-.3.31-.33.25-.35.19-.35.14-.33.1-.3.07-.26.04-.21.02H8.77l-.69.05-.59.14-.5.22-.41.27-.33.32-.27.35-.2.36-.15.37-.1.35-.07.32-.04.27-.02.21v3.06H3.17l-.21-.03-.28-.07-.32-.12-.35-.18-.36-.26-.36-.36-.35-.46-.32-.59-.28-.73-.21-.88-.14-1.05-.05-1.23.06-1.22.16-1.04.24-.87.32-.71.36-.57.4-.44.42-.33.42-.24.4-.16.36-.1.32-.05.24-.01h.16l.06.01h8.16v-.83H6.18l-.01-2.75-.02-.37.05-.34.11-.31.17-.28.25-.26.31-.23.38-.2.44-.18.51-.15.58-.12.64-.1.71-.06.77-.04.84-.02 1.27.05zm-6.3 1.98l-.23.33-.08.41.08.41.23.34.33.22.41.09.41-.09.33-.22.23-.34.08-.41-.08-.41-.23-.33-.33-.22-.41-.09-.41.09zm13.09 3.95l.28.06.32.12.35.18.36.27.36.35.35.47.32.59.28.73.21.88.14 1.04.05 1.23-.06 1.23-.16 1.04-.24.86-.32.71-.36.57-.4.45-.42.33-.42.24-.4.16-.36.09-.32.05-.24.02-.16-.01h-8.22v.82h5.84l.01 2.76.02.36-.05.34-.11.31-.17.29-.25.25-.31.24-.38.2-.44.17-.51.15-.58.13-.64.09-.71.07-.77.04-.84.01-1.27-.04-1.07-.14-.9-.2-.73-.25-.59-.3-.45-.33-.34-.34-.25-.34-.16-.33-.1-.3-.04-.25-.02-.2.01-.13v-5.34l.05-.64.13-.54.21-.46.26-.38.3-.32.33-.24.35-.2.35-.14.33-.1.3-.06.26-.04.21-.02.13-.01h5.84l.69-.05.59-.14.5-.21.41-.28.33-.32.27-.35.2-.36.15-.36.1-.35.07-.32.04-.28.02-.21V6.07h2.09l.14.01.21.03zm-6.47 14.25l-.23.33-.08.41.08.41.23.33.33.23.41.08.41-.08.33-.23.23-.33.08-.41-.08-.41-.23-.33-.33-.23-.41-.08-.41.08z"/>
+                            </svg>
+                            <span class="skill-item__name">Python</span>
+                          </div>
+                          <span class="skill-item__level">0%</span>
+                        </div>
+                        <div class="skill-item__bar-bg">
+                          <div class="skill-item__bar-fill" style="width: 0%"></div>
+                        </div>
+                      </div><!-- Cloud & Infrastructure -->
+                    <div class="skill-category">
+                      <h4 class="skill-category__title">Cloud & Infrastructure</h4>
+<div class="skill-item" data-level="30">
+                        <div class="skill-item__header">
+                          <div class="skill-item__name-wrapper">
+                            <svg class="skill-item__icon" width="32" height="32" viewBox="0 0 24 24" fill="#18181b" aria-hidden="true">
+                              <path d="M13.983 11.078h2.119a.186.186 0 00.186-.185V9.006a.186.186 0 00-.186-.186h-2.119a.185.185 0 00-.185.185v1.888c0 .102.083.185.185.185m-2.954-5.43h2.118a.186.186 0 00.186-.186V3.574a.186.186 0 00-.186-.185h-2.118a.185.185 0 00-.185.185v1.888c0 .102.082.185.185.185m0 2.716h2.118a.187.187 0 00.186-.186V6.29a.186.186 0 00-.186-.185h-2.118a.185.185 0 00-.185.185v1.887c0 .102.082.185.185.186m-2.93 0h2.12a.186.186 0 00.184-.186V6.29a.185.185 0 00-.185-.185H8.1a.185.185 0 00-.185.185v1.887c0 .102.083.185.185.186m-2.964 0h2.119a.186.186 0 00.185-.186V6.29a.185.185 0 00-.185-.185H5.136a.186.186 0 00-.186.185v1.887c0 .102.084.185.186.186m5.893 2.715h2.118a.186.186 0 00.186-.185V9.006a.186.186 0 00-.186-.186h-2.118a.185.185 0 00-.185.185v1.888c0 .102.082.185.185.185m-2.93 0h2.12a.185.185 0 00.184-.185V9.006a.185.185 0 00-.184-.186h-2.12a.185.185 0 00-.184.185v1.888c0 .102.083.185.185.185m-2.964 0h2.119a.185.185 0 00.185-.185V9.006a.185.185 0 00-.184-.186h-2.12a.186.186 0 00-.186.186v1.887c0 .102.084.185.186.185m-2.92 0h2.12a.185.185 0 00.184-.185V9.006a.185.185 0 00-.184-.186h-2.12a.185.185 0 00-.184.185v1.888c0 .102.082.185.185.185M23.763 9.89c-.065-.051-.672-.51-1.954-.51-.338.001-.676.03-1.01.087-.248-1.7-1.653-2.53-1.716-2.566l-.344-.199-.226.327c-.284.438-.49.922-.612 1.43-.23.97-.09 1.882.403 2.661-.595.332-1.55.413-1.744.42H.751a.751.751 0 00-.75.748 11.376 11.376 0 00.692 4.062c.545 1.428 1.355 2.48 2.41 3.124 1.18.723 3.1 1.137 5.275 1.137.983.003 1.963-.086 2.93-.266a12.248 12.248 0 003.823-1.389c.98-.567 1.86-1.288 2.61-2.136 1.252-1.418 1.998-2.997 2.553-4.4h.221c1.372 0 2.215-.549 2.68-1.009.309-.293.55-.65.707-1.046l.098-.288Z"/>
+                            </svg>
+                            <span class="skill-item__name">Docker</span>
+                          </div>
+                          <span class="skill-item__level">0%</span>
+                        </div>
+                        <div class="skill-item__bar-bg">
+                          <div class="skill-item__bar-fill" style="width: 0%"></div>
+                        </div>
+                      </div><div class="skill-item" data-level="50">
+                        <div class="skill-item__header">
+                          <div class="skill-item__name-wrapper">
+                            <svg class="skill-item__icon" width="32" height="32" viewBox="0 0 16 16" fill="#18181b" aria-hidden="true">
+                              <path d="M4.51 7.687c0 .197.02.357.058.475.042.117.096.245.17.384a.233.233 0 01.037.123c0 .053-.032.107-.1.16l-.336.224a.255.255 0 01-.138.048c-.054 0-.107-.026-.16-.074a1.652 1.652 0 01-.192-.251 4.137 4.137 0 01-.164-.315c-.416.491-.937.737-1.565.737-.447 0-.804-.129-1.064-.385-.261-.256-.394-.598-.394-1.025 0-.454.16-.822.484-1.1.325-.278.756-.416 1.304-.416.18 0 .367.016.564.042.197.027.4.07.612.118v-.39c0-.406-.085-.689-.25-.854-.17-.166-.458-.246-.868-.246-.186 0-.377.022-.574.07a4.23 4.23 0 00-.575.181 1.525 1.525 0 01-.186.07.326.326 0 01-.085.016c-.075 0-.112-.054-.112-.166v-.262c0-.085.01-.15.037-.186a.399.399 0 01.15-.113c.185-.096.409-.176.67-.24.26-.07.537-.101.83-.101.633 0 1.096.144 1.394.432.293.288.442.726.442 1.314v1.73h.01zm-2.161.811c.175 0 .356-.032.548-.096.192-.064.362-.182.505-.342a.848.848 0 00.181-.341c.032-.129.054-.283.054-.465V7.03a4.43 4.43 0 00-.49-.09 3.996 3.996 0 00-.5-.033c-.357 0-.617.07-.793.214-.176.144-.26.347-.26.614 0 .25.063.437.196.566.128.133.314.197.559.197zm4.273.577c-.096 0-.16-.016-.202-.054-.043-.032-.08-.106-.112-.208l-1.25-4.127a.938.938 0 01-.048-.214c0-.085.042-.133.127-.133h.522c.1 0 .17.016.207.053.043.032.075.107.107.208l.894 3.535.83-3.535c.026-.106.058-.176.101-.208a.365.365 0 01.213-.053h.426c.1 0 .17.016.212.053.043.032.08.107.102.208l.84 3.578.92-3.578a.459.459 0 01.107-.208.347.347 0 01.208-.053h.495c.085 0 .133.043.133.133 0 .027-.006.054-.01.086a.768.768 0 01-.038.133l-1.283 4.127c-.031.107-.069.177-.111.209a.34.34 0 01-.203.053h-.457c-.101 0-.17-.016-.213-.053-.043-.038-.08-.107-.101-.214L8.213 5.37l-.82 3.439c-.026.107-.058.176-.1.213-.043.038-.118.054-.213.054h-.458zm6.838.144a3.51 3.51 0 01-.82-.096c-.266-.064-.473-.134-.612-.214-.085-.048-.143-.101-.165-.15a.38.38 0 01-.031-.149v-.272c0-.112.042-.166.122-.166a.3.3 0 01.096.016c.032.011.08.032.133.054.18.08.378.144.585.187.213.042.42.064.633.064.336 0 .596-.059.777-.176a.575.575 0 00.277-.508.52.52 0 00-.144-.373c-.095-.102-.276-.193-.537-.278l-.772-.24c-.388-.123-.676-.305-.851-.545a1.275 1.275 0 01-.266-.774c0-.224.048-.422.143-.593.096-.17.224-.32.384-.438.16-.122.34-.213.553-.277.213-.064.436-.091.67-.091.118 0 .24.005.357.021.122.016.234.038.346.06.106.026.208.052.303.085.096.032.17.064.224.096a.461.461 0 01.16.133.289.289 0 01.047.176v.251c0 .112-.042.171-.122.171a.552.552 0 01-.202-.064 2.428 2.428 0 00-1.022-.208c-.303 0-.543.048-.708.15-.165.1-.25.256-.25.475 0 .149.053.277.16.379.106.101.303.202.585.293l.756.24c.383.123.66.294.825.513.165.219.244.47.244.748 0 .23-.047.437-.138.619a1.435 1.435 0 01-.388.47c-.165.133-.362.23-.591.299-.24.075-.49.112-.761.112z"/>
+                              <path fill-rule="evenodd" d="M14.465 11.813c-1.75 1.297-4.294 1.986-6.481 1.986-3.065 0-5.827-1.137-7.913-3.027-.165-.15-.016-.353.18-.235 2.257 1.313 5.04 2.109 7.92 2.109 1.941 0 4.075-.406 6.039-1.239.293-.133.543.192.255.406z" clip-rule="evenodd"/>
+                              <path fill-rule="evenodd" d="M15.194 10.98c-.223-.287-1.479-.138-2.048-.069-.17.022-.197-.128-.043-.24 1-.705 2.645-.502 2.836-.267.192.24-.053 1.89-.99 2.68-.143.123-.281.06-.217-.1.212-.53.686-1.72.462-2.003z" clip-rule="evenodd"/>
+                            </svg>
+                            <span class="skill-item__name">AWS GameLift</span>
+                          </div>
+                          <span class="skill-item__level">0%</span>
+                        </div>
+                        <div class="skill-item__bar-bg">
+                          <div class="skill-item__bar-fill" style="width: 0%"></div>
+                        </div>
+                      </div><div class="skill-item" data-level="60">
+                        <div class="skill-item__header">
+                          <div class="skill-item__name-wrapper">
+                            <svg class="skill-item__icon" width="32" height="32" viewBox="0 0 16 16" fill="#18181b" aria-hidden="true">
+                              <path d="M4.51 7.687c0 .197.02.357.058.475.042.117.096.245.17.384a.233.233 0 01.037.123c0 .053-.032.107-.1.16l-.336.224a.255.255 0 01-.138.048c-.054 0-.107-.026-.16-.074a1.652 1.652 0 01-.192-.251 4.137 4.137 0 01-.164-.315c-.416.491-.937.737-1.565.737-.447 0-.804-.129-1.064-.385-.261-.256-.394-.598-.394-1.025 0-.454.16-.822.484-1.1.325-.278.756-.416 1.304-.416.18 0 .367.016.564.042.197.027.4.07.612.118v-.39c0-.406-.085-.689-.25-.854-.17-.166-.458-.246-.868-.246-.186 0-.377.022-.574.07a4.23 4.23 0 00-.575.181 1.525 1.525 0 01-.186.07.326.326 0 01-.085.016c-.075 0-.112-.054-.112-.166v-.262c0-.085.01-.15.037-.186a.399.399 0 01.15-.113c.185-.096.409-.176.67-.24.26-.07.537-.101.83-.101.633 0 1.096.144 1.394.432.293.288.442.726.442 1.314v1.73h.01zm-2.161.811c.175 0 .356-.032.548-.096.192-.064.362-.182.505-.342a.848.848 0 00.181-.341c.032-.129.054-.283.054-.465V7.03a4.43 4.43 0 00-.49-.09 3.996 3.996 0 00-.5-.033c-.357 0-.617.07-.793.214-.176.144-.26.347-.26.614 0 .25.063.437.196.566.128.133.314.197.559.197zm4.273.577c-.096 0-.16-.016-.202-.054-.043-.032-.08-.106-.112-.208l-1.25-4.127a.938.938 0 01-.048-.214c0-.085.042-.133.127-.133h.522c.1 0 .17.016.207.053.043.032.075.107.107.208l.894 3.535.83-3.535c.026-.106.058-.176.101-.208a.365.365 0 01.213-.053h.426c.1 0 .17.016.212.053.043.032.08.107.102.208l.84 3.578.92-3.578a.459.459 0 01.107-.208.347.347 0 01.208-.053h.495c.085 0 .133.043.133.133 0 .027-.006.054-.01.086a.768.768 0 01-.038.133l-1.283 4.127c-.031.107-.069.177-.111.209a.34.34 0 01-.203.053h-.457c-.101 0-.17-.016-.213-.053-.043-.038-.08-.107-.101-.214L8.213 5.37l-.82 3.439c-.026.107-.058.176-.1.213-.043.038-.118.054-.213.054h-.458zm6.838.144a3.51 3.51 0 01-.82-.096c-.266-.064-.473-.134-.612-.214-.085-.048-.143-.101-.165-.15a.38.38 0 01-.031-.149v-.272c0-.112.042-.166.122-.166a.3.3 0 01.096.016c.032.011.08.032.133.054.18.08.378.144.585.187.213.042.42.064.633.064.336 0 .596-.059.777-.176a.575.575 0 00.277-.508.52.52 0 00-.144-.373c-.095-.102-.276-.193-.537-.278l-.772-.24c-.388-.123-.676-.305-.851-.545a1.275 1.275 0 01-.266-.774c0-.224.048-.422.143-.593.096-.17.224-.32.384-.438.16-.122.34-.213.553-.277.213-.064.436-.091.67-.091.118 0 .24.005.357.021.122.016.234.038.346.06.106.026.208.052.303.085.096.032.17.064.224.096a.461.461 0 01.16.133.289.289 0 01.047.176v.251c0 .112-.042.171-.122.171a.552.552 0 01-.202-.064 2.428 2.428 0 00-1.022-.208c-.303 0-.543.048-.708.15-.165.1-.25.256-.25.475 0 .149.053.277.16.379.106.101.303.202.585.293l.756.24c.383.123.66.294.825.513.165.219.244.47.244.748 0 .23-.047.437-.138.619a1.435 1.435 0 01-.388.47c-.165.133-.362.23-.591.299-.24.075-.49.112-.761.112z"/>
+                              <path fill-rule="evenodd" d="M14.465 11.813c-1.75 1.297-4.294 1.986-6.481 1.986-3.065 0-5.827-1.137-7.913-3.027-.165-.15-.016-.353.18-.235 2.257 1.313 5.04 2.109 7.92 2.109 1.941 0 4.075-.406 6.039-1.239.293-.133.543.192.255.406z" clip-rule="evenodd"/>
+                              <path fill-rule="evenodd" d="M15.194 10.98c-.223-.287-1.479-.138-2.048-.069-.17.022-.197-.128-.043-.24 1-.705 2.645-.502 2.836-.267.192.24-.053 1.89-.99 2.68-.143.123-.281.06-.217-.1.212-.53.686-1.72.462-2.003z" clip-rule="evenodd"/>
+                            </svg>
+                            <span class="skill-item__name">AWS DynamoDB</span>
+                          </div>
+                          <span class="skill-item__level">0%</span>
+                        </div>
+                        <div class="skill-item__bar-bg">
+                          <div class="skill-item__bar-fill" style="width: 0%"></div>
+                        </div>
+                      </div><div class="skill-item" data-level="75">
+                        <div class="skill-item__header">
+                          <div class="skill-item__name-wrapper">
+                            <svg class="skill-item__icon" width="32" height="32" viewBox="0 0 16 16" fill="#18181b" aria-hidden="true">
+                              <path d="M4.51 7.687c0 .197.02.357.058.475.042.117.096.245.17.384a.233.233 0 01.037.123c0 .053-.032.107-.1.16l-.336.224a.255.255 0 01-.138.048c-.054 0-.107-.026-.16-.074a1.652 1.652 0 01-.192-.251 4.137 4.137 0 01-.164-.315c-.416.491-.937.737-1.565.737-.447 0-.804-.129-1.064-.385-.261-.256-.394-.598-.394-1.025 0-.454.16-.822.484-1.1.325-.278.756-.416 1.304-.416.18 0 .367.016.564.042.197.027.4.07.612.118v-.39c0-.406-.085-.689-.25-.854-.17-.166-.458-.246-.868-.246-.186 0-.377.022-.574.07a4.23 4.23 0 00-.575.181 1.525 1.525 0 01-.186.07.326.326 0 01-.085.016c-.075 0-.112-.054-.112-.166v-.262c0-.085.01-.15.037-.186a.399.399 0 01.15-.113c.185-.096.409-.176.67-.24.26-.07.537-.101.83-.101.633 0 1.096.144 1.394.432.293.288.442.726.442 1.314v1.73h.01zm-2.161.811c.175 0 .356-.032.548-.096.192-.064.362-.182.505-.342a.848.848 0 00.181-.341c.032-.129.054-.283.054-.465V7.03a4.43 4.43 0 00-.49-.09 3.996 3.996 0 00-.5-.033c-.357 0-.617.07-.793.214-.176.144-.26.347-.26.614 0 .25.063.437.196.566.128.133.314.197.559.197zm4.273.577c-.096 0-.16-.016-.202-.054-.043-.032-.08-.106-.112-.208l-1.25-4.127a.938.938 0 01-.048-.214c0-.085.042-.133.127-.133h.522c.1 0 .17.016.207.053.043.032.075.107.107.208l.894 3.535.83-3.535c.026-.106.058-.176.101-.208a.365.365 0 01.213-.053h.426c.1 0 .17.016.212.053.043.032.08.107.102.208l.84 3.578.92-3.578a.459.459 0 01.107-.208.347.347 0 01.208-.053h.495c.085 0 .133.043.133.133 0 .027-.006.054-.01.086a.768.768 0 01-.038.133l-1.283 4.127c-.031.107-.069.177-.111.209a.34.34 0 01-.203.053h-.457c-.101 0-.17-.016-.213-.053-.043-.038-.08-.107-.101-.214L8.213 5.37l-.82 3.439c-.026.107-.058.176-.1.213-.043.038-.118.054-.213.054h-.458zm6.838.144a3.51 3.51 0 01-.82-.096c-.266-.064-.473-.134-.612-.214-.085-.048-.143-.101-.165-.15a.38.38 0 01-.031-.149v-.272c0-.112.042-.166.122-.166a.3.3 0 01.096.016c.032.011.08.032.133.054.18.08.378.144.585.187.213.042.42.064.633.064.336 0 .596-.059.777-.176a.575.575 0 00.277-.508.52.52 0 00-.144-.373c-.095-.102-.276-.193-.537-.278l-.772-.24c-.388-.123-.676-.305-.851-.545a1.275 1.275 0 01-.266-.774c0-.224.048-.422.143-.593.096-.17.224-.32.384-.438.16-.122.34-.213.553-.277.213-.064.436-.091.67-.091.118 0 .24.005.357.021.122.016.234.038.346.06.106.026.208.052.303.085.096.032.17.064.224.096a.461.461 0 01.16.133.289.289 0 01.047.176v.251c0 .112-.042.171-.122.171a.552.552 0 01-.202-.064 2.428 2.428 0 00-1.022-.208c-.303 0-.543.048-.708.15-.165.1-.25.256-.25.475 0 .149.053.277.16.379.106.101.303.202.585.293l.756.24c.383.123.66.294.825.513.165.219.244.47.244.748 0 .23-.047.437-.138.619a1.435 1.435 0 01-.388.47c-.165.133-.362.23-.591.299-.24.075-.49.112-.761.112z"/>
+                              <path fill-rule="evenodd" d="M14.465 11.813c-1.75 1.297-4.294 1.986-6.481 1.986-3.065 0-5.827-1.137-7.913-3.027-.165-.15-.016-.353.18-.235 2.257 1.313 5.04 2.109 7.92 2.109 1.941 0 4.075-.406 6.039-1.239.293-.133.543.192.255.406z" clip-rule="evenodd"/>
+                              <path fill-rule="evenodd" d="M15.194 10.98c-.223-.287-1.479-.138-2.048-.069-.17.022-.197-.128-.043-.24 1-.705 2.645-.502 2.836-.267.192.24-.053 1.89-.99 2.68-.143.123-.281.06-.217-.1.212-.53.686-1.72.462-2.003z" clip-rule="evenodd"/>
+                            </svg>
+                            <span class="skill-item__name">AWS Lambda</span>
+                          </div>
+                          <span class="skill-item__level">0%</span>
+                        </div>
+                        <div class="skill-item__bar-bg">
+                          <div class="skill-item__bar-fill" style="width: 0%"></div>
+                        </div>
+                      </div><div class="skill-item" data-level="80">
+                        <div class="skill-item__header">
+                          <div class="skill-item__name-wrapper">
+                            <svg class="skill-item__icon" width="32" height="32" viewBox="0 0 16 16" fill="#18181b" aria-hidden="true">
+                              <path d="M4.51 7.687c0 .197.02.357.058.475.042.117.096.245.17.384a.233.233 0 01.037.123c0 .053-.032.107-.1.16l-.336.224a.255.255 0 01-.138.048c-.054 0-.107-.026-.16-.074a1.652 1.652 0 01-.192-.251 4.137 4.137 0 01-.164-.315c-.416.491-.937.737-1.565.737-.447 0-.804-.129-1.064-.385-.261-.256-.394-.598-.394-1.025 0-.454.16-.822.484-1.1.325-.278.756-.416 1.304-.416.18 0 .367.016.564.042.197.027.4.07.612.118v-.39c0-.406-.085-.689-.25-.854-.17-.166-.458-.246-.868-.246-.186 0-.377.022-.574.07a4.23 4.23 0 00-.575.181 1.525 1.525 0 01-.186.07.326.326 0 01-.085.016c-.075 0-.112-.054-.112-.166v-.262c0-.085.01-.15.037-.186a.399.399 0 01.15-.113c.185-.096.409-.176.67-.24.26-.07.537-.101.83-.101.633 0 1.096.144 1.394.432.293.288.442.726.442 1.314v1.73h.01zm-2.161.811c.175 0 .356-.032.548-.096.192-.064.362-.182.505-.342a.848.848 0 00.181-.341c.032-.129.054-.283.054-.465V7.03a4.43 4.43 0 00-.49-.09 3.996 3.996 0 00-.5-.033c-.357 0-.617.07-.793.214-.176.144-.26.347-.26.614 0 .25.063.437.196.566.128.133.314.197.559.197zm4.273.577c-.096 0-.16-.016-.202-.054-.043-.032-.08-.106-.112-.208l-1.25-4.127a.938.938 0 01-.048-.214c0-.085.042-.133.127-.133h.522c.1 0 .17.016.207.053.043.032.075.107.107.208l.894 3.535.83-3.535c.026-.106.058-.176.101-.208a.365.365 0 01.213-.053h.426c.1 0 .17.016.212.053.043.032.08.107.102.208l.84 3.578.92-3.578a.459.459 0 01.107-.208.347.347 0 01.208-.053h.495c.085 0 .133.043.133.133 0 .027-.006.054-.01.086a.768.768 0 01-.038.133l-1.283 4.127c-.031.107-.069.177-.111.209a.34.34 0 01-.203.053h-.457c-.101 0-.17-.016-.213-.053-.043-.038-.08-.107-.101-.214L8.213 5.37l-.82 3.439c-.026.107-.058.176-.1.213-.043.038-.118.054-.213.054h-.458zm6.838.144a3.51 3.51 0 01-.82-.096c-.266-.064-.473-.134-.612-.214-.085-.048-.143-.101-.165-.15a.38.38 0 01-.031-.149v-.272c0-.112.042-.166.122-.166a.3.3 0 01.096.016c.032.011.08.032.133.054.18.08.378.144.585.187.213.042.42.064.633.064.336 0 .596-.059.777-.176a.575.575 0 00.277-.508.52.52 0 00-.144-.373c-.095-.102-.276-.193-.537-.278l-.772-.24c-.388-.123-.676-.305-.851-.545a1.275 1.275 0 01-.266-.774c0-.224.048-.422.143-.593.096-.17.224-.32.384-.438.16-.122.34-.213.553-.277.213-.064.436-.091.67-.091.118 0 .24.005.357.021.122.016.234.038.346.06.106.026.208.052.303.085.096.032.17.064.224.096a.461.461 0 01.16.133.289.289 0 01.047.176v.251c0 .112-.042.171-.122.171a.552.552 0 01-.202-.064 2.428 2.428 0 00-1.022-.208c-.303 0-.543.048-.708.15-.165.1-.25.256-.25.475 0 .149.053.277.16.379.106.101.303.202.585.293l.756.24c.383.123.66.294.825.513.165.219.244.47.244.748 0 .23-.047.437-.138.619a1.435 1.435 0 01-.388.47c-.165.133-.362.23-.591.299-.24.075-.49.112-.761.112z"/>
+                              <path fill-rule="evenodd" d="M14.465 11.813c-1.75 1.297-4.294 1.986-6.481 1.986-3.065 0-5.827-1.137-7.913-3.027-.165-.15-.016-.353.18-.235 2.257 1.313 5.04 2.109 7.92 2.109 1.941 0 4.075-.406 6.039-1.239.293-.133.543.192.255.406z" clip-rule="evenodd"/>
+                              <path fill-rule="evenodd" d="M15.194 10.98c-.223-.287-1.479-.138-2.048-.069-.17.022-.197-.128-.043-.24 1-.705 2.645-.502 2.836-.267.192.24-.053 1.89-.99 2.68-.143.123-.281.06-.217-.1.212-.53.686-1.72.462-2.003z" clip-rule="evenodd"/>
+                            </svg>
+                            <span class="skill-item__name">AWS S3</span>
+                          </div>
+                          <span class="skill-item__level">0%</span>
+                        </div>
+                        <div class="skill-item__bar-bg">
+                          <div class="skill-item__bar-fill" style="width: 0%"></div>
+                        </div>
+                      </div><div class="skill-item" data-level="85">
+                        <div class="skill-item__header">
+                          <div class="skill-item__name-wrapper">
+                            <svg class="skill-item__icon" width="32" height="32" viewBox="0 0 16 16" fill="#18181b" aria-hidden="true">
+                              <path d="M4.51 7.687c0 .197.02.357.058.475.042.117.096.245.17.384a.233.233 0 01.037.123c0 .053-.032.107-.1.16l-.336.224a.255.255 0 01-.138.048c-.054 0-.107-.026-.16-.074a1.652 1.652 0 01-.192-.251 4.137 4.137 0 01-.164-.315c-.416.491-.937.737-1.565.737-.447 0-.804-.129-1.064-.385-.261-.256-.394-.598-.394-1.025 0-.454.16-.822.484-1.1.325-.278.756-.416 1.304-.416.18 0 .367.016.564.042.197.027.4.07.612.118v-.39c0-.406-.085-.689-.25-.854-.17-.166-.458-.246-.868-.246-.186 0-.377.022-.574.07a4.23 4.23 0 00-.575.181 1.525 1.525 0 01-.186.07.326.326 0 01-.085.016c-.075 0-.112-.054-.112-.166v-.262c0-.085.01-.15.037-.186a.399.399 0 01.15-.113c.185-.096.409-.176.67-.24.26-.07.537-.101.83-.101.633 0 1.096.144 1.394.432.293.288.442.726.442 1.314v1.73h.01zm-2.161.811c.175 0 .356-.032.548-.096.192-.064.362-.182.505-.342a.848.848 0 00.181-.341c.032-.129.054-.283.054-.465V7.03a4.43 4.43 0 00-.49-.09 3.996 3.996 0 00-.5-.033c-.357 0-.617.07-.793.214-.176.144-.26.347-.26.614 0 .25.063.437.196.566.128.133.314.197.559.197zm4.273.577c-.096 0-.16-.016-.202-.054-.043-.032-.08-.106-.112-.208l-1.25-4.127a.938.938 0 01-.048-.214c0-.085.042-.133.127-.133h.522c.1 0 .17.016.207.053.043.032.075.107.107.208l.894 3.535.83-3.535c.026-.106.058-.176.101-.208a.365.365 0 01.213-.053h.426c.1 0 .17.016.212.053.043.032.08.107.102.208l.84 3.578.92-3.578a.459.459 0 01.107-.208.347.347 0 01.208-.053h.495c.085 0 .133.043.133.133 0 .027-.006.054-.01.086a.768.768 0 01-.038.133l-1.283 4.127c-.031.107-.069.177-.111.209a.34.34 0 01-.203.053h-.457c-.101 0-.17-.016-.213-.053-.043-.038-.08-.107-.101-.214L8.213 5.37l-.82 3.439c-.026.107-.058.176-.1.213-.043.038-.118.054-.213.054h-.458zm6.838.144a3.51 3.51 0 01-.82-.096c-.266-.064-.473-.134-.612-.214-.085-.048-.143-.101-.165-.15a.38.38 0 01-.031-.149v-.272c0-.112.042-.166.122-.166a.3.3 0 01.096.016c.032.011.08.032.133.054.18.08.378.144.585.187.213.042.42.064.633.064.336 0 .596-.059.777-.176a.575.575 0 00.277-.508.52.52 0 00-.144-.373c-.095-.102-.276-.193-.537-.278l-.772-.24c-.388-.123-.676-.305-.851-.545a1.275 1.275 0 01-.266-.774c0-.224.048-.422.143-.593.096-.17.224-.32.384-.438.16-.122.34-.213.553-.277.213-.064.436-.091.67-.091.118 0 .24.005.357.021.122.016.234.038.346.06.106.026.208.052.303.085.096.032.17.064.224.096a.461.461 0 01.16.133.289.289 0 01.047.176v.251c0 .112-.042.171-.122.171a.552.552 0 01-.202-.064 2.428 2.428 0 00-1.022-.208c-.303 0-.543.048-.708.15-.165.1-.25.256-.25.475 0 .149.053.277.16.379.106.101.303.202.585.293l.756.24c.383.123.66.294.825.513.165.219.244.47.244.748 0 .23-.047.437-.138.619a1.435 1.435 0 01-.388.47c-.165.133-.362.23-.591.299-.24.075-.49.112-.761.112z"/>
+                              <path fill-rule="evenodd" d="M14.465 11.813c-1.75 1.297-4.294 1.986-6.481 1.986-3.065 0-5.827-1.137-7.913-3.027-.165-.15-.016-.353.18-.235 2.257 1.313 5.04 2.109 7.92 2.109 1.941 0 4.075-.406 6.039-1.239.293-.133.543.192.255.406z" clip-rule="evenodd"/>
+                              <path fill-rule="evenodd" d="M15.194 10.98c-.223-.287-1.479-.138-2.048-.069-.17.022-.197-.128-.043-.24 1-.705 2.645-.502 2.836-.267.192.24-.053 1.89-.99 2.68-.143.123-.281.06-.217-.1.212-.53.686-1.72.462-2.003z" clip-rule="evenodd"/>
+                            </svg>
+                            <span class="skill-item__name">AWS EC2</span>
+                          </div>
+                          <span class="skill-item__level">0%</span>
+                        </div>
+                        <div class="skill-item__bar-bg">
+                          <div class="skill-item__bar-fill" style="width: 0%"></div>
+                        </div>
+                      </div><div class="skill-item" data-level="90">
+                        <div class="skill-item__header">
+                          <div class="skill-item__name-wrapper">
+                            <svg class="skill-item__icon" width="32" height="32" viewBox="0 0 24 24" fill="#18181b" aria-hidden="true">
+                              <path d="M12.504 0c-.155 0-.315.008-.48.021-4.226.333-3.105 4.807-3.17 6.298-.076 1.092-.3 1.953-1.05 3.02-.885 1.051-2.127 2.75-2.716 4.521-.278.84-.41 1.719-.41 2.623 0 .956.157 1.903.471 2.813-.471.164-.917.445-1.316.83-.399.386-.665.858-.796 1.408-.131.55-.073 1.143.164 1.764.237.621.619 1.24 1.142 1.843.523.603 1.179 1.179 1.958 1.719.78.54 1.683.993 2.696 1.35 1.014.357 2.139.546 3.357.546 1.218 0 2.343-.189 3.357-.546 1.013-.357 1.916-.81 2.696-1.35.779-.54 1.435-1.116 1.958-1.719.523-.603.905-1.222 1.142-1.843.237-.621.295-1.214.164-1.764-.131-.55-.397-1.022-.796-1.408-.399-.385-.845-.666-1.316-.83.314-.91.471-1.857.471-2.813 0-.904-.132-1.783-.41-2.623-.589-1.771-1.831-3.47-2.716-4.521-.75-1.067-.974-1.928-1.05-3.02-.065-1.491 1.056-5.965-3.17-6.298-.165-.013-.325-.021-.48-.021zm-.005 1.31c2.936.242 2.236 3.039 2.27 4.188.042 1.318.367 2.234 1.214 3.434.847 1.2 2.003 2.803 2.528 4.383.243.729.364 1.463.364 2.205 0 .742-.121 1.476-.364 2.205-.525 1.58-1.681 3.183-2.528 4.383-.847 1.2-1.172 2.116-1.214 3.434-.034 1.149.666 3.946-2.27 4.188-2.936-.242-2.236-3.039-2.27-4.188-.042-1.318-.367-2.234-1.214-3.434-.847-1.2-2.003-2.803-2.528-4.383-.243-.729-.364-1.463-.364-2.205 0-.742.121-1.476.364-2.205.525-1.58 1.681-3.183 2.528-4.383.847-1.2 1.172-2.116 1.214-3.434.034-1.149-.666-3.946 2.27-4.188z"/>
+                            </svg>
+                            <span class="skill-item__name">Linux</span>
+                          </div>
+                          <span class="skill-item__level">0%</span>
+                        </div>
+                        <div class="skill-item__bar-bg">
+                          <div class="skill-item__bar-fill" style="width: 0%"></div>
+                        </div>
+                      </div><!-- Tools & Others -->
+                    <div class="skill-category">
+                      <h4 class="skill-category__title">Tools & Others</h4>
+<div class="skill-item" data-level="25">
+                        <div class="skill-item__header">
+                          <div class="skill-item__name-wrapper">
+                            <svg class="skill-item__icon" width="32" height="32" viewBox="0 0 24 24" fill="#18181b" aria-hidden="true">
+                              <path d="M0 12.357v3.833c0 1.642 5.283 2.976 11.797 2.976 6.514 0 11.797-1.334 11.797-2.976v-3.833c-2.508 1.75-7.283 2.595-11.797 2.595-4.514 0-9.289-.845-11.797-2.595zm0-6.428v3.833c0 1.642 5.283 2.976 11.797 2.976 6.514 0 11.797-1.334 11.797-2.976V5.929C21.086 7.679 16.311 8.524 11.797 8.524 7.283 8.524 2.508 7.679 0 5.929zM11.797 0C5.283 0 0 1.5 0 3.357c0 1.857 5.283 3.357 11.797 3.357 6.514 0 11.797-1.5 11.797-3.357C23.594 1.5 18.311 0 11.797 0zm0 18.524c-6.514 0-11.797 1.5-11.797 3.357C0 23.738 5.283 24.024 11.797 24.024c6.514 0 11.797-.286 11.797-2.143 0-1.857-5.283-3.357-11.797-3.357z"/>
+                            </svg>
+                            <span class="skill-item__name">SQL</span>
+                          </div>
+                          <span class="skill-item__level">0%</span>
+                        </div>
+                        <div class="skill-item__bar-bg">
+                          <div class="skill-item__bar-fill" style="width: 0%"></div>
+                        </div>
+                      </div><div class="skill-item" data-level="30">
+                        <div class="skill-item__header">
+                          <div class="skill-item__name-wrapper">
+                            <svg class="skill-item__icon" width="32" height="32" viewBox="0 0 24 24" fill="#18181b" aria-hidden="true">
+                              <path d="m12.9288 4.2939 3.7997 2.1929c.1366.077.1415.2905 0 .3675l-4.515 2.6076a.4192.4192 0 0 1-.4246 0L7.274 6.8543c-.139-.0745-.1415-.293 0-.3675l3.7972-2.193V0L1.3758 5.5977V16.793l3.7177-2.1456v-4.3858c-.0025-.1565.1813-.2682.318-.1838l4.5148 2.6076a.4252.4252 0 0 1 .2136.3676v5.2127c.0025.1565-.1813.2682-.3179.1838l-3.7996-2.1929-3.7178 2.1457L12 24l9.6954-5.5977-3.7178-2.1457-3.7996 2.1929c-.1341.082-.3229-.0248-.3179-.1838V13.053c0-.1565.087-.2956.2136-.3676l4.5149-2.6076c.134-.082.3228.0224.3179.1838v4.3858l3.7177 2.1456V5.5977L12.9288 0Z"/>
+                            </svg>
+                            <span class="skill-item__name">Unity</span>
+                          </div>
+                          <span class="skill-item__level">0%</span>
+                        </div>
+                        <div class="skill-item__bar-bg">
+                          <div class="skill-item__bar-fill" style="width: 0%"></div>
+                        </div>
+                      </div><div class="skill-item" data-level="80">
+                        <div class="skill-item__header">
+                          <div class="skill-item__name-wrapper">
+                            <svg class="skill-item__icon" width="32" height="32" viewBox="0 0 24 24" fill="#18181b" aria-hidden="true">
+                              <path d="M23.546 10.93L13.067.452c-.604-.603-1.582-.603-2.188 0L8.708 2.627l2.76 2.76c.645-.215 1.379-.07 1.889.441.516.515.658 1.258.438 1.9l2.658 2.66c.645-.223 1.387-.078 1.9.435.721.72.721 1.884 0 2.604-.719.719-1.881.719-2.6 0-.539-.541-.674-1.337-.404-1.996L12.86 8.955v6.525c.176.086.342.203.488.348.713.721.713 1.883 0 2.6-.719.721-1.889.721-2.609 0-.719-.719-.719-1.879 0-2.598.182-.18.387-.316.605-.406V8.835c-.217-.091-.424-.222-.6-.401-.545-.545-.676-1.342-.396-2.009L7.636 3.7.45 10.881c-.6.605-.6 1.584 0 2.189l10.48 10.477c.604.604 1.582.604 2.186 0l10.43-10.43c.605-.603.605-1.582 0-2.187"/>
+                            </svg>
+                            <span class="skill-item__name">Git</span>
+                          </div>
+                          <span class="skill-item__level">0%</span>
+                        </div>
+                        <div class="skill-item__bar-bg">
+                          <div class="skill-item__bar-fill" style="width: 0%"></div>
+                        </div>
+                      </div><div class="skill-item" data-level="90">
+                        <div class="skill-item__header">
+                          <div class="skill-item__name-wrapper">
+                            <svg class="skill-item__icon" width="32" height="32" viewBox="0 0 24 24" fill="#18181b" aria-hidden="true">
+                              <path d="M3,18l4-1.25V7l7-2V19.5L3.5,18.25,14,22l6-1.25V3.5L14,2,3,5.75Z"/>
+                            </svg>
+                            <span class="skill-item__name">Office365</span>
+                          </div>
+                          <span class="skill-item__level">0%</span>
+                        </div>
+                        <div class="skill-item__bar-bg">
+                          <div class="skill-item__bar-fill" style="width: 0%"></div>
+                        </div>
+                      </div>
+                    </div><!-- /.skill-category -->
+                  </div><!-- /.skills__grid -->
+                </div><!-- /.skills__inner -->
+              </section><!-- /.skills -->
+
+              <!-- ============= Internship Section ============= -->
+              <section id="internship" class="internship">
+                <div class="internship__inner">
+
+                  <!-- Section title -->
+                  <div class="Ttl attr-en-underline">
+                    <div class="Dottxt" inert="">
+                      <p>Internship</p>
+                    </div>
+                    <h2>
+                      <span class="txt">インターンシップ</span>
+                    </h2>
+                  </div>
+
+                  <!-- Card: Timeline + Content -->
+                  <div class="internship__card">
+                    <!-- Timeline (left) -->
+                    <div class="internship__timeline">
+                      <span class="internship__period-label">PERIOD</span>
+                      <span class="internship__period">2024.12 – 2026.02</span>
+                      <div class="internship__timeline-line"></div>
+                    </div>
+                    <!-- Content (right) -->
+                    <div class="internship__content">
+                      <div class="internship__company-header intern-text-reveal">
+                        <picture style="display: contents;"><source srcset="img/qia-112.webp 112w, img/qia-168.webp 168w, img/qia.webp 512w" sizes="56px" type="image/webp"><img src="img/qia.png" alt="qia株式会社 ロゴ" class="internship__logo" width="56" height="56" loading="lazy" decoding="async"></picture>
+                        <h3 class="internship__company">qia株式会社</h3>
+                      </div>
+                      <a href="https://qia.co.jp" target="_blank" rel="noopener noreferrer" class="internship__link intern-text-reveal">
+                        qia.co.jp
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+                      </a>
+                      <div class="internship__separator intern-text-reveal"></div>
+                      <p class="internship__desc intern-text-reveal">qia株式会社でのインターンシップでは、最先端のAGIを開発するというコンセプトのもと、バックエンドのデプロイやインフラ構築を担当し、実務経験を積みました。</p>
+                      <p class="internship__desc intern-text-reveal">企業の実際の開発環境で働くことで、チームでの開発フローやコードレビューの文化を体験し、実践的な技術力とコミュニケーション能力を身につけました。</p>
+                      <div class="internship__tags intern-text-reveal">
+                        <span class="internship__tag">AWS</span>
+                        <span class="internship__tag">Python</span>
+                        <span class="internship__tag">C#</span>
+                        <span class="internship__tag">TypeScript</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </section>
+              <!-- ============= Certifications Section ============= -->
+              <section id="certifications" class="certifications">
+                <div class="certifications__inner">
+
+                  <!-- Section title -->
+                  <div class="Ttl attr-en-underline">
+                    <div class="Dottxt" inert="">
+                      <p>Certifications</p>
+                    </div>
+                    <h2>
+                      <span class="txt">資格・称号</span>
+                    </h2>
+                  </div>
+
+                  <div class="certifications__grid">
+                    <div class="cert-item cert-text-reveal">
+                      <span class="cert-item__num">01</span>
+                      <div class="cert-item__body">
+                        <h3 class="cert-item__name">応用情報技術者</h3>
+                        <p class="cert-item__issuer">情報処理推進機構（IPA）</p>
+                      </div>
+                    </div>
+                    <div class="cert-item cert-text-reveal">
+                      <span class="cert-item__num">02</span>
+                      <div class="cert-item__body">
+                        <h3 class="cert-item__name">基本情報技術者</h3>
+                        <p class="cert-item__issuer">情報処理推進機構（IPA）</p>
+                      </div>
+                    </div>
+                    <div class="cert-item cert-text-reveal">
+                      <span class="cert-item__num">03</span>
+                      <div class="cert-item__body">
+                        <h3 class="cert-item__name">埼玉県警サイバー対策課主催 第一回CTF大会 優勝</h3>
+                        <p class="cert-item__issuer">埼玉県警察本部 サイバー対策課</p>
+                      </div>
+                    </div>
+                    <div class="cert-item cert-text-reveal">
+                      <span class="cert-item__num">04</span>
+                      <div class="cert-item__body">
+                        <h3 class="cert-item__name">JDLA Deep Learning For GENERAL</h3>
+                        <p class="cert-item__issuer">日本ディープラーニング協会（JDLA）</p>
+                      </div>
+                    </div>
+                    <div class="cert-item cert-text-reveal">
+                      <span class="cert-item__num">05</span>
+                      <div class="cert-item__body">
+                        <h3 class="cert-item__name">JANOG56 若者支援プログラム</h3>
+                        <p class="cert-item__issuer">Japan Network Operators' Group</p>
+                      </div>
+                    </div>
+                    <div class="cert-item cert-text-reveal">
+                      <span class="cert-item__num">06</span>
+                      <div class="cert-item__body">
+                        <h3 class="cert-item__name">情報処理技能検定 表計算二級</h3>
+                        <p class="cert-item__issuer">日本情報処理検定協会</p>
+                      </div>
+                    </div>
+                    <div class="cert-item cert-text-reveal">
+                      <span class="cert-item__num">07</span>
+                      <div class="cert-item__body">
+                        <h3 class="cert-item__name">日本書人連盟 硬筆五段</h3>
+                        <p class="cert-item__issuer">日本書人連盟</p>
+                      </div>
+                    </div>
+                    <div class="cert-item cert-text-reveal">
+                      <span class="cert-item__num">08</span>
+                      <div class="cert-item__body">
+                        <h3 class="cert-item__name">日本書人連盟 毛筆五段</h3>
+                        <p class="cert-item__issuer">日本書人連盟</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </section>
+
+              <!-- ============= Articles Section ============= -->
+              <section id="articles" class="articles">
+                <div class="articles__inner">
+
+                  <!-- Section title -->
+                  <div class="Ttl attr-en-underline">
+                    <div class="Dottxt" inert="">
+                      <p>Articles</p>
+                    </div>
+                    <h2>
+                      <span class="txt">記事</span>
+                    </h2>
+                  </div>
+
+                  <div class="articles__list">
+                    <!-- ARTICLES_START -->
+                    <a href="articles/codex-memo-hook-background-summary.html" class="article-card article-text-reveal" data-no-swup>
+                      <span class="article-card__date">2026-07-08</span>
+                      <div class="article-card__body">
+                        <h3 class="article-card__title">Codexのmemo.md強制をblockからバックグラウンド要約に作り直した</h3>
+                        <p class="article-card__desc">Stop hookでmemo.md未完了ならCodexを終了させない仕組みを, 運用後に出た問題をきっかけにバックグラウンド要約方式へ作り直した記録です.</p>
+                      </div>
+                      <span class="article-card__arrow">→</span>
+                    </a>
+                    <a href="articles/pacman-anacron-auto-upgrade.html" class="article-card article-text-reveal" data-no-swup>
+                      <span class="article-card__date">2026-06-01</span>
+                      <div class="article-card__body">
+                        <h3 class="article-card__title">pacmanの自動更新をcronからanacronへ移した</h3>
+                        <p class="article-card__desc">Arch Linux の pacman 自動更新を root cron から anacron 配下の cron.daily へ移し, 03:00 固定実行の取りこぼしを避けるようにした記録です.</p>
+                      </div>
+                      <span class="article-card__arrow">→</span>
+                    </a>
+                    <a href="articles/codex-memo-hooks.html" class="article-card article-text-reveal" data-no-swup>
+                      <span class="article-card__date">2026-06-01</span>
+                      <div class="article-card__body">
+                        <h3 class="article-card__title">Codexの作業メモ漏れをhooksで止めるようにした</h3>
+                        <p class="article-card__desc">memo.md の書き忘れを AGENTS.md だけに頼らず, Codex hooks と pre-commit で止めるようにしたメモ.</p>
+                      </div>
+                      <span class="article-card__arrow">→</span>
+                    </a>
+                    <a href="articles/codex-custom-fork.html" class="article-card article-text-reveal" data-no-swup>
+                      <span class="article-card__date">2026-06-01</span>
+                      <div class="article-card__body">
+                        <h3 class="article-card__title">Codexの選択UIを自分用にforkしてcodex-customにした</h3>
+                        <p class="article-card__desc">Codex CLI の選択UIを 4択 + 自由記述にし, 通常版と分けて codex-custom として使うまでのメモ.</p>
+                      </div>
+                      <span class="article-card__arrow">→</span>
+                    </a>
+                    <a href="articles/vscode-theme-changer.html" class="article-card article-text-reveal" data-no-swup>
+                      <span class="article-card__date">2026-05-29</span>
+                      <div class="article-card__body">
+                        <h3 class="article-card__title">VS Codeのウィンドウを見分ける拡張機能を作った</h3>
+                        <p class="article-card__desc">複数のVS Codeウィンドウを開いたときに, どれがどのワークスペースなのかを見分けやすくする拡張機能を作った記録です.</p>
+                      </div>
+                      <span class="article-card__arrow">→</span>
+                    </a>
+                    <a href="articles/zsh-yolo-aliases.html" class="article-card article-text-reveal" data-no-swup>
+                      <span class="article-card__date">2026-05-22</span>
+                      <div class="article-card__body">
+                        <h3 class="article-card__title">zshのaliasで起動コマンドをショートカット化した</h3>
+                        <p class="article-card__desc">Codex,agy,Claudeをyoloモードで起動する機会が多いため, zshのaliasとして登録してショートカット化した記録.</p>
+                      </div>
+                      <span class="article-card__arrow">→</span>
+                    </a>
+                    <a href="articles/home-network-dns-troubleshooting.html" class="article-card article-text-reveal" data-no-swup>
+                      <span class="article-card__date">2026-04-11</span>
+                      <div class="article-card__body">
+                        <h3 class="article-card__title">家の回線が急に重くなったので切り分けた</h3>
+                        <p class="article-card__desc">有線でも無線でも重かった家庭内回線を, Arch Linux で切り分けて DNS が主因だと特定し, Windows 側の対処までつなげた記録です.</p>
+                      </div>
+                      <span class="article-card__arrow">→</span>
+                    </a>
+                    <a href="articles/blog-feature.html" class="article-card article-text-reveal" data-no-swup>
+                      <span class="article-card__date">2026-03-02</span>
+                      <div class="article-card__body">
+                        <h3 class="article-card__title">ポートフォリオにブログ機能を追加しました</h3>
+                        <p class="article-card__desc">ポートフォリオサイトに記事を書いて公開できる機能を追加しました. Markdownから自前でHTMLに変換する仕組みについて技術的に紹介します.</p>
+                      </div>
+                      <span class="article-card__arrow">→</span>
+                    </a>
+                    <a href="articles/redesign.html" class="article-card article-text-reveal" data-no-swup>
+                      <span class="article-card__date">2026-03-02</span>
+                      <div class="article-card__body">
+                        <h3 class="article-card__title">ポートフォリオサイトのデザインを作り直した</h3>
+                        <p class="article-card__desc">ダークテーマからライトテーマへ全面的に作り直しました. 旧デザインとの比較と, 変更の意図について書きます.</p>
+                      </div>
+                      <span class="article-card__arrow">→</span>
+                    </a>
+                    <a href="articles/sample.html" class="article-card article-text-reveal" data-no-swup>
+                      <span class="article-card__date">2025-07-01</span>
+                      <div class="article-card__body">
+                        <h3 class="article-card__title">ポートフォリオサイトを公開しました</h3>
+                        <p class="article-card__desc">バックエンド開発を軸に活動している自分のポートフォリオサイトを作成・公開しました. サイトの設計で意識したことを紹介します.</p>
+                      </div>
+                      <span class="article-card__arrow">→</span>
+                    </a>
+                    <!-- ARTICLES_END -->
+                  </div>
+                </div>
+              </section>
+
+              <!-- ============= Contact Section ============= -->
+              <section id="contact" class="contact">
+                <div class="contact__inner">
+
+                  <!-- Section title -->
+                  <div class="Ttl attr-en-underline">
+                    <div class="Dottxt" inert="">
+                      <p>Contact</p>
+                    </div>
+                    <h2>
+                      <span class="txt">お問い合わせ</span>
+                    </h2>
+                  </div>
+
+                  <div class="contact__body">
+                    <p class="contact__lead contact-text-reveal">お仕事のご相談やお問い合わせは、お気軽にご連絡ください。</p>
+                    <a href="mailto:sikre04@gmail.com" class="contact__cta contact-text-reveal">
+                      <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="5" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
+                      sikre04@gmail.com
+                    </a>
+                  </div>
+                </div>
+              </section>
+
+              <!-- ============= Footer ============= -->
+              <footer class="site-footer">
+                <div class="site-footer__top">
+                  <a href="#">Back to Top</a>
+                </div>
+                <div class="site-footer__sns">
+                  <a href="https://github.com/sota411" target="_blank" rel="noopener noreferrer" aria-label="GitHub">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77 5.44 5.44 0 0 0 3.5 8.53c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg>
+                  </a>
+                  <a href="https://x.com/Sota_411" target="_blank" rel="noopener noreferrer" aria-label="X (Twitter)">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+                  </a>
+                  <a href="mailto:sikre04@gmail.com" aria-label="Email">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="5" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
+                  </a>
+                </div>
+                <p class="site-footer__copy">&copy; 2025 Sota Haraguchi</p>
+              </footer>
+
+              <!-- Skills Section Animation Script -->
+    <script>
+      (function() {
+        // DOMContentLoadedを待つ
+        if (document.readyState === 'loading') {
+          document.addEventListener('DOMContentLoaded', initSkillsAnimation);
+        } else {
+          initSkillsAnimation();
+        }
+
+        function initSkillsAnimation() {
+          const skillsSection = document.querySelector('.skills');
+          if (!skillsSection) {
+            return;
+          }
+
+          // IntersectionObserverでスクロールトリガー実装
+          const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+              if (entry.isIntersecting) {
+                animateSkills();
+                observer.unobserve(entry.target);
+              }
+            });
+          }, {
+            threshold: 0.2
+          });
+
+          observer.observe(skillsSection);
+
+          function animateSkills() {
+            // スキルバーのアニメーション
+            document.querySelectorAll('.skill-item').forEach((item, index) => {
+              const level = parseInt(item.dataset.level);
+              const barFill = item.querySelector('.skill-item__bar-fill');
+              const levelText = item.querySelector('.skill-item__level');
+
+              if (!barFill || !levelText) return;
+
+              // 遅延を設定してスタッガー効果
+              setTimeout(() => {
+                // バー幅のアニメーション（CSS transition使用）
+                barFill.style.width = level + '%';
+
+                // パーセンテージ数値のカウントアップ
+                let currentVal = 0;
+                const duration = 1200;
+                const stepTime = 20;
+                const steps = duration / stepTime;
+                const increment = level / steps;
+
+                const counter = setInterval(() => {
+                  currentVal += increment;
+                  if (currentVal >= level) {
+                    currentVal = level;
+                    clearInterval(counter);
+                  }
+                  levelText.textContent = Math.round(currentVal) + '%';
+                }, stepTime);
+              }, index * 50);
+            });
+          }
+        }
+      })();
+    </script>
   </body>
+
 </html>
