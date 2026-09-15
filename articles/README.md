@@ -45,6 +45,16 @@ description: 記事の概要説明（一覧に表示されます）
 - 引用（`> テキスト`）
 - 水平線（`---`）
 
+### 4. HTML図解の埋め込み
+
+図解は `articles/diagrams/` に単独で開けるHTMLとして置けます。記事では、タイトル付きの `iframe` を1行で記述します。表示幅に合わせて縮小できるようにし、図だけを開くリンクも添えてください。
+
+```html
+<iframe src="diagrams/piko-grok-navigation.html" title="Grokの履歴更新に追加した表示判定" loading="lazy" style="display:block;width:100%;max-width:384px;height:auto;aspect-ratio:10/19;margin:24px auto;border:0;"></iframe>
+```
+
+上記の縦横比はこの図専用です。新しい図では、その図の寸法に合わせます。
+
 ## ビルド
 
 ```bash
