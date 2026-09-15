@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Grokは今、表示中？ — 履歴更新のフローチャート</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Geist:wght@400;500;600&family=Geist+Mono&family=Noto+Sans+JP:wght@400;500;600&family=Noto+Serif+JP:wght@400&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f5f5f5;
+      --paper-2: #ececec;
+      --ink: #2d3142;
+      --muted: #4f5d75;
+      --soft: #7a8399;
+      --rule: rgba(45,49,66,0.12);
+      --rule-solid: #bfc0c0;
+      --accent: #eb6c36;
+      --accent-tint: rgba(235,108,54,0.08);
+      --link: #2e5aa8;
+      --font-sans: 'Geist', 'Noto Sans JP', sans-serif;
+      --font-serif: 'Instrument Serif', 'Noto Serif JP', serif;
+      --font-mono: 'Geist Mono', monospace;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); }
+    svg { display: block; width: 100%; max-width: 480px; height: auto; margin: 0 auto; }
+    text { fill: var(--ink); font-family: var(--font-sans); font-size: 12px; }
+    .title { font-family: var(--font-serif); font-size: 28px; font-weight: 400; }
+    .node-name { font-weight: 600; text-anchor: middle; }
+    .node-shape { fill: var(--paper); stroke: var(--ink); stroke-width: 1; }
+    .decision { fill: var(--accent-tint); stroke: var(--accent); stroke-width: 1.2; }
+    .edge { fill: none; stroke: var(--muted); stroke-width: 1.2; }
+    .branch-label { fill: var(--muted); font-weight: 500; }
+    .legend { fill: var(--muted); font-weight: 400; }
+  </style>
+</head>
+<body>
+  <!-- Diagram Design: flowchart / fit (portrait) / simplified / mixed audience.
+       Japanese labels use the 12px sans register, including branches and legend.
+       Palette: the unmodified default light skin. No animation or JavaScript. -->
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 608" role="img" aria-labelledby="piko-grok-title piko-grok-desc">
+    <title id="piko-grok-title">Grokの履歴更新に、表示中かどうかの判定を追加</title>
+    <desc id="piko-grok-desc">修正後の処理。GrokのURL履歴が更新されたら、Grok画面を表示中か確認する。いいえなら、この呼び出しを終了する。はいなら、元のURL判定と画面遷移の処理を続ける。オレンジのひし形が今回追加した判定。以前の処理には、この判定がなかった。</desc>
+    <defs>
+      <marker id="piko-grok-arrow" viewBox="0 0 8 8" refX="8" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 0 L 8 4 L 0 8 Z" fill="var(--muted)"/></marker>
+      <marker id="piko-grok-arrow-accent" viewBox="0 0 8 8" refX="8" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 0 L 8 4 L 0 8 Z" fill="var(--accent)"/></marker>
+      <marker id="piko-grok-arrow-link" viewBox="0 0 8 8" refX="8" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 0 L 8 4 L 0 8 Z" fill="var(--link)"/></marker>
+    </defs>
+
+    <text class="title" x="40" y="68">Grokは今、</text>
+    <text class="title" x="40" y="104">表示中？</text>
+
+    <!-- Connectors first; each occupies a separate corridor. -->
+    <g class="edges" marker-end="url(#piko-grok-arrow)">
+      <path id="piko-grok-start-edge" class="edge" d="M 96 176 V 208"/>
+      <path id="piko-grok-no-edge" class="edge" d="M 96 304 V 448"/>
+      <path id="piko-grok-yes-edge" class="edge" d="M 152 256 H 224 Q 232 256 232 264 V 352"/>
+      <path id="piko-grok-continue-edge" class="edge" d="M 232 416 V 448"/>
+    </g>
+
+    <!-- Branch labels sit beside the wire with opaque paper masks. -->
+    <rect x="168" y="224" width="40" height="24" fill="var(--paper)"/>
+    <text class="branch-label" x="176" y="240">はい</text>
+    <rect x="112" y="352" width="52" height="24" fill="var(--paper)"/>
+    <text class="branch-label" x="120" y="368">いいえ</text>
+
+    <g id="piko-grok-start" class="node">
+      <rect class="node-shape" x="40" y="128" width="112" height="48" rx="20"/>
+      <text class="node-name" x="96" y="148"><tspan x="96">Grokの</tspan><tspan x="96" dy="20">URL履歴が更新</tspan></text>
+    </g>
+    <g id="piko-grok-focus" class="node">
+      <path class="decision" d="M 96 208 L 152 256 L 96 304 L 40 256 Z"/>
+      <text class="node-name" x="96" y="252"><tspan x="96">Grokを</tspan><tspan x="96" dy="20">表示中？</tspan></text>
+    </g>
+    <g id="piko-grok-original" class="node">
+      <rect class="node-shape" x="184" y="352" width="96" height="64" rx="6"/>
+      <text class="node-name" x="232" y="380"><tspan x="232">元のURL判定</tspan><tspan x="232" dy="20">と画面遷移</tspan></text>
+    </g>
+    <g id="piko-grok-stop" class="node">
+      <rect class="node-shape" x="40" y="448" width="112" height="48" rx="20"/>
+      <text class="node-name" x="96" y="476">ここで終了</text>
+    </g>
+    <g id="piko-grok-normal" class="node">
+      <rect class="node-shape" x="184" y="448" width="96" height="48" rx="20"/>
+      <text class="node-name" x="232" y="476">通常の動作</text>
+    </g>
+
+    <g aria-label="凡例">
+      <path d="M 40 536 H 280" stroke="var(--rule-solid)" stroke-width="0.8"/>
+      <path class="decision" d="M 48 552 L 56 560 L 48 568 L 40 560 Z"/>
+      <text class="legend" x="68" y="564">追加した表示判定</text>
+    </g>
+  </svg>
+</body>
+</html>
