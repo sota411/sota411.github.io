@@ -94,22 +94,15 @@ describe("トップページの表示性能契約", () => {
     expect(existsSync(layoutPath)).toBe(true);
     expect(html).not.toMatch(/\.glb|src="_astro\/.*\.js/);
     expect(html).toMatch(
-      /<link\s+rel="preload"\s+href="img\/sig\/action\/frame-01.svg"\s+as="image"\s+fetchpriority="high"\s*\/?\s*>/,
+      /<link\s+rel="preload"\s+href="img\/sig\/rig.svg"\s+as="image"\s+fetchpriority="high"\s*\/?\s*>/,
     );
     expect(html).toContain('id="ambient-scene"');
     expect(html).not.toContain('class="art-window"');
-    const manifest = JSON.parse(
-      readFileSync(new URL("img/sig/action/frames.json", root), "utf8"),
-    );
-    expect(manifest.frames).toHaveLength(10);
-    for (const frame of manifest.frames) {
-      const svg = readFileSync(new URL(frame.svg, root), "utf8");
-      expect(svg).toContain("<path ");
-      expect(svg).not.toMatch(/<image\b|<foreignObject\b|data:image/);
-      expect(svg).toContain(`viewBox="0 0 ${frame.width} ${frame.height}"`);
-      expect(svg.length).toBeLessThan(2_000_000);
-      expect(existsSync(new URL(frame.png, root))).toBe(true);
-    }
+    const svg = readFileSync(new URL("img/sig/rig.svg", root), "utf8");
+    expect(svg).toContain("C");
+    expect(svg).not.toMatch(/<image\b|crispEdges|data:image/);
+    expect(svg.length).toBeLessThan(60_000);
+    expect(html).not.toContain("img/sig/action/");
   });
 
   it("既存のローカルフォントをswapで読み込み、外部フォントを要求しない", () => {
@@ -180,12 +173,15 @@ describe("トップページの表示性能契約", () => {
     }
   });
 
-  it("主要JavaScriptを既存の配信サイズから肥大化させない", () => {
-    const layout = readFileSync(layoutPath);
+  it("スクロールと輪郭変形のJavaScriptを合計10KB以内に収める", () => {
+    const layout = Buffer.concat([
+      readFileSync(layoutPath),
+      readFileSync(new URL("site-src/sig-rig.js", root)),
+    ]);
 
-    expect(layout.byteLength).toBeLessThanOrEqual(8_000);
+    expect(layout.byteLength).toBeLessThanOrEqual(10_000);
     expect(gzipSync(layout, { level: 9 }).byteLength).toBeLessThanOrEqual(
-      3_000,
+      4_000,
     );
   });
 

@@ -1,14 +1,15 @@
 # sota411.github.io
 
-sota411 のポートフォリオです。ページ全体にシグをモチーフにしたSVGの背景を配置し、スクロールに合わせて全身の10コマ、カメラ、エフェクトを動かします。制作物、プロフィール、インターンシップ、資格・称号、記事、連絡先を掲載しています。`capture-worker/` には `capture.sota411.me` で動かす Cloudflare Worker を置いています。
+sota411 のポートフォリオです。ページ全体にシグをモチーフにしたSVGの背景を配置し、スクロールに合わせて全身の輪郭、カメラ、エフェクトを連続的に動かします。制作物、プロフィール、インターンシップ、資格・称号、記事、連絡先を掲載しています。`capture-worker/` には `capture.sota411.me` で動かす Cloudflare Worker を置いています。
 
 ## 構成
 
 - `index.html`: 公開サイトのトップページです。Works のカードは静的 HTML で配信し、記事一覧だけを `publish.py` で更新します。
 - `site-src/motion.css` / `motion.js`: ページの見た目とスクロール演出です。ブラウザー標準のスクロール、固定背景、`requestAnimationFrame`、CSSの回転を使います。
-- `img/sig/action/source-atlas.png`: 元のポスターの中央のカットから生成した、溜め・跳躍・空中回転・手前への突き出し・着地を描いた10枚の原画です。
-- `img/sig/action/frame-*.png` / `frame-*.svg`: 原画を切り出した画像と、画素の色を保ったSVGパスです。`frames.json` に寸法と比較結果を記録しています。
-- `site-src/vectorize-sequence.py`: 上記のSVGを生成し、原寸で元画像と画素比較するスクリプトです。
+- `img/sig/rig.svg`: 元の立ち姿を曲線でトレースした、約21KBの背景用SVGです。白・紺・水色・赤の4色で描いています。
+- `site-src/sig-rig.js`: 足首・膝・腰・肩・頭など19の制御点を使って、全身の輪郭を変形します。溜め、伸び上がり、離地、着地、立ち姿への復帰を6つの姿勢で指定しています。
+- `site-src/build-sig-rig.py`: 生成原画から色ごとの輪郭を抽出し、Potraceで曲線に変換します。
+- `img/sig/action/`: 以前に生成した10コマと画素単位のSVGを、原画と比較用の資料として保存しています。現在の背景は `frame-01.png` を元にしています。
 - `_astro/`: 既存の配信資産です。トップページではローカルのBarlowフォントを使います。旧3DページのJavaScriptは読み込みません。
 - `articles/`: 記事の Markdown、生成済み HTML、記事用テンプレートを置きます。詳しくは `articles/README.md` を参照してください。
 - `capture-worker/`: Vault への URL やメモ保存、自己理解質問、学習ページを扱う Worker です。詳しくは `capture-worker/README.md` を参照してください。
@@ -23,7 +24,7 @@ npm run capture:test
 npm run questions:check
 ```
 
-`site:test` は、背景の先読み・原画10枚のSVG形式・寸法・容量、ローカルフォント、レスポンシブ画像、主要JavaScriptの容量、記事一覧の更新境界を検証します。
+`site:test` は、背景の先読み・曲線のSVG形式・容量、ローカルフォント、レスポンシブ画像、主要JavaScriptの容量、記事一覧の更新境界を検証します。
 
 ## ローカルで見る
 
@@ -38,30 +39,28 @@ python3 -m http.server 8765 --bind 127.0.0.1
 ブラウザーの操作確認には、インストール済みのPlaywright CLIを使います。上のサーバーを起動した状態で、リポジトリのルートから実行してください。
 
 ```bash
-mkdir -p output/sig-background
+mkdir -p output/sig-vector
 playwright-cli --session sig-check open http://127.0.0.1:8765/
 playwright-cli --session sig-check run-code "$(cat site-test/scroll-browser-check.js)"
 playwright-cli --session sig-check close
 ```
 
-ページ全体での背景表示、連続した回転と逆方向へのスクロール、作品への移動、スマホ幅、動きを減らす設定、JavaScriptなしの表示を確認します。Chromiumでも原画10枚とSVGを原寸で画素比較します。スクリーンショットを `output/sig-background/` に保存します。実行中に失敗した場合も、最後の `close` で検証用ブラウザーを閉じてください。
+ページ全体での背景表示、連続した回転と逆方向へのスクロール、作品への移動、スマホ幅、動きを減らす設定、JavaScriptなしの表示を確認します。100位置で身体の輪郭が変わること、近接する位置で形が飛ばないこと、最後に元の輪郭へ戻ることをChromiumで確認します。スクリーンショットを `output/sig-vector/` に保存します。実行中に失敗した場合も、最後の `close` で検証用ブラウザーを閉じてください。
 
 ## 確認版の範囲と再生成
 
-生成した原画10枚をすべて表示に使います。ポーズは10段階で切り替え、コマの間でもカメラの位置・拡大率・傾き、円弧、集中線を連続的に動かします。コマの切り替えには斜めの図形によるワイプを重ね、赤い手を突き出す場面と着地には別の衝撃エフェクトを付けています。全身の形そのものを連続的に補間する方式ではありません。100枚以上の中間原画はまだ制作していません。
+今回は、1枚の立ち姿を元にした「溜めて跳び、着地する」動作を制作しています。膝と腰を沈め、伸び上がって離地し、髪と服の裾にも追従する動きを付けています。ポーズ間では同じSVGの曲線を変形させます。
 
-SVGは各画素の色をパスとして保存し、画像を埋め込んでいません。10枚すべてで、生成原画と原寸でRGBの差分が0であることを確認しています。ただし、滑らかなベジェ曲線による描き直しではありません。原画は約397px角なので、拡大すると画素の輪郭が見えます。
+このSVGは画素の小さな四角形を並べたものではなく、拡大して描画できる曲線です。原画の輪郭をトレースし、塗りを4色に整理しています。原画との画素一致は保証していません。原画の顔・衣装・手足と、実際の表示サイズでの輪郭を目視で確認しています。空中での一回転や、大きく奥行きが変わる姿勢には追加の作画が必要です。
 
-この方式は原画の細部を残せますが、10枚のSVGを合わせて非圧縮約14MBあります。100枚へ拡張する前に、原画の解像度とSVGの容量・編集方法を見直す必要があります。
-
-再生成には、この端末にあるPython、Pillow、NumPy、`rsvg-convert`を使います。サイトの実行依存は追加していません。
+再生成には、この端末にあるPython、Pillow、NumPy、OpenCV、[Potrace](https://potrace.sourceforge.net/)を使います。Web側には新しい依存パッケージを追加していません。輪郭の変形は、[Moving Least Squaresの論文](https://www.cs.rice.edu/~jwarren/research/mls.pdf)のアフィン変形に基づいています。各制御点の影響を初期化時に計算し、再生中はその値を再利用します。
 
 ```bash
-python3 site-src/vectorize-sequence.py
+python3 site-src/build-sig-rig.py
 ```
 
-- 背景とエフェクトの配置は `site-src/motion.css`、10コマのカメラ位置は `site-src/motion.js` の `camera` で変更します。
-- 原画を差し替える場合は、同じ動作の5列×2行の画像を使い、各コマの境界とキャラクターの収まりを目視で確認してください。
+- 色とエフェクトの配置は `site-src/motion.css` で変更します。キャラクターとエフェクトの4色をそろえてください。
+- 動作は `site-src/sig-rig.js` の `controls` と `poses`、カメラは `site-src/motion.js` で調整します。
 - 記事一覧の `ARTICLES_START` / `ARTICLES_END` コメントは、`publish.py` が使うため残してください。
 
 操作の設計では、[SHIG 7「ユーザーの主導権」](https://www.sociomedia.co.jp/9058)に沿って作品への直接移動と演出の切り替えを用意し、[SHIG 64「トランジションは両方向につける」](https://www.sociomedia.co.jp/9711)に沿ってスクロールを戻したときの表示をそろえています。実装にはMDNの [`position`](https://developer.mozilla.org/en-US/docs/Web/CSS/position)、[`requestAnimationFrame`](https://developer.mozilla.org/en-US/docs/Web/API/Window/requestAnimationFrame)、[`prefers-reduced-motion`](https://developer.mozilla.org/en-US/docs/Web/CSS/@media/prefers-reduced-motion) を参照しています。
