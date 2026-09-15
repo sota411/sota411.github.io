@@ -1,6 +1,6 @@
 # Capture Mobile 開発ドキュメント
 
-モバイルアプリ開発 最終課題  
+モバイルアプリ開発 最終課題\
 作成日: 2026年9月1日
 
 ## Capture Mobileは、思いつきとURLをAndroidから個人Vaultへ残せるようにした
