@@ -1,26 +1,26 @@
 ---
-title: Codexの選択UIを自分用にforkしてcodex-customにした
+title: Codexの選択UIを4択にするためforkしてcodex-customを作った
 date: 2026-06-01
-description: Codex CLI の選択UIを 4択 + 自由記述にし, 通常版と分けて codex-custom として使うまでのメモ.
+description: Codex CLIの選択UIを4択と自由記述に変更し、通常版と分けてcodex-customとして動かすまでの手順。
 ---
 
-## きっかけ
+## はじめに
 
-Codex の Plan Mode では, 確認用の選択肢が「3つ + 自由記述」で出る.
+CodexのPlan Modeを使うと、確認用の選択肢として「3つ + 自由記述」が表示されます。
 
-これが地味に足りなかった. 実装方針を選ぶときに, 「推奨案」「保守的な案」「速い案」だけで終わらせると, もう一つの現実的な案が自由記述に流れがちだった. 逆に, 毎回20個も候補がほしいわけではない.
+開発中に実装方針を選ぶ際、「推奨案」「保守的な案」「速い案」を並べると、もう一つの現実的な案が自由記述へ流れてしまうことがありました。
 
-最初はプロンプトに「4択で出して」と書けば済むと思っていた. ただ, 選択肢数は tool schema と実行時バリデーションにも出てくる. ここをモデルへのお願いだけで合わせると, 失敗したときにどこが悪いのか分かりにくい.
+プロンプトに「4択で出して」と書けば済むと思っていましたが、選択肢数はtool schemaや実行時のバリデーションにも定義されています。モデルへの指示だけで合わせようとすると、失敗した際に原因の切り分けが難しくなります。
 
-それで Codex CLI を fork して, `request_user_input` 周りを自分用に変えた.
+そこでCodex CLIをforkし、`request_user_input`周りを修正することにしました。
 
-## 変えたこと
+## 変更した内容
 
-まず既定を `4択 + Custom answer` にした.
+既定のUIを「4択 + Custom answer」に変更しました。
 
-自由記述欄は, モデルが `isOther` のような特別な選択肢を出す方式にはしなかった. クライアント側で最後に足す. その方が, モデル出力の揺れに引っ張られない.
+自由記述欄はクライアント側で最後に結合します。モデルに`isOther`のような選択肢を出力させる方式を避け、モデル出力の揺れに引きずられないようにするためです。
 
-選択肢数は config で変えられる.
+選択肢の数は設定ファイルで変更できます。
 
 ```toml
 [tools.experimental_request_user_input]
@@ -28,9 +28,9 @@ default_options_count = 4
 max_questions = 3
 ```
 
-`default_options_count` は通常の選択肢数. `max_questions` は1回の確認UIに出せる質問数の上限.
+`default_options_count`は通常の選択肢数、`max_questions`は1回の確認UIに出せる質問数の上限です。
 
-候補を多めに並べたいなら, 次のようにもできる.
+候補を多く並べたい場合は、数値を増やして設定します。
 
 ```toml
 [tools.experimental_request_user_input]
@@ -38,37 +38,33 @@ default_options_count = 20
 max_questions = 3
 ```
 
-`0` はエラーにした. 選択肢数や質問数上限が0だと UI として成立しないので, schema と実行時バリデーションの両方で落とす.
+なお、選択肢数や質問数上限に`0`を指定した場合はエラーとします。UIとして成立しないため、schemaと実行時バリデーションの双方で弾くように実装しました。
 
-## 通常版を置き換えなかった理由
+## 通常版と分けて動かす
 
-最初は, build したバイナリをそのまま `codex` として置き換える案も考えた.
+ビルドしたバイナリで公式の`codex`を上書きせず、別名で共存させます。fork版は実験用なので、普段使っている設定や履歴、認証情報を公式版と分け、`~/.codex/config.toml`の破損による影響を避けるためです。
 
-やめた理由は切り分けのしやすさ. fork 版は実験用なので, 公式版と設定, 履歴, 認証情報を混ぜたくなかった. 普段使いの `~/.codex/config.toml` を壊すと, Codex 全体の作業に影響する.
+fork版のコマンド名は`codex-custom`にしました。
 
-fork 版は `codex-custom` という別名にした.
-
-ここでは fork した repository の場所を `$CODEX_FORK_DIR` と書く.
+forkしたリポジトリのパスを`$CODEX_FORK_DIR`として、シンボリックリンクを作成します。
 
 ```bash
 ln -sf "$CODEX_FORK_DIR/codex-rs/target/debug/codex" "$HOME/.local/bin/codex-custom"
 ```
 
-`CODEX_HOME` も分ける.
+設定ディレクトリは環境変数で分離します。
 
 ```bash
 CODEX_HOME="$HOME/.codex-custom" codex-custom
 ```
 
-通常版は `~/.codex`, fork 版は `~/.codex-custom` を見る. これなら, fork 版がおかしくなっても通常版へ戻れる.
+通常版は`~/.codex`を参照し、fork版は`~/.codex-custom`を参照します。これならfork版に問題が起きても通常版へ戻せます。
 
-## alias ではなく function にした
+## 起動コマンドをshell functionにする
 
-普段は `cdxyolo` という zsh のショートカットで Codex を起動していた.
+普段はzshのショートカットである`cdxyolo`でCodexを起動していました。
 
-もともとの `cdxyolo` は alias だった. alias だと, `-f` が付いたときだけ fork 版に切り替えるような分岐を書きにくい.
-
-そのため, `cdxyolo` を shell function に変えた.
+元の`cdxyolo`はaliasでしたが、`-f`オプションを渡したときだけfork版に切り替える分岐を書くため、shell functionに変更しました。
 
 ```zsh
 cdxyolo() {
@@ -81,46 +77,40 @@ cdxyolo() {
 }
 ```
 
-これで, いつもの作業は `cdxyolo`, fork 版を使うときだけ `cdxyolo -f` にできる.
+これで普段の作業は`cdxyolo`、fork版を試すときだけ`cdxyolo -f`で起動できます。
 
-完全に別コマンドへ分ける案もあった. ただ, 使い分けの粒度は「この作業だけ fork 版で試す」くらいなので, 入口は `cdxyolo` のままにした.
+## symlinkの参照先を確認する
 
-## symlink が古い作業ディレクトリを見ていた
-
-途中で, `codex-custom` の symlink が古い checkout を見ていることに気づいた.
+作業中、`codex-custom`のシンボリックリンクが古い作業ディレクトリを参照していることに気づきました。
 
 ```text
 ~/.local/bin/codex-custom
 -> <old-checkout>/codex-rs/target/debug/codex
 ```
 
-この状態では, GitHub 側の fork を更新しても手元の `codex-custom` は変わらない. コードは新しいのに, 起動しているバイナリは古いままになる.
+この状態では、GitHub側のforkリポジトリを更新しても手元のバイナリは古いままになります。
 
-今後は fork した repository を正にして, symlink もその build 成果物を見るようにした.
+forkしたリポジトリを正とし、シンボリックリンクをビルド成果物に向けて張り直しました。
 
 ```bash
 ln -sf "$CODEX_FORK_DIR/codex-rs/target/debug/codex" "$HOME/.local/bin/codex-custom"
 ```
 
-## 公式版の更新に追従する
+## GitHub Actionsでupstreamに追従する
 
-fork すると, 公式 Codex の更新をどう取り込むかが残る.
+fork版を運用すると、公式Codexの更新を取り込む作業が発生します。
 
-手でやるなら, `openai/codex` を fetch して merge し, conflict を直して build すればよい. ただ, これは忘れる.
+手作業で`openai/codex`をfetchしてmergeし、ビルドする方法もありますが、手動だと忘れるためGitHub ActionsでPRを作成するワークフローを追加しました。
 
-なので GitHub Actions で upstream 追従用の PR を作るようにした.
+ワークフローの処理は以下の通りです。
 
-workflow がやることは次の通り.
+- `openai/codex`の`main`をfetchする
+- fork側の`main`にmergeする
+- `request_user_input`周りのテストを実行する
+- `cargo build --bin codex`を実行する
+- 通れば`bot/upstream-sync`からPRを作成する
 
-- `openai/codex` の `main` を fetch する
-- fork 側の `main` に merge する
-- `request_user_input` 周りのテストを実行する
-- `cargo build --bin codex` を実行する
-- 通れば `bot/upstream-sync` から PR を作る
-
-GitHub-hosted Actions は自分のPCではないので, 手元の `codex-custom` バイナリまでは更新できない.
-
-PR を merge したら, 手元では build と symlink 更新だけをやる.
+手元のPCのバイナリ更新までは自動化できないため、PRをマージした後に手元でビルドとシンボリックリンクの更新を行います。
 
 ```bash
 git pull
@@ -130,12 +120,4 @@ ln -sf "$CODEX_FORK_DIR/codex-rs/target/debug/codex" "$HOME/.local/bin/codex-cus
 codex-custom --version
 ```
 
-PR 作成とテストまでは自動化する. 自分のPCへ反映する最後のところだけ手でやる.
-
-## 作ってみて
-
-やったこと自体は小さい. 3択を4択にし, 必要なら config で変えられるようにしただけとも言える.
-
-ただ, 通常版と分けて `cdxyolo -f` で起動できるようにしたので, 普段の Codex を壊さずに試せる. ここを分けたのが一番効いている.
-
-fork はすぐ便利になる一方で, 公式更新に追いつく手間も増える. 今回はその手間を GitHub Actions の PR 作成まで寄せて, 最後の build だけを手元に残した.
+PR作成とテストを自動化し、PCへの反映作業だけを手元に残しました。
