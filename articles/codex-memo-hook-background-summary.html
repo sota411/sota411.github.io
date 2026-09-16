@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="format-detection" content="telephone=no">
     <title>Codexのmemo.md強制をblockからバックグラウンド要約に作り直した — Sota411</title>
-    <meta name="description" content="Stop hookでmemo.md未完了ならCodexを終了させない仕組みを, 運用後に出た問題をきっかけにバックグラウンド要約方式へ作り直した記録です.">
+    <meta name="description" content="Stop hookでCodexの終了を止める方式で起きていたコンテキスト圧迫や最終出力のすり替わりを解消するため, バックグラウンドの子プロセスで要約してmemo.mdを更新する方式に作り直した記録.">
     <link rel="icon" href="../img/profile.jpg">
     <link rel="apple-touch-icon" href="../img/profile.jpg">
     <meta name="theme-color" content="#fafafa">
@@ -58,21 +58,17 @@
         <article class="article-page__content">
           <div class="article-page__body">
 <h2 id="section-1">背景</h2>
-<p>以前, Codexで作業をした際に, 進捗や試行錯誤, 実装の背景などを保持するために, <code>memo.md</code> を自動で更新するhookを作成した.</p>
+<p>以前, Codexでの作業ログや判断の経緯を残すため, 終了時に<code>memo.md</code>を更新させるhookを作成した.</p>
 <p class="article-link-card-wrap"><a class="article-link-card" href="https://sota411.me/articles/codex-memo-hooks.html"><span class="article-link-card__text"><span class="article-link-card__domain">sota411.me</span><span class="article-link-card__url">https://sota411.me/articles/codex-memo-hooks.html</span></span><span class="article-link-card__action" aria-hidden="true">↗</span></a></p>
-<p>アイデア自体はよかったものの, しばらく使い続けると別の課題が積み上がってきた. 今回はその問題を潰すために, 仕組みを刷新した話である.</p>
-<h2 id="section-2">運用して出てきた3つの課題</h2>
-<ol>
-<li>私自身がプロンプトを送信するたびに, <code>UserPromptSubmit</code>でテンプレを注入し, それをCodex自身が埋めるという仕組みだったため, main agentのコンテクストが圧迫されてしまっていた.</li>
-<li>実装についての簡単な質問や, 確認をしたいだけのシーンでも, hookが発火してしまい, 余計な要約が増えてしまっていた.</li>
-<li>出力の最後に<code>memo.md</code>への書き込みが起きる仕組みであったため, 送信したプロンプトへの回答を出力してほしいのに, 「memo.mdを更新した」ことが最終的な出力になってしまうことがあった.</li>
-</ol>
-<h2 id="section-3">誰が書くかを変える</h2>
-<p>浮かび上がってきた課題に共通している原因として, 作業しているagent自身に, 同じターンの中でメモを書かせていたことだと考えた.</p>
-<p>そこで方針を変え, メインのagentは<code>memo.md</code>を一切触らず, <code>Stop</code> hookがバックグラウンドで別プロセスを起動し, 起動したagentで <code>memo.md</code> を書くという仕組みに変えた.</p>
-<p>main agentからすると, <code>memo.md</code> は一切触れることがなくなり, コンテクストも圧迫しなければ, 最終的な回答が「memo.mdを更新した」ことにすり替わることもなくなる.</p>
-<h2 id="section-4">Stop hookでターンを分類する</h2>
-<p><code>Stop</code>はまずセッションのJSONLから, 今回のturnに対応する行を切り出す. <code>task_started</code>から<code>task_complete</code>か<code>turn_aborted</code>までがそのturnの範囲になる.</p>
+<p>アイデア自体はよかったものの, しばらく使い続けると作業の邪魔になる場面が目立ってきた.</p>
+<p>特に困ったのは, 質問への回答を求めてプロンプトを送信したのに, 出力の最後に<code>memo.md</code>の書き込みが起きて「memo.mdを更新した」という報告で終わってしまうことだった. 回答を確認したいのにメモ更新の報告で返されるのは使い勝手が悪い.</p>
+<p>ほかにも, 送信ごとに<code>UserPromptSubmit</code>でテンプレを注入してCodex自身に埋めさせていたためメインエージェントのコンテキストを圧迫していたことや, 簡単な質問や確認だけのターンでもhookが発火して余計な要約が増える問題もあった.</p>
+<h2 id="section-2">誰が書くかを変える</h2>
+<p>出てきた課題に共通していた原因は, 作業しているエージェント自身に, 同じターンの中でメモを書かせていたことだった.</p>
+<p>そこで方針を変え, メインのエージェントは<code>memo.md</code>に一切触らず, <code>Stop</code> hookがバックグラウンドで別プロセスを起動し, そのプロセスで要約を書き込む仕組みにした.</p>
+<p>メインのエージェントからテンプレートを渡してメモを記入させる処理を外したことで, メモ書きによるコンテキスト圧迫を抑え, 最終的な回答がメモ更新の報告にすり替わるのを防げる.</p>
+<h2 id="section-3">Stop hookでターンを分類する</h2>
+<p><code>Stop</code> hookが呼ばれると, まずセッションのJSONLファイルから該当ターンの行を切り出す. <code>task_started</code>から<code>task_complete</code>または<code>turn_aborted</code>までが1ターンの範囲になる.</p>
 <pre class="code-block"><span class="code-block__label">python</span><code class="language-python">def extract_turn_slice(session_path: Path, turn_id: str) -&gt; list[dict]:
     records, in_turn = [], False
     for line in session_path.open(encoding="utf-8"):
@@ -91,13 +87,13 @@
             records.append(record)
     return records
 </code></pre>
-<p>このスライスを見て, ファイルを変えたターンかどうかを判定する. <code>apply_patch</code>やパッチ成功イベントがあれば即座に「変更あり」. コマンド実行は<code>cat</code>や<code>rg</code>のような読み取り専用コマンドの一覧と照合し, それ以外は変更ありとみなす.</p>
+<p>このログを基に, ファイルを変更したターンかどうかを判定する. <code>apply_patch</code>やパッチ成功イベントがあれば変更ありとみなす. コマンド実行は読み取り専用コマンドの一覧と照合する.</p>
 <pre class="code-block"><span class="code-block__label">python</span><code class="language-python">READ_ONLY_COMMANDS = {"rg", "grep", "cat", "ls", "head", "tail", "wc", "find", "jq", "stat", "diff", ...}
 </code></pre>
-<p>ここで迷ったのは, 一覧にないコマンドをどちらに倒すかである. 記録漏れの方が, 余計な要約1回より困る. なので未知のコマンドは全部「変更あり」に倒した. 分類ミスが疑わしければ, あとでリストに足せばいい話にした.</p>
-<p>質問だけで終わったターンはここでスキップされ, <code>memo.md</code>には何も起きない.</p>
-<h2 id="section-5">バックグラウンドの要約プロセス</h2>
-<p>変更ありと判定されたターンだけ, <code>subprocess.Popen</code>で別プロセスを起動して即座に<code>Stop</code>は終わる.</p>
+<p>一覧にない未知のコマンドをどう扱うかは迷ったが, 記録漏れの方が余計な要約1回より困るため, 未知のコマンドはすべて変更ありとして扱うことにした. 分類ミスが気になれば後からリストへコマンドを足せばよい.</p>
+<p>質問だけで終わったターンはこの判定でスキップされ, <code>memo.md</code>は更新されない.</p>
+<h2 id="section-4">バックグラウンドの要約プロセス</h2>
+<p>変更ありと判定されたターンのみ, <code>subprocess.Popen</code>で別プロセスを起動して即座に<code>Stop</code> hookを終了させる.</p>
 <pre class="code-block"><span class="code-block__label">python</span><code class="language-python">subprocess.Popen(
     [sys.executable, __file__, "summarize", str(job_path)],
     stdin=subprocess.DEVNULL,
@@ -111,12 +107,16 @@
   -c features.hooks=false -m gpt-5.5 -c 'model_reasoning_effort="low"' \
   --color never -o out.md
 </code></pre>
-<p><code>features.hooks=false</code>を付けたのは, この子プロセス自身が自分の<code>Stop</code> hookを再度呼んで無限に増殖するのを防ぐためである. <code>--ephemeral</code>でセッションファイルも残さないようにした.</p>
-<h2 id="section-6"><code>#nomemo</code>と<code>#memo</code>で例外を作る</h2>
-<p>自動判定だけに頼ると, ｢記録したいこと｣と｢記録したくないこと｣を区別するのが難しい.</p>
-<p>そこで, ユーザープロンプトに<code>#nomemo</code>があれば, ファイルを変えたターンでも記録をスキップする. <code>#memo</code>があれば, 読み取りだけのターンでも強制的に記録する. 両方書かれていたら<code>#nomemo</code>を優先させた.</p>
-<h2 id="section-7">実際に動かして確認したこと</h2>
-<p>テスト用のフォルダで, <code>DEFAULT_TIMEOUT</code>を30から60に変えるという想定の抜粋を<code>summarize</code>に直接渡してみた.</p>
+<p>子プロセス自身が自分の<code>Stop</code> hookを呼んで無限に増殖するのを防ぐため, <code>features.hooks=false</code>を指定した. セッションファイルが無駄に残らないよう<code>--ephemeral</code>も付けている.</p>
+<h2 id="section-5">#nomemoと#memoで例外を作る</h2>
+<p>自動判定だけに頼ると個別の事情に対応しきれないため, プロンプトにフラグを書いて判定を上書きできるようにした.</p>
+<ul>
+<li><code>#nomemo</code>: ファイルを変更したターンでも記録をスキップする</li>
+<li><code>#memo</code>: 読み取りだけのターンでも強制的に記録する</li>
+<li>両方書かれていた場合は<code>#nomemo</code>を優先する</li>
+</ul>
+<h2 id="section-6">実際に動かして確認したこと</h2>
+<p>テスト用のフォルダで, <code>DEFAULT_TIMEOUT</code>を30から60に変える想定の抜粋データを<code>summarize</code>に直接渡して動作を確認した.</p>
 <pre class="code-block"><span class="code-block__label">markdown</span><code class="language-markdown">## 2026-07-08 06:45 - Codex turn e2e-turn
 &lt;!-- codex-memo:done session=e2e-session turn=e2e-turn --&gt;
 - 要件・完了条件: `config.py` の `DEFAULT_TIMEOUT` を `30` から `60` に変更し, 関連テストも修正すること.
@@ -127,10 +127,10 @@
 - 残課題・次回引き継ぎ: 抜粋内では追加の失敗テストや未対応ファイルは示されておらず, 指定範囲の変更と確認は完了している.
 &lt;!-- /codex-memo:done --&gt;
 </code></pre>
-<p>セッションファイルが増えていないこと(<code>--ephemeral</code>が効いていること), 同じturnで2回<code>Stop</code>が呼ばれても要約プロセスが2度起動しないこと, <code>pre-commit</code>検証が新旧どちらのブロックにも通ることも, ユニットテスト23本と合わせて確認した.</p>
-<h2 id="section-8">やってみて分かったこと</h2>
-<p>前回の設計は「main agentに書かせて, 書いていなければturnを終了させない」だったが, 今回は「main agentに書かせずに後から別プロセスに書かせる」という設計に移行した.</p>
-<p>残っている課題として, バックグラウンドでの<code>memo.md</code>の更新が失敗しても, main agentや私には通知が来ないため, ログを見に行かない限り, 記録漏れに気づけないという問題がある. そういった観点では, 前回の設計にも良さはあったと感じている. 今回はログを<code>~/.cache/codex-memo-guard/logs/</code>に残す形で妥協したが, ここは正直, もっとベストプラクティスがありそうだと感じている.</p>
+<p>セッションファイルが増えていないこと, 同じターンで2回<code>Stop</code>が呼ばれても要約プロセスが重複起動しないこと, <code>pre-commit</code>検証が新旧どちらのフォーマットでも通ることも, ユニットテスト23本と合わせて確認した.</p>
+<h2 id="section-7">やってみて分かったこと</h2>
+<p>メインエージェントに書かせずに後から別プロセスで書かせる設計に変えたことで, メインのエージェント自身がメモ更新に巻き込まれる動きはなくなった.</p>
+<p>ただ, バックグラウンドの要約処理が失敗してもメインエージェントや自分には通知されないため, ログを見に行かないと記録漏れに気づけない問題が残っている. 目の前で確実に止めて書かせていた前のblock設計なら終了時にすぐ気づけたため, その点では前回の仕組みにも良さがあった. 今回はログを<code>~/.cache/codex-memo-guard/logs/</code>に残す運用にした.</p>
           </div>
           <div class="article-page__footer">
             <a href="../index.html">← トップページに戻る</a>
@@ -140,13 +140,12 @@
         <p class="article-page__toc-title">Sections</p>
         <ol class="article-page__toc-list">
           <li><a href="#section-1">背景</a></li>
-          <li><a href="#section-2">運用して出てきた3つの課題</a></li>
-          <li><a href="#section-3">誰が書くかを変える</a></li>
-          <li><a href="#section-4">Stop hookでターンを分類する</a></li>
-          <li><a href="#section-5">バックグラウンドの要約プロセス</a></li>
-          <li><a href="#section-6">#nomemoと#memoで例外を作る</a></li>
-          <li><a href="#section-7">実際に動かして確認したこと</a></li>
-          <li><a href="#section-8">やってみて分かったこと</a></li>
+          <li><a href="#section-2">誰が書くかを変える</a></li>
+          <li><a href="#section-3">Stop hookでターンを分類する</a></li>
+          <li><a href="#section-4">バックグラウンドの要約プロセス</a></li>
+          <li><a href="#section-5">#nomemoと#memoで例外を作る</a></li>
+          <li><a href="#section-6">実際に動かして確認したこと</a></li>
+          <li><a href="#section-7">やってみて分かったこと</a></li>
         </ol>
       </nav>
       </div>

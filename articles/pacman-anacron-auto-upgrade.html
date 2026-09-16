@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="format-detection" content="telephone=no">
     <title>pacmanの自動更新をcronからanacronへ移した — Sota411</title>
-    <meta name="description" content="Arch Linux の pacman 自動更新を root cron から anacron 配下の cron.daily へ移し, 03:00 固定実行の取りこぼしを避けるようにした記録です.">
+    <meta name="description" content="Arch Linuxのpacman自動更新をroot cronからanacron配下のcron.dailyへ移し, 03:00固定実行による取りこぼしを避けるようにした記録.">
     <link rel="icon" href="../img/profile.jpg">
     <link rel="apple-touch-icon" href="../img/profile.jpg">
     <meta name="theme-color" content="#fafafa">
@@ -58,21 +58,20 @@
         <article class="article-page__content">
           <div class="article-page__body">
 <h2 id="section-1">やりたかったこと</h2>
-<p>Arch Linux のパッケージ更新を自動で回すために, root の crontab に次の設定を入れていた.</p>
+<p>Arch Linuxのパッケージ更新を自動で回すため, rootのcrontabに次の設定を入れていた.</p>
 <pre class="code-block"><span class="code-block__label">cron</span><code class="language-cron">0 3 * * * /usr/bin/pacman -Syu --noconfirm
 </code></pre>
-<p>毎日 03:00 に <code>pacman -Syu --noconfirm</code> を実行する設定である. 実際に動作していることは <code>cronie</code> のログと <code>/var/log/pacman.log</code> で確認した.</p>
+<p>毎日03:00に<code>pacman -Syu --noconfirm</code>を実行する設定である. ジョブ自体の動作は<code>cronie</code>のログと<code>/var/log/pacman.log</code>で確認できていた.</p>
 <pre class="code-block"><span class="code-block__label">text</span><code class="language-text">Jun 01 03:00:00 lenovo-pc CROND[1094562]: (root) CMD (/usr/bin/pacman -Syu --noconfirm)
 Jun 01 03:01:08 lenovo-pc CROND[1094559]: (root) CMDEND (/usr/bin/pacman -Syu --noconfirm)
 </code></pre>
 <pre class="code-block"><span class="code-block__label">text</span><code class="language-text">[2026-06-01T03:00:00+0900] [PACMAN] Running '/usr/bin/pacman -Syu --noconfirm'
 [2026-06-01T03:00:24+0900] [ALPM] transaction completed
 </code></pre>
-<p>問題は, cron は指定時刻にマシンが起動していないとその回の実行が飛ぶことだった. 自分の PC は常時稼働サーバーではないので, 03:00 固定よりも「1日1回, 実行可能な時間帯に起動していれば実行する」ほうが目的に合っている.</p>
+<p>cronの実行自体は成功していたものの, 自分のPCを起動している時間に日次更新したいという目的には合っていなかった. 03:00にPCの電源が落ちているとその日の実行が飛んでしまうため, 起動している時間帯に更新を拾える仕組みへ移すことにした.</p>
 <h2 id="section-2">anacronを使う理由</h2>
-<p><code>anacron</code> は日単位の周期でコマンドを実行するための仕組みで, cron と違ってマシンが常時起動している前提を置かない. Arch manual pages でも <code>does not assume that the machine is running continuously</code> と説明されている.</p>
-<p>今回の目的は「03:00 ちょうどに実行すること」ではなく, 「03:00 から 22:00 の間に起動していれば日次更新が走ること」だった. そのため, root crontab に時刻固定で書くより, 既存の <code>/etc/anacrontab</code> が呼び出す <code>/etc/cron.daily</code> に置く方針にした.</p>
-<p>この環境の <code>/etc/anacrontab</code> は次の内容だった.</p>
+<p><code>anacron</code>は日単位の周期でコマンドを実行する仕組みで, Arch manual pagesにも<code>does not assume that the machine is running continuously</code>と説明されている.</p>
+<p>手元の<code>/etc/anacrontab</code>を確認したところ, 次の設定になっていた.</p>
 <pre class="code-block"><span class="code-block__label">text</span><code class="language-text">SHELL=/bin/sh
 PATH=/sbin:/bin:/usr/sbin:/usr/bin
 MAILTO=root
@@ -83,31 +82,31 @@ START_HOURS_RANGE=3-22
 7	25	cron.weekly		nice run-parts /etc/cron.weekly
 @monthly 45	cron.monthly		nice run-parts /etc/cron.monthly
 </code></pre>
-<p><code>cron.daily</code> は 1 日周期で, 基本の 5 分遅延に加えて <code>RANDOM_DELAY=45</code> の範囲で追加遅延が乗る. 実行可能な時間帯は <code>START_HOURS_RANGE=3-22</code> なので, この設定では 03:00 から 22:00 の間に日次ジョブが走る. この時間帯を丸ごと逃した日は, <code>anacrontab(5)</code> の説明どおりその日のジョブは実行されない.</p>
-<h2 id="section-3">移行内容</h2>
-<p>まず <code>/etc/cron.daily/pacman-system-upgrade</code> を作った.</p>
+<p><code>cron.daily</code>は1日周期で, 基本の5分遅延に<code>RANDOM_DELAY=45</code>による追加遅延が乗る. 実行時間帯は<code>START_HOURS_RANGE=3-22</code>なので, 03:00から22:00の間にPCが起動していれば日次ジョブが走る. この時間帯を丸ごと逃した日は, <code>anacrontab(5)</code>の説明通りその日のジョブは実行されない.</p>
+<p>この設定であれば, 03:00固定のcronと違って日中の稼働時間に日次更新を任せられる. 既存の<code>/etc/anacrontab</code>が呼び出す<code>/etc/cron.daily</code>にスクリプトを置く方針にした.</p>
+<h2 id="section-3">移行作業</h2>
+<p>まず<code>/etc/cron.daily/pacman-system-upgrade</code>を作った.</p>
 <pre class="code-block"><span class="code-block__label">sh</span><code class="language-sh">#!/bin/sh
 set -eu
 
 exec /usr/bin/pacman -Syu --noconfirm
 </code></pre>
-<p><code>set -eu</code> を入れて, 未定義変数や途中失敗を隠さないようにした. 最後は <code>exec</code> で <code>pacman</code> に置き換えているので, <code>pacman</code> の終了ステータスがそのままジョブの終了ステータスになる.</p>
-<p>次に, root crontab から同じ更新処理を消した. 同じ <code>pacman -Syu</code> が cron と anacron の両方から走ると二重実行になるためである.</p>
-<p>移行後の root crontab は空になった.</p>
+<p><code>set -eu</code>を入れて, 未定義変数や途中のエラーで停止するようにした. 末尾は<code>exec</code>で<code>pacman</code>プロセスに置き換えているため, <code>pacman</code>の終了ステータスがそのままジョブの結果になる.</p>
+<p>二重実行を避けるため, root crontabから同じ更新処理を消した.</p>
 <pre class="code-block"><span class="code-block__label">text</span><code class="language-text">no crontab for root
 </code></pre>
-<h2 id="section-4">確認したこと</h2>
-<p><code>run-parts --test /etc/cron.daily</code> で, 追加したスクリプトが日次ジョブとして拾われることを確認した.</p>
+<h2 id="section-4">設定の確認</h2>
+<p><code>run-parts --test /etc/cron.daily</code>を実行し, 追加したスクリプトが日次ジョブとして拾われることを確認した.</p>
 <pre class="code-block"><span class="code-block__label">text</span><code class="language-text">/etc/cron.daily/pacman-system-upgrade
 </code></pre>
-<p>スクリプト自体の権限も確認した.</p>
+<p>スクリプトの実行権限も確認している.</p>
 <pre class="code-block"><span class="code-block__label">text</span><code class="language-text">-rwxr-xr-x 1 root root 57 Jun  1 03:48 /etc/cron.daily/pacman-system-upgrade
 </code></pre>
-<p>さらに <code>anacron -T</code> で <code>/etc/anacrontab</code> の構文検査を通した. <code>anacron -T</code> は設定ファイルが有効なら終了コード 0 を返すため, 今回の設定は構文上問題なかった.</p>
-<p>最後に <code>sh -n /etc/cron.daily/pacman-system-upgrade</code> でシェルスクリプトの構文も確認した.</p>
+<p><code>/etc/anacrontab</code>の構文検査は<code>anacron -T</code>で通した. 設定ファイルが有効なら終了コード0を返すため, 構文上の問題はなかった. スクリプト自体の構文も<code>sh -n /etc/cron.daily/pacman-system-upgrade</code>でチェックした.</p>
+<p>なお, ここで確認したのは設定や権限の正しさであり, 移行後にanacron経由で定期実行が走ったログはまだ観測していない. 実際の更新ログは今後の稼働時に確認する.</p>
 <h2 id="section-5">注意点</h2>
-<p><code>pacman --noconfirm</code> は確認を飛ばすため, 手元でログを見る前提の設定である. pacman の manual でも <code>--noconfirm</code> は確認メッセージを迂回するオプションで, スクリプトから実行したい場合以外は良い考えではないと説明されている.</p>
-<p>そのため, この設定は「自分の Arch Linux PC で, pacman ログを後から確認する」用途に限定している. 管理対象が複数台ある場合や, 失敗通知まで含めたい場合は, <code>systemd timer</code> と dedicated service に分けた方が追跡しやすい.</p>
+<p><code>pacman --noconfirm</code>は対話確認を飛ばすオプションであるため, 手元でログを確認する前提の設定である. pacmanのマニュアルでも, <code>--noconfirm</code>はスクリプトから実行したい場合以外は良い考えではないと説明されている.</p>
+<p>そのため, この設定は自分のPCでpacmanログを後から確認する用途に限定している. 管理対象が複数台ある場合や失敗通知まで含めたい場合は, <code>systemd timer</code>と専用のserviceに分けた方が追跡しやすい.</p>
 <h2 id="section-6">参考</h2>
 <ul>
 <li><a href="https://man.archlinux.org/man/anacron.8.en">anacron(8) - Arch manual pages</a></li>
@@ -125,8 +124,8 @@ exec /usr/bin/pacman -Syu --noconfirm
         <ol class="article-page__toc-list">
           <li><a href="#section-1">やりたかったこと</a></li>
           <li><a href="#section-2">anacronを使う理由</a></li>
-          <li><a href="#section-3">移行内容</a></li>
-          <li><a href="#section-4">確認したこと</a></li>
+          <li><a href="#section-3">移行作業</a></li>
+          <li><a href="#section-4">設定の確認</a></li>
           <li><a href="#section-5">注意点</a></li>
           <li><a href="#section-6">参考</a></li>
         </ol>

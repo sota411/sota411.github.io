@@ -5,8 +5,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="format-detection" content="telephone=no">
-    <title>ポートフォリオにブログ機能を追加しました — Sota411</title>
-    <meta name="description" content="ポートフォリオサイトに記事を書いて公開できる機能を追加しました. Markdownから自前でHTMLに変換する仕組みについて技術的に紹介します.">
+    <title>ポートフォリオにブログ機能を追加した — Sota411</title>
+    <meta name="description" content="ポートフォリオサイトに記事を書いて公開できる機能を追加しました. Markdownから自前でHTMLに変換する仕組みを紹介します.">
     <link rel="icon" href="../img/profile.jpg">
     <link rel="apple-touch-icon" href="../img/profile.jpg">
     <meta name="theme-color" content="#fafafa">
@@ -53,17 +53,18 @@
     <main class="article-page">
       <a href="../index.html#articles" class="article-page__back">← Back to Articles</a>
       <p class="article-page__date">2026-03-02</p>
-      <h1 class="article-page__title">ポートフォリオにブログ機能を追加しました</h1>
+      <h1 class="article-page__title">ポートフォリオにブログ機能を追加した</h1>
       <div class="article-page__layout ">
         <article class="article-page__content">
           <div class="article-page__body">
 <h2 id="section-1">ブログ機能の追加</h2>
 <p>ポートフォリオサイトに, 記事を書いて公開できるブログ機能を追加しました.</p>
 <p>これまではWorksやSkillsといった静的な情報だけだったので, 開発で得た知見をアウトプットできる場所が欲しくなり, 記事セクションを作りました.</p>
-<h2 id="section-2">技術的な仕組み</h2>
-<h3>Markdown → HTML 変換</h3>
-<p>記事はMarkdownで書き, Pythonスクリプトで静的HTMLに変換しています. 外部パッケージは使わず, Python標準ライブラリの<code>re</code>と<code>os</code>だけで実装しました.</p>
-<p>変換処理の流れは以下のとおりです.</p>
+<h2 id="section-2">自前で実装した理由</h2>
+<p>記事はMarkdownで書き, Pythonスクリプトで静的HTMLに変換しています. 外部パッケージは使わず, Python標準ライブラリの <code>re</code> と <code>os</code> だけで実装しました.</p>
+<p>Pythonさえあればどこでも動くことと, 自分で変換処理を把握できることを優先しました. ブログ記事に使う記法は限られているため, 変換処理は自前で書いています.</p>
+<h2 id="section-3">MarkdownからHTMLへの変換</h2>
+<p>変換処理の流れは以下の通りです.</p>
 <ol>
 <li>Markdownファイルを読み込み</li>
 <li>フロントマター（YAML形式のメタデータ）をパース</li>
@@ -79,14 +80,12 @@ date: 2026-03-02
 description: 記事の概要
 ---
 </code></pre>
-<p>これを正規表現で抽出し, キーと値のペアに分解しています. フォーマットを単純なkey: valueに限定しているので, YAMLパーサーなしでも安全にパースできます.</p>
+<p>フォーマットを単純な <code>key: value</code> に限定し, 正規表現で抽出してキーと値のペアに分解しています.</p>
 <h3>正規表現ベースのMarkdownパーサー</h3>
-<p><code>markdown</code>ライブラリなどは使わず, 自前で簡易パーサーを書きました. 対応している記法は見出し（<code>##</code>〜<code>######</code>）, 段落, リスト（<code>-</code>や<code>1.</code>）, コードブロック, インライン要素（太字・斜体・インラインコード・リンク・画像）, 引用です.</p>
-<p>処理は1行ずつ走査するステートマシン的なアプローチで, 「今コードブロックの中にいるか」「リストの途中か」といった状態を追跡しながら変換しています.</p>
-<h3>なぜ自前実装にしたのか</h3>
-<p>一番の理由は, Pythonさえあればどこでも動くようにしたかったからです. 外部パッケージに依存すると環境構築が面倒になります. もう一つは, 変換ロジックがブラックボックスにならないこと. ブログ記事に使う記法は限られているので, フル機能のパーサーは要りません.</p>
+<p><code>markdown</code> ライブラリなどは使わず, 自前で簡易パーサーを書きました. 見出し（<code>##</code>〜<code>######</code>）, 段落, リスト（<code>-</code> や <code>1.</code>）, コードブロック, インライン要素（太字・斜体・インラインコード・リンク・画像）, 引用に対応しています.</p>
+<p>1行ずつ走査するステートマシン的な処理で, 「今コードブロックの中にいるか」「リストの途中か」といった状態を追跡しながら変換しています.</p>
 <p>テーブルやネストしたリストには対応していませんが, 今のところ困っていません. 必要になったら拡張します.</p>
-<h2 id="section-3">今後</h2>
+<h2 id="section-4">今後</h2>
 <p>まずはこの記事のように技術的な話題から書いていくつもりです.</p>
           </div>
           <div class="article-page__footer">
@@ -97,8 +96,9 @@ description: 記事の概要
         <p class="article-page__toc-title">Sections</p>
         <ol class="article-page__toc-list">
           <li><a href="#section-1">ブログ機能の追加</a></li>
-          <li><a href="#section-2">技術的な仕組み</a></li>
-          <li><a href="#section-3">今後</a></li>
+          <li><a href="#section-2">自前で実装した理由</a></li>
+          <li><a href="#section-3">MarkdownからHTMLへの変換</a></li>
+          <li><a href="#section-4">今後</a></li>
         </ol>
       </nav>
       </div>
