@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="format-detection" content="telephone=no">
     <title>zshのaliasで起動コマンドをショートカット化した — Sota411</title>
-    <meta name="description" content="Codex, agy, Claudeをyoloモードで起動する機会が多いため, zshのaliasとして登録してショートカット化した記録です.">
+    <meta name="description" content="Codex, agy, Claudeをyoloモードで起動する機会が多いため, zshのaliasとして登録してショートカット化した記録.">
     <link rel="icon" href="../img/profile.jpg">
     <link rel="apple-touch-icon" href="../img/profile.jpg">
     <meta name="theme-color" content="#fafafa">
@@ -58,36 +58,34 @@
         <article class="article-page__content">
           <div class="article-page__body">
 <h2 id="section-1">はじめに</h2>
-<p>Codex, agy, Claudeを日常的に使う際, yoloモードで起動することが多いので, zshのaliasにしてショートカット化しました.</p>
-<h2 id="section-2">aliasとは</h2>
-<p>aliasは, シェルで長いコマンドに短い別名を付ける仕組みです. zshでは次のように登録できます.</p>
+<p>Codex, agy, ClaudeといったCLIエージェントを使う作業が増えてきた. 自分の管理下にあるリポジトリで手早く修正と確認を回したいときは, 毎回承認を挟まず一気に進めたい場面が多い.</p>
+<p>ただ, そのたびに長い起動オプションを手入力するのは面倒だった. そこで, 普段使っているzshのaliasに登録してショートカット化した.</p>
+<h2 id="section-2">aliasの登録</h2>
+<p>aliasは, シェルで長いコマンドに短い別名を付ける仕組みである. 例えば <code>ll</code> を打つだけで <code>ls -la</code> を実行できるように設定できる.</p>
 <pre class="code-block"><span class="code-block__label">zsh</span><code class="language-zsh">alias ll='ls -la'
 </code></pre>
-<p>これと同じで, 長い起動オプションを含めたコマンドに <code>cdxyolo</code>, <code>agyyolo</code>, <code>cldyolo</code> という短い名前を付けました.</p>
-<h2 id="section-3">追加したalias</h2>
-<p><code>~/.zshrc</code> に追加したaliasは次の3つです.</p>
+<p>これと同じように, 長い起動オプションを含めたコマンドに <code>cdxyolo</code>, <code>agyyolo</code>, <code>cldyolo</code> という名前を付けた. <code>~/.zshrc</code> に追加したaliasは次の3つである.</p>
 <pre class="code-block"><span class="code-block__label">zsh</span><code class="language-zsh">alias cdxyolo='codex --search --sandbox=danger-full-access --ask-for-approval=never -c sandbox_workspace_write.network_access=true'
 alias agyyolo='agy --dangerously-skip-permissions'
 alias cldyolo='claude --dangerously-skip-permissions'
 </code></pre>
-<p><code>cdxyolo</code> はCodexをWeb検索あり, フルアクセスのサンドボックス, 承認なしで起動します. <code>agyyolo</code> と <code>cldyolo</code> は, それぞれAntigravity CLIとClaude Codeを権限確認なしで起動するためのショートカットです.</p>
-<h2 id="section-4">オプションの内容</h2>
-<p>自分の管理下にあるリポジトリで短時間に修正と確認を行いたい場面では, 毎回承認を挟まず一気に進めたいことが多々あります. 権限を緩める指定になるため, <code>codex --help</code> を確認して各オプションを整理しました.</p>
+<p><code>cdxyolo</code> はCodexをWeb検索あり, フルアクセスのサンドボックス, 承認なしで起動する. <code>agyyolo</code> と <code>cldyolo</code> は, それぞれAntigravity CLIとClaude Codeを権限確認なしで起動するためのショートカットである.</p>
+<h2 id="section-3">オプションの確認</h2>
+<p>権限を緩める指定になるため, <code>codex --help</code> を確認して各オプションの役割を整理した.</p>
 <ul>
-<li><code>--search</code>: CodexにWeb検索を使わせる指定. 実装中に最新の仕様や外部情報を確認したいときに使います.</li>
-<li><code>--sandbox=danger-full-access</code>: Codexが実行するシェルコマンドに対してサンドボックス境界を外し, ファイルシステムやネットワークの制限を緩めて動かします.</li>
-<li><code>--ask-for-approval=never</code>: コマンド実行前の確認を省く指定. 失敗した場合も承認を求めて再実行せず, 失敗結果をそのままCodexへ返します.</li>
-<li><code>-c sandbox_workspace_write.network_access=true</code>: <code>~/.codex/config.toml</code> に書く設定を今回の起動時だけ上書きする指定. この値自体は <code>workspace-write</code> 向けのネットワーク許可に関係します.</li>
+<li><code>--search</code>: CodexにWeb検索を使わせる指定. 実装中に最新の仕様や外部ドキュメントを調べさせたいときに使う.</li>
+<li><code>--sandbox=danger-full-access</code>: サンドボックス境界を外し, ファイルシステムやネットワークの制限を緩めて動かす指定.</li>
+<li><code>--ask-for-approval=never</code>: コマンド実行前の確認を省く指定. 失敗した場合も承認を求めて再実行せず, 失敗結果をそのままCodexへ返す.</li>
+<li><code>-c sandbox_workspace_write.network_access=true</code>: <code>~/.codex/config.toml</code> の設定を今回だけ上書きする指定. この値自体は <code>workspace-write</code> 向けのネットワーク許可に関係する設定であり, 今回の <code>danger-full-access</code> でネットワークを許可する主因ではない.</li>
 </ul>
-<p>CodexにWeb検索を渡し, サンドボックス制限と承認待ちを省いて起動するための設定です.</p>
-<h2 id="section-5">登録と確認</h2>
-<p>既定シェルがzshなので, <code>~/.zshrc</code> に追加しました.</p>
-<p>まず既存コマンドと衝突していないことを <code>command -v cdxyolo</code>, <code>command -v agyyolo</code>, <code>command -v cldyolo</code> で確認しました.</p>
-<p>元になる実行ファイルの <code>agy</code> と <code>claude</code> がPATH上にあることも確認しています. どちらも <code>/home/sota411/.local/bin</code> 配下にありました.</p>
-<p>登録後は <code>zsh -n ~/.zshrc</code> で構文エラーがないことを確かめ, <code>zsh -ic 'alias cdxyolo'</code> で読み込めることを確認しました.</p>
-<h2 id="section-6">気をつけること</h2>
-<p><code>danger-full-access</code> や <code>dangerously-skip-permissions</code> はコマンド実行や読み書きの制限を大きく緩める指定なので, 通常利用の既定値にはしません.</p>
-<p>自分の中では, 次の条件を満たすときだけ使っています.</p>
+<h2 id="section-4">登録と動作確認</h2>
+<p>普段の作業ターミナルで使えれば十分なので, 対象を広げず <code>~/.zshrc</code> だけに追記した.</p>
+<p>登録にあたっては, まず名前の衝突を確認した. <code>command -v cdxyolo</code>, <code>command -v agyyolo</code>, <code>command -v cldyolo</code> を実行し, 既存のコマンドが存在しないことを見てから登録した.</p>
+<p>また, 呼び出し元となる実行ファイルがPATH上にあるかも確認した. <code>agy</code> と <code>claude</code> の実体を探すと, どちらも <code>/home/sota411/.local/bin</code> 配下に存在していた.</p>
+<p>登録後は <code>zsh -n ~/.zshrc</code> で構文エラーがないことを確かめ, <code>zsh -ic 'alias cdxyolo'</code> を実行して新しいセッションでも読み込めることを確認した.</p>
+<h2 id="section-5">気をつけること</h2>
+<p>このaliasは作業を素早く進めるには便利だが, 通常利用のデフォルトにはしない. <code>danger-full-access</code> や <code>dangerously-skip-permissions</code> はコマンド実行や読み書きの制限を大きく緩めるため, 中身を把握していないディレクトリで動かすのは避けるべきである.</p>
+<p>自分の中では, 次の条件を満たす作業だけに絞って使っている.</p>
 <ul>
 <li>作業ディレクトリが自分の管理下にある</li>
 <li>変更内容を <code>git diff</code> で確認できる</li>
@@ -102,11 +100,10 @@ alias cldyolo='claude --dangerously-skip-permissions'
         <p class="article-page__toc-title">Sections</p>
         <ol class="article-page__toc-list">
           <li><a href="#section-1">はじめに</a></li>
-          <li><a href="#section-2">aliasとは</a></li>
-          <li><a href="#section-3">追加したalias</a></li>
-          <li><a href="#section-4">オプションの内容</a></li>
-          <li><a href="#section-5">登録と確認</a></li>
-          <li><a href="#section-6">気をつけること</a></li>
+          <li><a href="#section-2">aliasの登録</a></li>
+          <li><a href="#section-3">オプションの確認</a></li>
+          <li><a href="#section-4">登録と動作確認</a></li>
+          <li><a href="#section-5">気をつけること</a></li>
         </ol>
       </nav>
       </div>

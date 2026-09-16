@@ -6,15 +6,13 @@ description: 有線でも無線でも重かった家庭内回線を, Arch Linux 
 
 ## 症状
 
-自宅の回線が急に重くなった.
+家の回線が急に重くなった.
 
-有線でも無線でもWebサイトの読み込みが遅く, ページは開けるものの待機時間が発生する.
+ページは開けるものの待機時間が発生し, 有線でも無線でもWebサイトの読み込みが遅い. 最初はWi-Fiの調子を疑ったが, Arch LinuxのノートPCから順に切り分けていくことにした.
 
-原因を切り分けるため, Arch LinuxのノートPCから順に調べた.
+## 最初に見たこと
 
-## 接続状況の確認
-
-まずWi-Fiのリンク状態を確認した.
+まずはWi-Fiのリンク状態を確認した.
 
 ```text
 $ iw dev wlan0 link
@@ -25,7 +23,7 @@ rx bitrate: 144.4 MBit/s MCS 15 short GI
 tx bitrate: 144.4 MBit/s MCS 15 short GI
 ```
 
-電波強度は `-25 dBm`, 送受信のビットレートはともに `144.4 MBit/s` である.
+電波強度は `-25 dBm`, 送受信のビットレートも `144.4 MBit/s` 出ている. 2.4GHz接続なので気になったが, リンク自体は良好だった.
 
 次にルーターまでのRTTを確認した.
 
@@ -34,11 +32,11 @@ $ ping -c 20 192.168.0.1
 rtt min/avg/max/mdev = 7.074/9.368/14.874/1.658 ms
 ```
 
-レイテンシは平均 9.368 ms, 最大 14.874 ms である.
+レイテンシは min/avg/max で 7.074 / 9.368 / 14.874 ms だった. これだけでWebアクセス全体が遅くなる理由には見えない.
 
-## curlによる計測
+## 95Mbps出るのに名前解決で8秒待つ
 
-`curl` のフォーマットオプションを使い, Webアクセスの処理時間を測定した.
+Webアクセスで何に時間がかかっているのかを調べるため, `curl` のフォーマットオプションを使って処理時間を計測した.
 
 ```text
 $ curl -4 --http1.1 -o /dev/null -s -w 'host=github.com\ntime_namelookup=%{time_namelookup}\ntime_connect=%{time_connect}\ntime_starttransfer=%{time_starttransfer}\n' https://github.com
@@ -54,9 +52,9 @@ time_connect=8.069912
 time_starttransfer=8.184691
 ```
 
-名前解決を示す `time_namelookup` に8秒以上かかっている. 累積時間である `time_connect` や `time_starttransfer` との差分を見ると, 名前解決の後の接続確立やレスポンス開始自体は即座に行われている.
+名前解決を示す `time_namelookup` に8秒以上かかっている. `time_connect` や `time_starttransfer` は開始からの累積時間であるため差分を見ると, 名前解決の後のTCP接続は約0.02–0.03秒, 応答開始までは約0.09–0.13秒で進んでいた.
 
-Cloudflareのエンドポイントからファイルをダウンロードして転送速度を確認した.
+念のためCloudflareのエンドポイントからファイルをダウンロードして転送速度も確認した.
 
 ```text
 $ curl -4 -L -o /dev/null -s -w 'time_namelookup=%{time_namelookup}\ntime_connect=%{time_connect}\ntime_starttransfer=%{time_starttransfer}\nspeed_download=%{speed_download}\n' 'https://speed.cloudflare.com/__down?bytes=25000000'
@@ -66,11 +64,11 @@ time_starttransfer=0.149302
 speed_download=11906888
 ```
 
-`speed_download=11906888` byte/s なので, 約95Mbps出ている.
+`speed_download=11906888` byte/s なので約95Mbps出ている一方で, 名前解決に8秒かかっていた.
 
-## DNSの切り分け
+## DNSを迂回して確認する
 
-名前解決をスキップするため, `--resolve` でIPアドレスを直接指定してリクエストを送った.
+名前解決をスキップするため, `--resolve` オプションでIPアドレスを直接指定してリクエストを送った.
 
 ```text
 $ curl -4 --http1.1 --resolve www.google.com:443:142.251.152.119 -o /dev/null -s -w 'remote_ip=%{remote_ip}\ntime_namelookup=%{time_namelookup}\ntime_connect=%{time_connect}\ntime_appconnect=%{time_appconnect}\ntime_starttransfer=%{time_starttransfer}\n' https://www.google.com
@@ -81,7 +79,7 @@ time_appconnect=0.068008
 time_starttransfer=0.168881
 ```
 
-名前解決を通さない場合はすぐに接続できた.
+DNSを通さないと待ち時間が消えた.
 
 続いてNode.jsの `dns.Resolver` を使い, 各DNSサーバーへ直接問い合わせを実行した.
 
@@ -92,13 +90,13 @@ ISP DNS #2 -> www.google.com: TIMEOUT (3000ms)
 8.8.8.8 -> www.google.com: 30.2ms
 ```
 
-ISP提供のDNSサーバーへの問い合わせでタイムアウトが発生していた.
+公開DNSの `1.1.1.1` (27.1ms) や `8.8.8.8` (30.2ms) は応答が返るのに対し, ISP提供のDNSサーバー宛てへの問い合わせで3000msのタイムアウトが発生していた.
 
-## single-request-reopenの検証
+## 公開DNSでも残った5秒の待ち
 
-DNSを公開DNSに切り替えた後も, Linux側で5秒前後待たされるリクエストが残った.
+ISP提供DNSのタイムアウトが分かったため公開DNSへ切り替えたが, Linux側でまだ5秒前後待たされるリクエストが残った.
 
-ここで `single-request-reopen` オプションを試した.
+resolverの挙動を疑い, `single-request-reopen` オプションを試した.
 
 ```text
 $ curl -4 --http1.1 -o /dev/null -s -w 'host=github.com\ntime_namelookup=%{time_namelookup}\ntime_connect=%{time_connect}\ntime_starttransfer=%{time_starttransfer}\n' https://github.com
@@ -114,13 +112,13 @@ time_connect=0.062845
 time_starttransfer=0.138969
 ```
 
-`single-request-reopen` を付けた実行では名前解決が約0.03秒で完了した. resolverのA/AAAA同時問い合わせ周りとの相性によって追加の待ちが発生していた.
+`single-request-reopen` を付けた実行では名前解決が約0.03秒で完了した. 今回の問題は, ISP提供DNSの一部問い合わせがタイムアウトしていたことと, resolverのA/AAAA同時問い合わせ周りの挙動によって追加の待ちが乗っていたことの2段階だった. 待ちの詳しい発生箇所までは特定していないが, resolverの設定で回避できた.
 
-## 設定と改善後の計測
+## 実際の設定
 
 ### Linux環境
 
-公開DNSを設定し, `/etc/resolv.conf` に `single-request single-request-reopen` を追加した.
+Linux側では公開DNSを設定し, `/etc/resolv.conf` に `single-request single-request-reopen` を追加した.
 
 ```text
 $ curl -4 --http1.1 -o /dev/null -s -w 'host=github.com\ntime_namelookup=%{time_namelookup}\ntime_connect=%{time_connect}\ntime_starttransfer=%{time_starttransfer}\n' https://github.com
@@ -136,11 +134,11 @@ time_connect=0.066065
 time_starttransfer=0.194561
 ```
 
-名前解決の待ち時間が短縮された.
+GitHubもYouTubeも名前解決が約0.03秒になり, 待機時間が解消した.
 
 ### Windows環境
 
-家庭内のWindows PC（有線接続）でも確認した. DNSサーバーを `1.1.1.1` と `8.8.8.8` に設定した.
+家庭内のWindows PC(有線接続)でも確認した.
 
 ```text
 PS> Get-DnsClientServerAddress -InterfaceAlias "イーサネット 3"
@@ -152,23 +150,21 @@ PS> curl.exe -4 -o NUL -s -w "lookup=%{time_namelookup} connect=%{time_connect} 
 lookup=0.029849 connect=0.050341 start=0.122651
 ```
 
-ルーターへのpingも確認した.
+DNSサーバーを `1.1.1.1` と `8.8.8.8` に設定したところ, Windows側はresolverの追加設定なしで名前解決が0.03秒前後に短縮された.
 
 ```text
 PS> ping 192.168.0.1 -n 20
 最小 = 0ms、最大 = 1ms、平均 = 0ms
 ```
 
-Windows側もDNSサーバーの変更で解決した.
+ルーターへのpingも平均0msで推移している.
 
-## まとめ
+## 次回使うコマンド
 
-今回切り分けに利用したコマンドは以下の3つである.
+また同じように回線が重くなったときは, 次の3つのコマンドから順に切り分けていく.
 
 ```text
 ping 192.168.0.1
 curl -4 -o /dev/null -s -w 'lookup=%{time_namelookup} connect=%{time_connect} start=%{time_starttransfer}\n' https://github.com
 curl -4 --resolve www.google.com:443:<IP> -o /dev/null -s -w 'lookup=%{time_namelookup} connect=%{time_connect} start=%{time_starttransfer}\n' https://www.google.com
 ```
-
-ルーターまでの遅延, `curl` の処理時間分解, 名前解決をスキップした計測を順に確認することで, 遅延の箇所を特定できた.
