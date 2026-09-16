@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="format-detection" content="telephone=no">
     <title>pacmanの自動更新をcronからanacronへ移した — Sota411</title>
-    <meta name="description" content="Arch Linuxのpacman自動更新をroot cronからanacron配下のcron.dailyへ移し、指定時刻にマシンが停止していても更新機会を拾えるようにした記録です。">
+    <meta name="description" content="Arch Linuxのpacman自動更新をroot cronからanacron配下のcron.dailyへ移し, 指定時刻にマシンが停止していても更新機会を拾えるようにした記録です.">
     <link rel="icon" href="../img/profile.jpg">
     <link rel="apple-touch-icon" href="../img/profile.jpg">
     <meta name="theme-color" content="#fafafa">
@@ -58,20 +58,20 @@
         <article class="article-page__content">
           <div class="article-page__body">
 <h2 id="section-1">やりたかったこと</h2>
-<p>Arch Linuxのパッケージ更新を自動で回すため、rootのcrontabに次の設定を入れていました。</p>
+<p>Arch Linuxのパッケージ更新を自動で回すため, rootのcrontabに次の設定を入れていました.</p>
 <pre class="code-block"><span class="code-block__label">cron</span><code class="language-cron">0 3 * * * /usr/bin/pacman -Syu --noconfirm
 </code></pre>
-<p>毎日03:00に <code>pacman -Syu --noconfirm</code> を実行する設定です。ジョブ自体の動作は <code>cronie</code> のログと <code>/var/log/pacman.log</code> で確認しました。</p>
+<p>毎日03:00に <code>pacman -Syu --noconfirm</code> を実行する設定です. ジョブ自体の動作は <code>cronie</code> のログと <code>/var/log/pacman.log</code> で確認しました.</p>
 <pre class="code-block"><span class="code-block__label">text</span><code class="language-text">Jun 01 03:00:00 lenovo-pc CROND[1094562]: (root) CMD (/usr/bin/pacman -Syu --noconfirm)
 Jun 01 03:01:08 lenovo-pc CROND[1094559]: (root) CMDEND (/usr/bin/pacman -Syu --noconfirm)
 </code></pre>
 <pre class="code-block"><span class="code-block__label">text</span><code class="language-text">[2026-06-01T03:00:00+0900] [PACMAN] Running '/usr/bin/pacman -Syu --noconfirm'
 [2026-06-01T03:00:24+0900] [ALPM] transaction completed
 </code></pre>
-<p>03:00にPCの電源が落ちているとその日の実行がスキップされてしまいます。そこで、03:00から22:00の間に起動していれば日次更新が走る形へ移すことにしました。</p>
+<p>03:00にPCの電源が落ちているとその日の実行がスキップされてしまいます. そこで, 03:00から22:00の間に起動していれば日次更新が走る形へ移すことにしました.</p>
 <h2 id="section-2">anacronを使う理由</h2>
-<p><code>anacron</code> は日単位の周期でコマンドを実行する仕組みです。Arch manual pagesにも <code>does not assume that the machine is running continuously</code> とある通り、常時稼働を前提にしません。</p>
-<p>手元の <code>/etc/anacrontab</code> を確認すると、次の設定になっていました。</p>
+<p><code>anacron</code> は日単位の周期でコマンドを実行する仕組みです. Arch manual pagesにも <code>does not assume that the machine is running continuously</code> とある通り, 常時稼働を前提にしません.</p>
+<p>手元の <code>/etc/anacrontab</code> を確認すると, 次の設定になっていました.</p>
 <pre class="code-block"><span class="code-block__label">text</span><code class="language-text">SHELL=/bin/sh
 PATH=/sbin:/bin:/usr/sbin:/usr/bin
 MAILTO=root
@@ -82,31 +82,31 @@ START_HOURS_RANGE=3-22
 7	25	cron.weekly		nice run-parts /etc/cron.weekly
 @monthly 45	cron.monthly		nice run-parts /etc/cron.monthly
 </code></pre>
-<p><code>cron.daily</code> は1日周期で、5分の基本遅延に <code>RANDOM_DELAY=45</code> の範囲で追加遅延が乗ります。実行時間帯は <code>START_HOURS_RANGE=3-22</code> なので、03:00から22:00の間に日次ジョブが走ります。この時間帯を丸ごと逃した日は、<code>anacrontab(5)</code> の説明通りその日のジョブは実行されません。</p>
-<p>既存の <code>/etc/anacrontab</code> が呼び出す <code>/etc/cron.daily</code> にスクリプトを置けば、この時間帯の起動中に更新を拾えます。</p>
+<p><code>cron.daily</code> は1日周期で, 5分の基本遅延に <code>RANDOM_DELAY=45</code> の範囲で追加遅延が乗ります. 実行時間帯は <code>START_HOURS_RANGE=3-22</code> なので, 03:00から22:00の間に日次ジョブが走ります. この時間帯を丸ごと逃した日は, <code>anacrontab(5)</code> の説明通りその日のジョブは実行されません.</p>
+<p>既存の <code>/etc/anacrontab</code> が呼び出す <code>/etc/cron.daily</code> にスクリプトを置けば, この時間帯の起動中に更新を拾えます.</p>
 <h2 id="section-3">移行作業</h2>
-<p>まず <code>/etc/cron.daily/pacman-system-upgrade</code> を作りました。</p>
+<p>まず <code>/etc/cron.daily/pacman-system-upgrade</code> を作りました.</p>
 <pre class="code-block"><span class="code-block__label">sh</span><code class="language-sh">#!/bin/sh
 set -eu
 
 exec /usr/bin/pacman -Syu --noconfirm
 </code></pre>
-<p><code>set -eu</code> を指定して、未定義変数や途中のエラーで停止させます。末尾は <code>exec</code> で <code>pacman</code> プロセスに置き換えているため、<code>pacman</code> の終了ステータスがそのままジョブの結果になります。</p>
-<p>二重実行を避けるため、root crontabから同じ更新処理を消しました。</p>
+<p><code>set -eu</code> を指定して, 未定義変数や途中のエラーで停止させます. 末尾は <code>exec</code> で <code>pacman</code> プロセスに置き換えているため, <code>pacman</code> の終了ステータスがそのままジョブの結果になります.</p>
+<p>二重実行を避けるため, root crontabから同じ更新処理を消しました.</p>
 <pre class="code-block"><span class="code-block__label">text</span><code class="language-text">no crontab for root
 </code></pre>
 <h2 id="section-4">確認したこと</h2>
-<p><code>run-parts --test /etc/cron.daily</code> を実行し、追加したスクリプトが日次ジョブとして拾われることを確認しました。</p>
+<p><code>run-parts --test /etc/cron.daily</code> を実行し, 追加したスクリプトが日次ジョブとして拾われることを確認しました.</p>
 <pre class="code-block"><span class="code-block__label">text</span><code class="language-text">/etc/cron.daily/pacman-system-upgrade
 </code></pre>
-<p>スクリプトの実行権限も確認しています。</p>
+<p>スクリプトの実行権限も確認しています.</p>
 <pre class="code-block"><span class="code-block__label">text</span><code class="language-text">-rwxr-xr-x 1 root root 57 Jun  1 03:48 /etc/cron.daily/pacman-system-upgrade
 </code></pre>
-<p><code>/etc/anacrontab</code> の構文検査は <code>anacron -T</code> で通しました。設定ファイルが有効なら終了コード0を返すため、構文上の問題はありませんでした。</p>
-<p>シェルスクリプト自体の構文も <code>sh -n /etc/cron.daily/pacman-system-upgrade</code> でチェックしました。</p>
+<p><code>/etc/anacrontab</code> の構文検査は <code>anacron -T</code> で通しました. 設定ファイルが有効なら終了コード0を返すため, 構文上の問題はありませんでした.</p>
+<p>シェルスクリプト自体の構文も <code>sh -n /etc/cron.daily/pacman-system-upgrade</code> でチェックしました.</p>
 <h2 id="section-5">注意点</h2>
-<p><code>pacman --noconfirm</code> は確認を省くため、ログを手元で後から確認する前提の設定です。pacmanのマニュアルでも、<code>--noconfirm</code> はスクリプトからの実行用途に限定すべきオプションと説明されています。</p>
-<p>そのため、この設定は自分のPCでpacmanログを後から追う用途に限定しています。管理対象が複数台ある場合や失敗通知まで含めたい場合は、<code>systemd timer</code> とdedicated serviceに分けた方が追跡しやすくなります。</p>
+<p><code>pacman --noconfirm</code> は確認を省くため, ログを手元で後から確認する前提の設定です. pacmanのマニュアルでも, <code>--noconfirm</code> はスクリプトからの実行用途に限定すべきオプションと説明されています.</p>
+<p>そのため, この設定は自分のPCでpacmanログを後から追う用途に限定しています. 管理対象が複数台ある場合や失敗通知まで含めたい場合は, <code>systemd timer</code> とdedicated serviceに分けた方が追跡しやすくなります.</p>
 <h2 id="section-6">参考</h2>
 <ul>
 <li><a href="https://man.archlinux.org/man/anacron.8.en">anacron(8) - Arch manual pages</a></li>

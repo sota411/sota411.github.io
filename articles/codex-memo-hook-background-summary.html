@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="format-detection" content="telephone=no">
     <title>Codexのmemo.md更新をStopブロックからバックグラウンド要約に変更した — Sota411</title>
-    <meta name="description" content="Stop hookでCodexの終了を止める方式で生じた課題を解消するため、バックグラウンドの子プロセスで作業内容を要約してmemo.mdへ記録する方式に変更した記録。">
+    <meta name="description" content="Stop hookでCodexの終了を止める方式で生じた課題を解消するため, バックグラウンドの子プロセスで作業内容を要約してmemo.mdへ記録する方式に変更した記録.">
     <link rel="icon" href="../img/profile.jpg">
     <link rel="apple-touch-icon" href="../img/profile.jpg">
     <meta name="theme-color" content="#fafafa">
@@ -58,20 +58,20 @@
         <article class="article-page__content">
           <div class="article-page__body">
 <h2 id="section-1">背景</h2>
-<p>以前、Codexでの作業ログや判断経緯を残すため、終了時に<code>memo.md</code>を更新させるhookを作成しました。</p>
+<p>以前, Codexでの作業ログや判断経緯を残すため, 終了時に<code>memo.md</code>を更新させるhookを作成しました.</p>
 <p class="article-link-card-wrap"><a class="article-link-card" href="https://sota411.me/articles/codex-memo-hooks.html"><span class="article-link-card__text"><span class="article-link-card__domain">sota411.me</span><span class="article-link-card__url">https://sota411.me/articles/codex-memo-hooks.html</span></span><span class="article-link-card__action" aria-hidden="true">↗</span></a></p>
-<p>この仕組みを運用していく中で、以下の3つの課題が出てきました。</p>
+<p>この仕組みを運用していく中で, 以下の3つの課題が出てきました.</p>
 <ol>
-<li>プロンプト送信ごとに<code>UserPromptSubmit</code>でテンプレートを挿入し、Codex自身に埋めさせていたため、メインエージェントのコンテキストを圧迫していた。</li>
-<li>実装についての質問や確認だけのターンでもhookが発火し、余計な要約が増えていた。</li>
-<li>出力の最後に<code>memo.md</code>の書き込みが実行されるため、質問への回答ではなく「memo.mdを更新した」という報告が最終出力になることがあった。</li>
+<li>プロンプト送信ごとに<code>UserPromptSubmit</code>でテンプレートを挿入し, Codex自身に埋めさせていたため, メインエージェントのコンテキストを圧迫していた.</li>
+<li>実装についての質問や確認だけのターンでもhookが発火し, 余計な要約が増えていた.</li>
+<li>出力の最後に<code>memo.md</code>の書き込みが実行されるため, 質問への回答ではなく「memo.mdを更新した」という報告が最終出力になることがあった.</li>
 </ol>
 <h2 id="section-2">バックグラウンドの別プロセスで要約する</h2>
-<p>課題の原因は、作業しているメインエージェント自身に同じターン内でメモを書かせていた点にありました。</p>
-<p>そこで、メインエージェントには<code>memo.md</code>を操作させず、<code>Stop</code> hookからバックグラウンドで別プロセスを起動して要約を書かせる方針に変更しました。</p>
-<p>メインエージェントが<code>memo.md</code>を触らなくなるため、コンテキストの圧迫を防ぎ、最終出力がメモ更新の報告にすり替わる事態を避けられます。</p>
+<p>課題の原因は, 作業しているメインエージェント自身に同じターン内でメモを書かせていた点にありました.</p>
+<p>そこで, メインエージェントには<code>memo.md</code>を操作させず, <code>Stop</code> hookからバックグラウンドで別プロセスを起動して要約を書かせる方針に変更しました.</p>
+<p>メインエージェントが<code>memo.md</code>を触らなくなるため, コンテキストの圧迫を防ぎ, 最終出力がメモ更新の報告にすり替わる事態を避けられます.</p>
 <h2 id="section-3">Stop hookでターンを判定する</h2>
-<p><code>Stop</code> hookが実行されると、まずセッションのJSONLファイルから該当ターンのレコードを切り出します。</p>
+<p><code>Stop</code> hookが実行されると, まずセッションのJSONLファイルから該当ターンのレコードを切り出します.</p>
 <pre class="code-block"><span class="code-block__label">python</span><code class="language-python">def extract_turn_slice(session_path: Path, turn_id: str) -&gt; list[dict]:
     records, in_turn = [], False
     for line in session_path.open(encoding="utf-8"):
@@ -90,13 +90,13 @@
             records.append(record)
     return records
 </code></pre>
-<p>このログを基に、ファイル変更が発生したターンかどうかを判定します。<code>apply_patch</code>やパッチ成功イベントがあれば変更ありとみなします。コマンド実行は読み取り専用コマンドの一覧と照合します。</p>
+<p>このログを基に, ファイル変更が発生したターンかどうかを判定します. <code>apply_patch</code>やパッチ成功イベントがあれば変更ありとみなします. コマンド実行は読み取り専用コマンドの一覧と照合します.</p>
 <pre class="code-block"><span class="code-block__label">python</span><code class="language-python">READ_ONLY_COMMANDS = {"rg", "grep", "cat", "ls", "head", "tail", "wc", "find", "jq", "stat", "diff", ...}
 </code></pre>
-<p>一覧にない未知のコマンドは、余計な要約が1回増えることよりも記録漏れを防ぐことを優先し、すべて変更ありとして扱います。</p>
-<p>質問だけで終わったターンはこの判定により要約処理がスキップされ、<code>memo.md</code>は更新されません。</p>
+<p>一覧にない未知のコマンドは, 余計な要約が1回増えることよりも記録漏れを防ぐことを優先し, すべて変更ありとして扱います.</p>
+<p>質問だけで終わったターンはこの判定により要約処理がスキップされ, <code>memo.md</code>は更新されません.</p>
 <h2 id="section-4">バックグラウンドプロセスの起動</h2>
-<p>変更ありと判定されたターンのみ、<code>subprocess.Popen</code>で子プロセスを起動して<code>Stop</code> hookは即座に終了します。</p>
+<p>変更ありと判定されたターンのみ, <code>subprocess.Popen</code>で子プロセスを起動して<code>Stop</code> hookは即座に終了します.</p>
 <pre class="code-block"><span class="code-block__label">python</span><code class="language-python">subprocess.Popen(
     [sys.executable, __file__, "summarize", str(job_path)],
     stdin=subprocess.DEVNULL,
@@ -105,21 +105,21 @@
     start_new_session=True,
 )
 </code></pre>
-<p>起動された子プロセスは、ターンの抜粋を読み取り専用の<code>codex exec</code>に渡して要約させます。</p>
+<p>起動された子プロセスは, ターンの抜粋を読み取り専用の<code>codex exec</code>に渡して要約させます.</p>
 <pre class="code-block"><span class="code-block__label">bash</span><code class="language-bash">codex exec - -C "$cwd" -s read-only --ephemeral --skip-git-repo-check \
   -c features.hooks=false -m gpt-5.5 -c 'model_reasoning_effort="low"' \
   --color never -o out.md
 </code></pre>
-<p>子プロセス自身が<code>Stop</code> hookを呼んでプロセスが増殖するのを防ぐため、<code>features.hooks=false</code>を指定しています。また、セッションファイルを残さないように<code>--ephemeral</code>を付けました。</p>
+<p>子プロセス自身が<code>Stop</code> hookを呼んでプロセスが増殖するのを防ぐため, <code>features.hooks=false</code>を指定しています. また, セッションファイルを残さないように<code>--ephemeral</code>を付けました.</p>
 <h2 id="section-5">#nomemoと#memoによる制御</h2>
-<p>自動判定を上書きするため、プロンプトの指示フラグを用意しました。</p>
+<p>自動判定を上書きするため, プロンプトの指示フラグを用意しました.</p>
 <ul>
 <li><code>#nomemo</code>：ファイル変更を伴うターンでも記録をスキップする</li>
 <li><code>#memo</code>：読み取りだけのターンでも強制的に記録する</li>
 <li>両方が書かれていた場合は<code>#nomemo</code>を優先する</li>
 </ul>
 <h2 id="section-6">動作確認</h2>
-<p>テスト用のディレクトリで、<code>DEFAULT_TIMEOUT</code>を30から60に変更する想定の抜粋データを<code>summarize</code>に直接渡して動作を確認しました。</p>
+<p>テスト用のディレクトリで, <code>DEFAULT_TIMEOUT</code>を30から60に変更する想定の抜粋データを<code>summarize</code>に直接渡して動作を確認しました.</p>
 <pre class="code-block"><span class="code-block__label">markdown</span><code class="language-markdown">## 2026-07-08 06:45 - Codex turn e2e-turn
 &lt;!-- codex-memo:done session=e2e-session turn=e2e-turn --&gt;
 - 要件・完了条件: `config.py` の `DEFAULT_TIMEOUT` を `30` から `60` に変更し, 関連テストも修正すること.
@@ -130,15 +130,15 @@
 - 残課題・次回引き継ぎ: 抜粋内では追加の失敗テストや未対応ファイルは示されておらず, 指定範囲の変更と確認は完了している.
 &lt;!-- /codex-memo:done --&gt;
 </code></pre>
-<p>あわせて23本のユニットテストを実行し、以下の項目を確認しました。</p>
+<p>あわせて23本のユニットテストを実行し, 以下の項目を確認しました.</p>
 <ul>
 <li><code>--ephemeral</code>によりセッションファイルが増加しないこと</li>
 <li>同じターンで2回<code>Stop</code>が呼ばれても要約プロセスが重複して起動しないこと</li>
 <li><code>pre-commit</code>の検証が新旧どちらのフォーマットでも通ること</li>
 </ul>
 <h2 id="section-7">まとめ</h2>
-<p>メインエージェントを終了させずに書かせる方式から、別プロセスをバックグラウンドで動かして書かせる方式へ移行しました。</p>
-<p>現在の課題として、バックグラウンドの要約処理が失敗した際にメインエージェントやユーザーへ通知されないため、<code>~/.cache/codex-memo-guard/logs/</code>のログを見に行かないと記録漏れに気づけない点があります。</p>
+<p>メインエージェントを終了させずに書かせる方式から, 別プロセスをバックグラウンドで動かして書かせる方式へ移行しました.</p>
+<p>現在の課題として, バックグラウンドの要約処理が失敗した際にメインエージェントやユーザーへ通知されないため, <code>~/.cache/codex-memo-guard/logs/</code>のログを見に行かないと記録漏れに気づけない点があります.</p>
           </div>
           <div class="article-page__footer">
             <a href="../index.html">← トップページに戻る</a>

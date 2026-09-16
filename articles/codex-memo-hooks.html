@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="format-detection" content="telephone=no">
     <title>Codexの作業メモ更新をhooksとpre-commitで強制する — Sota411</title>
-    <meta name="description" content="memo.mdの書き忘れを防ぐため、AGENTS.mdの指示に加えてCodex hooksとpre-commitで終了を止める仕組みを作ったメモ。">
+    <meta name="description" content="memo.mdの書き忘れを防ぐため, AGENTS.mdの指示に加えてCodex hooksとpre-commitで終了を止める仕組みを作ったメモ.">
     <link rel="icon" href="../img/profile.jpg">
     <link rel="apple-touch-icon" href="../img/profile.jpg">
     <meta name="theme-color" content="#fafafa">
@@ -58,13 +58,13 @@
         <article class="article-page__content">
           <div class="article-page__body">
 <h2 id="section-1">背景</h2>
-<p>Codexに実装を任せる際、作業の経緯を残すために<code>memo.md</code>を更新する運用にしていました。</p>
-<p>完成後の要約だけでなく、途中で迷った点や試して捨てた案、通した確認項目などを後から読み返すためです。</p>
-<p>しかし、実装やテストに集中すると最後の<code>memo.md</code>更新が抜けてしまいます。<code>AGENTS.md</code>に「作業内容は memo.md の末尾に追記すること」と書いても抜けるため、指示文だけでなく、書かれていなければ終了できない仕組みを入れることにしました。</p>
-<p>全ツールの実行を<code>PostToolUse</code>で記録する方法は、コマンドの入出力ログになってしまい判断経緯が読めなくなるため採用を見送りました。また、コミット時の<code>pre-commit</code>だけでは調査や相談のメモが拾えず、回答後では思考内容が薄れてしまいます。そのため、Codexのターンの開始と終了にhookを挟む構成にしました。</p>
+<p>Codexに実装を任せる際, 作業の経緯を残すために<code>memo.md</code>を更新する運用にしていました.</p>
+<p>完成後の要約だけでなく, 途中で迷った点や試して捨てた案, 通した確認項目などを後から読み返すためです.</p>
+<p>しかし, 実装やテストに集中すると最後の<code>memo.md</code>更新が抜けてしまいます. <code>AGENTS.md</code>に「作業内容は memo.md の末尾に追記すること」と書いても抜けるため, 指示文だけでなく, 書かれていなければ終了できない仕組みを入れることにしました.</p>
+<p>全ツールの実行を<code>PostToolUse</code>で記録する方法は, コマンドの入出力ログになってしまい判断経緯が読めなくなるため採用を見送りました. また, コミット時の<code>pre-commit</code>だけでは調査や相談のメモが拾えず, 回答後では思考内容が薄れてしまいます. そのため, Codexのターンの開始と終了にhookを挟む構成にしました.</p>
 <h2 id="section-2">UserPromptSubmitでメモ枠を作る</h2>
-<p><code>UserPromptSubmit</code> hookは、ユーザーの入力がCodexに送信されるタイミングで動作します。</p>
-<p>ここで<code>memo.md</code>の末尾に、そのターン用の枠を挿入します。</p>
+<p><code>UserPromptSubmit</code> hookは, ユーザーの入力がCodexに送信されるタイミングで動作します.</p>
+<p>ここで<code>memo.md</code>の末尾に, そのターン用の枠を挿入します.</p>
 <pre class="code-block"><span class="code-block__label">markdown</span><code class="language-markdown">&lt;!-- codex-memo:pending session=... turn=... --&gt;
 - 要件: TODO
 - 調査: TODO
@@ -75,26 +75,26 @@
 - 残課題: TODO
 &lt;!-- /codex-memo:pending --&gt;
 </code></pre>
-<p>開始時点で枠を作っておくことで、終了時に今回分のメモが更新されているかを機械的に確認できます。</p>
+<p>開始時点で枠を作っておくことで, 終了時に今回分のメモが更新されているかを機械的に確認できます.</p>
 <h2 id="section-3">Stop hookで終了を止める</h2>
-<p><code>Stop</code> hookは、Codexが最終回答へ進む直前に動きます。</p>
-<p>ここで<code>memo.md</code>を確認し、<code>pending</code>が残っている場合や必須項目が<code>TODO</code>のままになっている場合は終了をブロックします。</p>
-<p>返すJSONは以下の形式です。</p>
+<p><code>Stop</code> hookは, Codexが最終回答へ進む直前に動きます.</p>
+<p>ここで<code>memo.md</code>を確認し, <code>pending</code>が残っている場合や必須項目が<code>TODO</code>のままになっている場合は終了をブロックします.</p>
+<p>返すJSONは以下の形式です.</p>
 <pre class="code-block"><span class="code-block__label">json</span><code class="language-json">{
   "decision": "block",
   "reason": "memo.md の今回分が未完了です。要件, 調査, 設計判断, 試行錯誤, 実装, 確認, 残課題を追記してください。"
 }
 </code></pre>
-<p><code>decision: "block"</code>を返すとCodexはそのまま終了できないため、<code>memo.md</code>を更新してから終了する流れになります。</p>
+<p><code>decision: "block"</code>を返すとCodexはそのまま終了できないため, <code>memo.md</code>を更新してから終了する流れになります.</p>
 <h2 id="section-4">対象のmemo.mdを限定する</h2>
-<p>最初はhook payloadの<code>cwd</code>からGitリポジトリのルートを探し、そこにある<code>memo.md</code>を対象にしていました。しかし、<code>memo.md</code>を置いていないディレクトリでCodexを起動した際にもhookが動作し、メモ作成を求めてしまいます。</p>
-<p>そこで、対象を<code>cwd</code>直下の<code>memo.md</code>に絞りました。</p>
+<p>最初はhook payloadの<code>cwd</code>からGitリポジトリのルートを探し, そこにある<code>memo.md</code>を対象にしていました. しかし, <code>memo.md</code>を置いていないディレクトリでCodexを起動した際にもhookが動作し, メモ作成を求めてしまいます.</p>
+<p>そこで, 対象を<code>cwd</code>直下の<code>memo.md</code>に絞りました.</p>
 <pre class="code-block"><span class="code-block__label">text</span><code class="language-text">&lt;opened-folder&gt;/memo.md
 </code></pre>
-<p>このファイルが存在しない場合は<code>UserPromptSubmit</code>も<code>Stop</code>も何もしません。<code>memo.md</code>を置いたプロジェクトでのみ記録を強制するようにしました。</p>
+<p>このファイルが存在しない場合は<code>UserPromptSubmit</code>も<code>Stop</code>も何もしません. <code>memo.md</code>を置いたプロジェクトでのみ記録を強制するようにしました.</p>
 <h2 id="section-5">マーカーとステートの確認</h2>
-<p>単純に<code>pending</code>という文字列を検索するだけだと、枠ごと消された場合に通過してしまいます。</p>
-<p>そのため、<code>UserPromptSubmit</code>の実行時にsessionとturnをcacheに保存し、<code>Stop</code> hookでは同じsessionとturnに対応する<code>done</code>マーカーを要求するようにしました。</p>
+<p>単純に<code>pending</code>という文字列を検索するだけだと, 枠ごと消された場合に通過してしまいます.</p>
+<p>そのため, <code>UserPromptSubmit</code>の実行時にsessionとturnをcacheに保存し, <code>Stop</code> hookでは同じsessionとturnに対応する<code>done</code>マーカーを要求するようにしました.</p>
 <pre class="code-block"><span class="code-block__label">markdown</span><code class="language-markdown">&lt;!-- codex-memo:done session=... turn=... --&gt;
 - 要件: ...
 - 調査: ...
@@ -105,25 +105,25 @@
 - 残課題: なし
 &lt;!-- /codex-memo:done --&gt;
 </code></pre>
-<p>該当項目がない場合も空欄にせず、明示的に<code>なし</code>と記入させます。内容の質までは判定せず、今回分の記録が存在することを確認します。</p>
+<p>該当項目がない場合も空欄にせず, 明示的に<code>なし</code>と記入させます. 内容の質までは判定せず, 今回分の記録が存在することを確認します.</p>
 <h2 id="section-6">複数エージェント実行時の対応</h2>
-<p>複数のCodexエージェントを動かしていると、別のエージェントが作成した<code>pending</code>を検知して自分の<code>Stop</code> hookが止まる問題が発生しました。</p>
-<p>そこで<code>Stop</code> hook側では、自セッションかつ自ターンの識別子に一致するブロックのみを検証するように変更しました。</p>
+<p>複数のCodexエージェントを動かしていると, 別のエージェントが作成した<code>pending</code>を検知して自分の<code>Stop</code> hookが止まる問題が発生しました.</p>
+<p>そこで<code>Stop</code> hook側では, 自セッションかつ自ターンの識別子に一致するブロックのみを検証するように変更しました.</p>
 <pre class="code-block"><span class="code-block__label">markdown</span><code class="language-markdown">&lt;!-- codex-memo:pending session=... turn=... --&gt;
 </code></pre>
-<p>あわせてステートに<code>memo_required</code>を持たせ、以下のように条件を整理しました。</p>
+<p>あわせてステートに<code>memo_required</code>を持たせ, 以下のように条件を整理しました.</p>
 <ul>
-<li>今回ターンの<code>pending</code>を作成した、または既に見つけた場合は<code>memo_required = true</code>とする</li>
-<li>今回ターンの<code>done</code>が既にある場合や、古いstateで判断できない場合は強制しない</li>
+<li>今回ターンの<code>pending</code>を作成した, または既に見つけた場合は<code>memo_required = true</code>とする</li>
+<li>今回ターンの<code>done</code>が既にある場合や, 古いstateで判断できない場合は強制しない</li>
 </ul>
-<p>これでhook更新直後に古いstateに引っかかる問題を防ぎます。</p>
+<p>これでhook更新直後に古いstateに引っかかる問題を防ぎます.</p>
 <h2 id="section-7">pre-commitでも止める</h2>
-<p>手動でコミットする際の漏れを防ぐため、<code>.git/hooks/pre-commit</code>にも検査を追加しました。</p>
+<p>手動でコミットする際の漏れを防ぐため, <code>.git/hooks/pre-commit</code>にも検査を追加しました.</p>
 <pre class="code-block"><span class="code-block__label">bash</span><code class="language-bash">python3 scripts/codex_memo_guard.py pre-commit
 </code></pre>
-<p>コミット時点ではどのエージェント由来であっても未完了のメモを残したくないため、<code>pre-commit</code>では<code>memo.md</code>内のすべての<code>pending</code>を検査してコミットを止めます。作業終了時に気づかせる<code>Stop</code> hookと、コミットを通さない<code>pre-commit</code>で役割を分けています。</p>
+<p>コミット時点ではどのエージェント由来であっても未完了のメモを残したくないため, <code>pre-commit</code>では<code>memo.md</code>内のすべての<code>pending</code>を検査してコミットを止めます. 作業終了時に気づかせる<code>Stop</code> hookと, コミットを通さない<code>pre-commit</code>で役割を分けています.</p>
 <h2 id="section-8">設定ファイルへ登録する</h2>
-<p>通常版のCodexとfork版の双方で同じ設定を追加します。</p>
+<p>通常版のCodexとfork版の双方で同じ設定を追加します.</p>
 <pre class="code-block"><span class="code-block__label">toml</span><code class="language-toml">[features]
 hooks = true
 
@@ -137,9 +137,9 @@ command = 'python3 /path/to/scripts/codex_memo_guard.py prompt'
 type = "command"
 command = 'python3 /path/to/scripts/codex_memo_guard.py stop'
 </code></pre>
-<p>設定後、Codexの<code>/hooks</code>で登録したスクリプトを承認すると動作します。</p>
+<p>設定後, Codexの<code>/hooks</code>で登録したスクリプトを承認すると動作します.</p>
 <h2 id="section-9">まとめ</h2>
-<p>記述方針は<code>AGENTS.md</code>で伝え、未完了のまま終了できない制御をhookと<code>pre-commit</code>に任せる構成にしています。</p>
+<p>記述方針は<code>AGENTS.md</code>で伝え, 未完了のまま終了できない制御をhookと<code>pre-commit</code>に任せる構成にしています.</p>
           </div>
           <div class="article-page__footer">
             <a href="../index.html">← トップページに戻る</a>
