@@ -5,6 +5,16 @@ const root = new URL('../', import.meta.url);
 const html = readFileSync(new URL('index.html', root), 'utf8');
 
 describe('編まれる線のポートフォリオ', () => {
+  it('12種類の追加オブジェクトを同じ輪郭の線と色で配信する', () => {
+    const objects = [...html.matchAll(/data-object="([^"]+)"/g)].map(([, id]) => id);
+    expect(new Set(objects).size).toBe(12);
+    for (const id of objects) {
+      expect(html).toContain(`id="specimen-${id}"`);
+      expect(html.match(new RegExp(`href="#specimen-${id}"`, 'g'))).toHaveLength(2);
+    }
+    expect(html.match(/class="object-color"/g)).toHaveLength(12);
+    expect(html).toContain('<style>.sig-color,.object-color{visibility:hidden}</style>');
+  });
   it('元の線画と組になる透過彩色を4場面へ配信する', () => {
     for (const id of ['17', '11', '19', '20']) {
       const path = `img/sig-${id}-color.webp`;

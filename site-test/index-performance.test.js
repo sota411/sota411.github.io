@@ -36,7 +36,7 @@ function readLosslessWebPSize(path) {
 
 const moduleScriptSrc = requiredMatch(
   html,
-  /<script type="module" src="([^"]+\.js)" fetchpriority="high"><\/script>/,
+  /<script type="module" src="([^"]+\.js(?:\?[^"]+)?)" fetchpriority="high"><\/script>/,
   '主要module script',
 )[1];
 const layoutPath = new URL(moduleScriptSrc, root);
@@ -86,9 +86,9 @@ const optimizedImages = [
 
 describe('トップページの表示性能契約', () => {
   it('線のモーションだけを読み込み、旧3Dの資産を要求しない', () => {
-    expect(moduleScriptSrc).toBe('assets/weave/site.js');
+    expect(moduleScriptSrc.split('?')[0]).toBe('assets/weave/site.js');
     expect(existsSync(layoutPath)).toBe(true);
-    expect(html).toContain('href="assets/weave/site.css"');
+    expect(html).toMatch(/href="assets\/weave\/site\.css(?:\?[^"]+)?"/);
     expect(html).not.toMatch(/<(?:script|link)\b[^>]+(?:_astro\/|\.glb)/);
     expect(html).not.toContain('<canvas');
   });

@@ -12,8 +12,6 @@ let userPaused = false;
 let frame = 0;
 let pointerX = 0;
 let pointerY = 0;
-let introStart = null;
-let introDone = scrollY > 40 || (location.hash && !['#home', '#main'].includes(location.hash));
 const motionEnabled = () => !userPaused && !reducedMotion.matches;
 // Keep the page height stable when the visitor pauses halfway down the page.
 if (!reducedMotion.matches) root.dataset.scrollScene = '';
@@ -55,65 +53,50 @@ function wavePath(progress, x, y) {
   });
   return `M${points.join('L')}Z`;
 }
-const scans = [...document.querySelectorAll('[data-sig]')].map(element => {
-  const ink = element.querySelector('.sig-ink');
-  const color = element.querySelector('.sig-color');
-  if (!ink || !color) throw new Error(`Missing paired artwork for Sig ${element.dataset.sig}.`);
+const scans = [...document.querySelectorAll('[data-sig], [data-object]')].map(element => {
+  const id = element.dataset.sig || element.dataset.object;
+  const ink = element.querySelector('.sig-ink, .object-ink');
+  const color = element.querySelector('.sig-color, .object-color');
+  if (!ink || !color) throw new Error(`Missing paired artwork for ${id}.`);
   const [x, y] = element.dataset.scanOrigin.split(',').map(Number);
   if (![x, y].every(Number.isFinite)) throw new Error('A scan needs a numeric origin.');
   const svg = svgElement('svg', { width: 0, height: 0, 'aria-hidden': 'true', class: 'scan-definitions' });
   const defs = svgElement('defs');
-  const paths = {};
-  for (const layer of ['ink', 'color']) {
-    const id = `scan-${element.dataset.sig}-${layer}`;
-    const mask = svgElement('mask', { id, maskUnits: 'objectBoundingBox', maskContentUnits: 'objectBoundingBox', x: '-20%', y: '-20%', width: '140%', height: '140%', 'mask-type': 'alpha' });
-    const filter = svgElement('filter', { id: `${id}-soft`, x: '-100%', y: '-100%', width: '300%', height: '300%', 'color-interpolation-filters': 'sRGB' });
-    filter.append(svgElement('feGaussianBlur', { stdDeviation: layer === 'color' ? '.013' : '.003' }));
-    const path = svgElement('path', { fill: 'white', filter: `url(#${id}-soft)`, d: wavePath(1, x, y) });
-    mask.append(path);
-    defs.append(filter, mask);
-    paths[layer] = path;
-  }
+  const maskId = `scan-${id}-color`;
+  const mask = svgElement('mask', { id: maskId, maskUnits: 'objectBoundingBox', maskContentUnits: 'objectBoundingBox', x: '-20%', y: '-20%', width: '140%', height: '140%', 'mask-type': 'alpha' });
+  const filter = svgElement('filter', { id: `${maskId}-soft`, x: '-100%', y: '-100%', width: '300%', height: '300%', 'color-interpolation-filters': 'sRGB' });
+  filter.append(svgElement('feGaussianBlur', { stdDeviation: '.013' }));
+  const path = svgElement('path', { fill: 'white', filter: `url(#${maskId}-soft)`, d: wavePath(0, x, y) });
+  mask.append(path);
+  defs.append(filter, mask);
   svg.append(defs);
   element.append(svg);
   element.dataset.scan = 'pending';
-  const scan = { element, ink, color, paths, x, y, progress: -1, ready: false, scene: element.closest('[data-scene]') };
-  Promise.all([ink.decode(), color.decode()]).then(() => {
+  const scan = { element, color, path, x, y, progress: -1, ready: false, opening: hero.contains(element), top: 0 };
+  // SVG layers are inline; only the original character images need decoding.
+  Promise.all([...element.querySelectorAll('img')].map(image => image.decode())).then(() => {
     scan.ready = true;
-    ink.style.maskImage = `url(#scan-${element.dataset.sig}-ink)`;
-    color.style.maskImage = `url(#scan-${element.dataset.sig}-color)`;
+    color.style.maskImage = `url(#${maskId})`;
     element.dataset.scan = 'ready';
-    if (element.dataset.sig === '17' && !introDone && motionEnabled()) introStart = performance.now();
-    render(performance.now());
+    render();
   }, error => {
     element.dataset.scan = 'failed';
-    console.error(`Could not load the watercolor layers for Sig ${element.dataset.sig}. The original ink remains visible.`, error);
+    console.error(`Could not load the watercolor layers for ${id}. The original ink remains visible.`, error);
   });
   return scan;
 });
 function updateScan(scan, progress) {
   if (!scan.ready || Math.abs(progress - scan.progress) < .0005) return;
   scan.progress = progress;
-  // About 400ms separate ink and pigment during the 3-second opening.
-  scan.paths.ink.setAttribute('d', wavePath(clamp(progress / .79), scan.x, scan.y));
-  scan.paths.color.setAttribute('d', wavePath(clamp((progress - .135) / .865), scan.x, scan.y));
+  scan.path.setAttribute('d', wavePath(progress, scan.x, scan.y));
   scan.element.style.setProperty('--wash-progress', progress.toFixed(4));
 }
 
-// Matching SVG commands let the curves unfold by interpolating coordinates.
-const number = /-?\d+(?:\.\d+)?/g;
-const morphs = [...hero.querySelectorAll('[data-morph]')].map(path => {
-  const start = path.getAttribute('d');
-  const end = path.dataset.end;
-  if (start.replace(number, '#') !== end.replace(number, '#')) throw new Error('The woven path endpoints must have matching SVG commands.');
-  return { path, start, from: start.match(number).map(Number), to: end.match(number).map(Number) };
-});
 const firstName = hero.querySelector('.hero-name-first');
 const lastName = hero.querySelector('.hero-name-last');
 const heroSig = hero.querySelector('.sig-figure');
 const scenes = [...document.querySelectorAll('[data-scene]')].map(element => ({
   element,
-  inks: [...element.querySelectorAll('[data-scene-ink]')],
   layers: [...element.querySelectorAll('[data-float], [data-float-x]')],
 }));
 const sections = [...document.querySelectorAll('#home, #works, #about, #internship, #articles, #contact')];
@@ -124,33 +107,42 @@ let layoutDirty = true;
 let pageHeight = 1;
 function layoutJourney() {
   const bounds = document.querySelector('#main').getBoundingClientRect();
-  pageHeight = bounds.height;
+  pageHeight = bounds.height + document.querySelector('.site-footer').offsetHeight;
   const width = bounds.width;
   journey.setAttribute('viewBox', `0 0 ${width} ${pageHeight}`);
-  const anchors = [.78, .24, .90, .09, .82, .23];
+  journey.style.height = `${pageHeight}px`;
+  const passages = [...document.querySelectorAll('.field-passage')];
   for (const [strand, path] of [...journey.querySelectorAll('path')].entries()) {
-    const points = sections.map((section, i) => [width * clamp(anchors[i] + (strand - 1) * .065), section.getBoundingClientRect().top - bounds.top + Math.min(section.offsetHeight * .6, innerHeight * .7)]);
-    points.push([width * (.75 + strand * .055), pageHeight]);
-    let d = `M${points[0][0]} 0 L${points[0][0]} ${points[0][1]}`;
+    const shift = (strand - 2) * width * .032;
+    const points = [[width * (.64 + strand * .06), 0], [width * (.28 + strand * .1), screen.offsetHeight * .8]];
+    for (const passage of passages) {
+      const box = passage.children[strand % 2].getBoundingClientRect();
+      points.push([box.left - bounds.left + box.width * .5 + shift, box.top - bounds.top + box.height * (.45 + strand * .045)]);
+    }
+    points.push([width * (.28 + strand * .12), pageHeight + 20]);
+    let d = `M${points[0][0]} ${points[0][1]}`;
     for (let i = 1; i < points.length; i++) {
       const [x, y] = points[i];
       const [px, py] = points[i - 1];
-      const mid = (py + y) / 2;
-      d += ` C${px} ${mid} ${x} ${mid} ${x} ${y}`;
+      const bend = Math.min(width * .28, (y - py) * .24) * (strand % 2 ? -1 : 1);
+      d += ` C${px + bend} ${py + (y - py) * .46} ${x - bend} ${py + (y - py) * .54} ${x} ${y}`;
     }
     path.setAttribute('d', d);
   }
+  // Exclude animated transforms so reverse scrolling restores exactly the same phase.
+  for (const scan of scans) {
+    let top = 0;
+    for (let node = scan.element; node; node = node.offsetParent) top += node.offsetTop;
+    scan.top = top;
+  }
   layoutDirty = false;
 }
-function render(now = performance.now()) {
+function render() {
   if (frame) cancelAnimationFrame(frame);
   frame = 0;
   if (document.hidden) return;
   if (layoutDirty) layoutJourney();
   const moving = motionEnabled();
-  if (!moving || scrollY > 40) introDone = true;
-  const introProgress = introDone || introStart === null ? 1 : clamp((now - introStart) / 3000);
-  if (introProgress === 1 && introStart !== null) introDone = true;
   const heroBounds = hero.getBoundingClientRect();
   const travel = Math.max(1, heroBounds.height - screen.offsetHeight);
   const progress = moving ? clamp(-heroBounds.top / travel) : 0;
@@ -168,14 +160,6 @@ function render(now = performance.now()) {
     });
   }
   if (progress !== previousProgress) {
-    for (const { path, start, from, to } of morphs) {
-      let index = 0;
-      path.setAttribute('d', start.replace(number, () => {
-        const value = from[index] + (to[index] - from[index]) * progress;
-        index++;
-        return value.toFixed(2);
-      }));
-    }
     firstName.style.transform = `translateY(${-progress * 24}px)`;
     lastName.style.transform = `translateY(${-progress * 12}px)`;
     heroSig.style.transform = `translate(${-progress * 24}px, ${progress * 18}px)`;
@@ -183,25 +167,13 @@ function render(now = performance.now()) {
   }
   hero.style.setProperty('--drift-x', `${moving ? pointerX : 0}px`);
   hero.style.setProperty('--drift-y', `${moving ? pointerY : 0}px`);
-  for (const path of hero.querySelectorAll('[data-draw]')) {
-    const delay = Number(path.dataset.delay) / 6000;
-    path.style.strokeDashoffset = moving ? String(1 - clamp((introProgress - delay) / .65)) : '0';
-  }
   for (const scan of scans) {
-    let amount = 1;
-    if (moving) {
-      if (scan.element === heroSig) amount = introProgress;
-      else amount = clamp((innerHeight * .94 - scan.scene.getBoundingClientRect().top) / (innerHeight * .90));
-    }
+    const amount = !moving ? 1 : scan.opening ? progress : clamp((scrollY + innerHeight * .72 - scan.top) / (innerHeight * .52));
     updateScan(scan, amount);
   }
-  for (const { element, inks, layers } of scenes) {
+  for (const { element, layers } of scenes) {
     const bounds = element.getBoundingClientRect();
     const sceneProgress = clamp((innerHeight * .94 - bounds.top) / (innerHeight * .90));
-    for (const [index, ink] of inks.entries()) {
-      ink.style.strokeDasharray = '1';
-      ink.style.strokeDashoffset = moving ? String(1 - clamp(sceneProgress * 1.4 - index * .08)) : '0';
-    }
     for (const layer of layers) {
       const horizontal = layer.hasAttribute('data-float-x');
       const distance = Number(horizontal ? layer.dataset.floatX : layer.dataset.float);
@@ -212,7 +184,6 @@ function render(now = performance.now()) {
   }
   journey.style.clipPath = moving ? `inset(0 0 ${Math.max(0, 100 - (scrollY + innerHeight) / pageHeight * 100)}% 0)` : 'none';
   updatePlayback();
-  if (!introDone && introStart !== null && moving) queueRender();
 }
 
 function queueRender() {
@@ -230,13 +201,12 @@ function applyMotionPreference() {
   motionButton.disabled = reducedMotion.matches;
   motionButton.title = reducedMotion.matches ? '端末の設定に合わせて動きを抑えています' : '';
   previousProgress = -1;
-  render(performance.now());
+  render();
 }
 motionButton.hidden = false;
 motionButton.addEventListener('click', () => { userPaused = !userPaused; applyMotionPreference(); });
 reducedMotion.addEventListener('change', applyMotionPreference);
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden && introStart !== null) introDone = true;
   updatePlayback(); queueRender();
 });
 addEventListener('scroll', queueRender, { passive: true });
@@ -249,17 +219,11 @@ hero.addEventListener('pointermove', event => {
   queueRender();
 }, { passive: true });
 hero.addEventListener('pointerleave', () => { pointerX = pointerY = 0; queueRender(); });
-nav.addEventListener('click', () => { introDone = true; queueRender(); });
 applyMotionPreference();
 for (const element of hero.querySelectorAll('[data-intro]')) {
   animate(element, [{ opacity: .3, translate: '0 14px' }, { opacity: 1, translate: '0 0' }], {
     duration: 1000, delay: Number(element.dataset.intro), fill: 'backwards', easing: ease,
   });
-}
-for (const [index, thread] of [...hero.querySelectorAll('.thread')].entries()) {
-  animate(thread, [{ transform: 'translate(0, 0)' }, { transform: `translate(${index % 2 ? -4 : 4}px, 3px)` }, { transform: 'translate(0, 0)' }], {
-    duration: 8000 + index * 700, iterations: Infinity, easing: 'ease-in-out',
-}, true);
 }
 // Content is present before JS runs. Entry motion never gates reading or links.
 const revealObserver = new IntersectionObserver(entries => {
