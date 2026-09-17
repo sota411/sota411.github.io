@@ -1,43 +1,121 @@
 const root = document.documentElement;
 const hero = document.querySelector('.weave-hero');
+const screen = hero.querySelector('.hero-screen');
 const nav = document.querySelector('.site-nav');
 const motionButton = document.querySelector('#motion-toggle');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const finePointer = matchMedia('(hover: hover) and (pointer: fine)');
-const animations = new Map();
 const ease = 'cubic-bezier(.22, .7, .16, 1)';
+const clamp = value => Math.max(0, Math.min(1, value));
+const animations = new Map();
 let userPaused = false;
-let heroVisible = true;
 let frame = 0;
-let targetX = 0;
-let targetY = 0;
-let driftX = 0;
-let driftY = 0;
-let sceneFrame = 0;
-let renderScenes = () => {};
-
+let pointerX = 0;
+let pointerY = 0;
 const motionEnabled = () => !userPaused && !reducedMotion.matches;
 
-function animate(element, frames, options, { ambient = false, inHero = false } = {}) {
+// Keep the page height stable when the visitor pauses halfway down the page.
+if (!reducedMotion.matches) root.dataset.scrollScene = '';
+
+function animate(element, keyframes, options, ambient = false) {
   if (!motionEnabled() && !ambient) return;
-  const animation = element.animate(frames, options);
-  animations.set(animation, { ambient, inHero });
+  const animation = element.animate(keyframes, options);
+  animations.set(animation, { element, ambient });
   animation.addEventListener('finish', () => animations.delete(animation), { once: true });
   animation.addEventListener('cancel', () => animations.delete(animation), { once: true });
-  if (document.hidden || (inHero && !heroVisible) || !motionEnabled()) animation.pause();
+  if (!motionEnabled() || document.hidden) animation.pause();
   return animation;
 }
 
 function updatePlayback() {
-  for (const [animation, { ambient, inHero }] of animations) {
-    if (!motionEnabled() && !ambient) {
-      animation.finish();
-    } else if (!motionEnabled() || document.hidden || (inHero && !heroVisible)) {
-      animation.pause();
-    } else {
-      animation.play();
+  for (const [animation, { element, ambient }] of animations) {
+    const bounds = element.getBoundingClientRect();
+    if (!motionEnabled() && !ambient) animation.finish();
+    else if (!motionEnabled() || document.hidden || bounds.bottom < 0 || bounds.top > innerHeight) animation.pause();
+    else animation.play();
+  }
+}
+
+// Both endpoints use the same hand-authored SVG commands. Only their coordinates
+// change, so the curves can unfold without a morphing library or new path topology.
+const number = /-?\d+(?:\.\d+)?/g;
+const morphs = [...hero.querySelectorAll('[data-morph]')].map(path => {
+  const start = path.getAttribute('d');
+  const end = path.dataset.end;
+  if (start.replace(number, '#') !== end.replace(number, '#')) throw new Error('The woven path endpoints must have matching SVG commands.');
+  return { path, start, from: start.match(number).map(Number), to: end.match(number).map(Number) };
+});
+const firstName = hero.querySelector('.hero-name-first');
+const lastName = hero.querySelector('.hero-name-last');
+const heroSig = hero.querySelector('.sig-figure');
+const scenes = [...document.querySelectorAll('[data-scene]')].map(element => ({
+  element,
+  inks: [...element.querySelectorAll('[data-scene-ink]')],
+  layers: [...element.querySelectorAll('[data-float], [data-float-x]')],
+}));
+const sections = [...document.querySelectorAll('#home, #works, #about, #internship, #articles, #contact')];
+let previousProgress = -1;
+let activeSection = '';
+
+function render() {
+  frame = 0;
+  if (document.hidden) return;
+  const moving = motionEnabled();
+  const heroBounds = hero.getBoundingClientRect();
+  const travel = Math.max(1, heroBounds.height - screen.offsetHeight);
+  const progress = moving ? clamp(-heroBounds.top / travel) : 0;
+  nav.classList.toggle('is-stuck', scrollY > 40);
+  // Measure the destination too, so a fast scroll or deep link cannot skip the
+  // observer threshold and leave the previous chapter highlighted.
+  let sectionId = 'home';
+  for (const section of sections) {
+    if (section.getBoundingClientRect().top <= innerHeight * .35) sectionId = section.id === 'internship' ? 'about' : section.id;
+  }
+  if (sectionId !== activeSection) {
+    activeSection = sectionId;
+    nav.querySelectorAll('.nav-links a').forEach(link => {
+      if (link.hash === `#${activeSection}`) link.setAttribute('aria-current', 'location');
+      else link.removeAttribute('aria-current');
+    });
+  }
+  if (progress !== previousProgress) {
+    for (const { path, start, from, to } of morphs) {
+      let index = 0;
+      path.setAttribute('d', start.replace(number, () => {
+        const value = from[index] + (to[index] - from[index]) * progress;
+        index++;
+        return value.toFixed(2);
+      }));
+    }
+    const mobile = innerWidth <= 700;
+    firstName.style.transform = `translate(${-progress * (mobile ? 6 : 8)}vw, ${-progress * 65}px) rotate(${-progress * 3}deg)`;
+    lastName.style.transform = `translate(${progress * (mobile ? 2 : 5)}vw, ${progress * 50}px)`;
+    heroSig.style.transform = `translate(${-progress * (mobile ? 8 : 17)}vw, ${progress * (mobile ? 12 : 15)}vh) rotate(${-progress * 7}deg)`;
+    previousProgress = progress;
+  }
+  hero.style.setProperty('--drift-x', `${moving ? pointerX : 0}px`);
+  hero.style.setProperty('--drift-y', `${moving ? pointerY : 0}px`);
+  for (const { element, inks, layers } of scenes) {
+    const bounds = element.getBoundingClientRect();
+    const sceneProgress = clamp((innerHeight - bounds.top) / (innerHeight + bounds.height));
+    // Reset offscreen layers too: resizing and changing motion preferences must
+    // not leave stale transforms on the next scene the visitor reaches.
+    for (const [index, ink] of inks.entries()) {
+      ink.style.strokeDasharray = '1';
+      ink.style.strokeDashoffset = moving ? String(1 - clamp(sceneProgress * 1.7 - index * .09)) : '0';
+    }
+    for (const layer of layers) {
+      const horizontal = layer.hasAttribute('data-float-x');
+      const distance = Number(horizontal ? layer.dataset.floatX : layer.dataset.float);
+      const offset = moving ? (sceneProgress - .5) * distance : 0;
+      layer.style.transform = `${horizontal ? 'translateX' : 'translateY'}(${offset.toFixed(2)}px)`;
     }
   }
+  updatePlayback();
+}
+
+function queueRender() {
+  if (!frame) frame = requestAnimationFrame(render);
 }
 
 function applyMotionPreference() {
@@ -48,151 +126,49 @@ function applyMotionPreference() {
   motionButton.querySelector('.motion-symbol').textContent = motionEnabled() ? 'Ⅱ' : '▷';
   motionButton.disabled = reducedMotion.matches;
   motionButton.title = reducedMotion.matches ? '端末の設定に合わせて動きを抑えています' : '';
-  if (!motionEnabled()) {
-    cancelAnimationFrame(frame);
-    frame = 0;
-    targetX = targetY = driftX = driftY = 0;
-    hero.style.setProperty('--drift-x', '0px');
-    hero.style.setProperty('--drift-y', '0px');
-  }
-  updatePlayback();
-  renderScenes();
+  previousProgress = -1;
+  render();
 }
-
 motionButton.hidden = false;
-motionButton.addEventListener('click', () => {
-  userPaused = !userPaused;
-  applyMotionPreference();
-});
+motionButton.addEventListener('click', () => { userPaused = !userPaused; applyMotionPreference(); });
 reducedMotion.addEventListener('change', applyMotionPreference);
-document.addEventListener('visibilitychange', updatePlayback);
+document.addEventListener('visibilitychange', () => { updatePlayback(); queueRender(); });
+addEventListener('scroll', queueRender, { passive: true });
+addEventListener('resize', () => { previousProgress = -1; queueRender(); }, { passive: true });
+hero.addEventListener('pointermove', event => {
+  if (!motionEnabled() || !finePointer.matches || event.pointerType === 'touch') return;
+  pointerX = (event.clientX / innerWidth - .5) * 14;
+  pointerY = (event.clientY / innerHeight - .5) * 10;
+  queueRender();
+}, { passive: true });
+hero.addEventListener('pointerleave', () => { pointerX = pointerY = 0; queueRender(); });
 applyMotionPreference();
 
-// Six strands arrive at different times; their paper-coloured beds make the weave.
-for (const path of document.querySelectorAll('[data-draw]')) {
-  const length = path.getTotalLength();
-  const delay = Number(path.dataset.delay);
-  for (const stroke of [path.previousElementSibling, path]) {
-    stroke.style.strokeDasharray = `${length} ${length}`;
-    animate(stroke, [{ strokeDashoffset: length }, { strokeDashoffset: 0 }], {
-      duration: 2600, delay, easing: 'cubic-bezier(.42, 0, .18, 1)', fill: 'backwards',
-    }, { inHero: true });
-  }
-}
-document.querySelectorAll('[data-stitch]').forEach((stitch, index) => {
-  animate(stitch, [{ opacity: 0 }, { opacity: 1 }], {
-    duration: 550, delay: 1450 + index * 300, fill: 'backwards', easing: ease,
-  }, { inHero: true });
-});
-for (const element of document.querySelectorAll('[data-intro]')) {
-  animate(element, [{ opacity: 0, transform: 'translateY(13px)' }, { opacity: 1, transform: 'translateY(0)' }], {
-    duration: 1100, delay: Number(element.dataset.intro), easing: ease, fill: 'backwards',
-  }, { inHero: true });
-}
-document.querySelectorAll('.thread').forEach((thread, index) => {
-  const horizontal = thread.dataset.axis === 'y';
-  const offset = horizontal ? 'translateY(-2.5px)' : 'translateX(2px)';
-  animate(thread, [{ transform: 'translate(0, 0)' }, { transform: offset }, { transform: 'translate(0, 0)' }], {
-    duration: 7600 + index * 570, delay: 4000 + index * 230, iterations: Infinity, easing: 'ease-in-out',
-  }, { ambient: true, inHero: true });
-});
-
-// A little tension, release and settling, on both hover and keyboard focus.
-const plucks = new Map();
-function setActiveProject(project) {
-  if (!project) {
-    delete hero.dataset.activeInk;
-    return;
-  }
-  if (hero.dataset.activeInk === project.dataset.ink) return;
-  hero.dataset.activeInk = project.dataset.ink;
-  if (!motionEnabled()) return;
-  hero.querySelectorAll(`.thread[data-ink="${project.dataset.ink}"]`).forEach(thread => {
-    const axis = thread.dataset.axis === 'x' ? 'X' : 'Y';
-    thread.querySelectorAll('path').forEach(path => {
-      plucks.get(path)?.cancel();
-      const animation = animate(path, [
-        { transform: `translate${axis}(0px)` },
-        { transform: `translate${axis}(-4px)`, offset: .22 },
-        { transform: `translate${axis}(2px)`, offset: .48 },
-        { transform: `translate${axis}(-.8px)`, offset: .72 },
-        { transform: `translate${axis}(0px)` },
-      ], { duration: 1050, easing: 'ease-out' }, { inHero: true });
-      plucks.set(path, animation);
-    });
+for (const path of hero.querySelectorAll('[data-draw]')) {
+  animate(path, [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], {
+    duration: 2200, delay: Number(path.dataset.delay), fill: 'backwards', easing: 'cubic-bezier(.42, 0, .18, 1)',
   });
 }
-for (const project of document.querySelectorAll('.hero-work')) {
-  project.addEventListener('pointerenter', event => {
-    if (event.pointerType !== 'touch') setActiveProject(project);
+for (const element of hero.querySelectorAll('[data-intro]')) {
+  animate(element, [{ opacity: 0, translate: '0 50px' }, { opacity: 1, translate: '0 0' }], {
+    duration: 1350, delay: Number(element.dataset.intro), fill: 'backwards', easing: ease,
   });
-  project.addEventListener('pointerleave', () => setActiveProject(document.activeElement.closest?.('.hero-work')));
-  project.addEventListener('focusin', () => setActiveProject(project));
-  project.addEventListener('focusout', event => setActiveProject(event.relatedTarget?.closest?.('.hero-work')));
+}
+for (const [index, thread] of [...hero.querySelectorAll('.thread')].entries()) {
+  animate(thread, [{ transform: 'translate(0, 0)' }, { transform: `translate(${index % 2 ? -5 : 5}px, 4px)` }, { transform: 'translate(0, 0)' }], {
+    duration: 7000 + index * 700, iterations: Infinity, easing: 'ease-in-out',
+  }, true);
 }
 
-function renderDrift() {
-  frame = 0;
-  if (!motionEnabled() || !heroVisible || document.hidden) return;
-  driftX += (targetX - driftX) * .075;
-  driftY += (targetY - driftY) * .075;
-  hero.style.setProperty('--drift-x', `${driftX.toFixed(2)}px`);
-  hero.style.setProperty('--drift-y', `${(driftY - Math.min(scrollY * .015, 11)).toFixed(2)}px`);
-  if (Math.abs(targetX - driftX) + Math.abs(targetY - driftY) > .025) frame = requestAnimationFrame(renderDrift);
-}
-function queueDrift() {
-  if (!frame && motionEnabled() && heroVisible && !document.hidden) frame = requestAnimationFrame(renderDrift);
-}
-hero.addEventListener('pointermove', event => {
-  if (!finePointer.matches || event.pointerType === 'touch') return;
-  const rect = hero.getBoundingClientRect();
-  targetX = ((event.clientX - rect.left) / rect.width - .5) * 5;
-  targetY = ((event.clientY - rect.top) / rect.height - .5) * 4;
-  queueDrift();
-}, { passive: true });
-hero.addEventListener('pointerleave', () => { targetX = targetY = 0; queueDrift(); });
-function onScroll() {
-  const stuck = hero.getBoundingClientRect().bottom <= 0;
-  nav.classList.toggle('is-stuck', stuck);
-  nav.querySelector('.nav-home').tabIndex = stuck ? 0 : -1;
-  queueDrift();
-  if (!sceneFrame) sceneFrame = requestAnimationFrame(() => { sceneFrame = 0; renderScenes(); });
-}
-addEventListener('scroll', onScroll, { passive: true });
-addEventListener('resize', onScroll, { passive: true });
-onScroll();
-new IntersectionObserver(([entry]) => {
-  heroVisible = entry.isIntersecting;
-  updatePlayback();
-}, { threshold: 0 }).observe(hero);
-
-// Animate only when content enters the view; content is never hidden waiting for JS.
+// Content is present before JS runs. Entry motion never gates reading or links.
 const revealObserver = new IntersectionObserver(entries => {
-  for (const entry of entries) {
-    if (!entry.isIntersecting) continue;
-    const element = entry.target;
-    if (element.matches('[data-scroll-line]')) {
-      const length = element.getTotalLength();
-      element.style.strokeDasharray = `${length} ${length}`;
-      animate(element, [{ strokeDashoffset: length }, { strokeDashoffset: 0 }], { duration: 1450, easing: ease });
-    } else {
-      animate(element, [{ opacity: .25, transform: 'translateY(22px)' }, { opacity: 1, transform: 'translateY(0)' }], { duration: 850, easing: ease });
-    }
-    revealObserver.unobserve(element);
+  for (const { target, isIntersecting } of entries) {
+    if (!isIntersecting) continue;
+    animate(target, [{ opacity: .35, translate: '0 45px' }, { opacity: 1, translate: '0 0' }], { duration: 1100, easing: ease });
+    revealObserver.unobserve(target);
   }
 }, { threshold: .12 });
-document.querySelectorAll('[data-reveal], [data-scroll-line]').forEach(element => revealObserver.observe(element));
-
-const navObserver = new IntersectionObserver(entries => {
-  for (const entry of entries) {
-    if (!entry.isIntersecting) continue;
-    nav.querySelectorAll('.nav-links a').forEach(link => {
-      if (link.hash === `#${entry.target.id}`) link.setAttribute('aria-current', 'location');
-      else link.removeAttribute('aria-current');
-    });
-  }
-}, { rootMargin: '-20% 0px -65% 0px' });
-document.querySelectorAll('#works, #about, #articles, #contact').forEach(section => navObserver.observe(section));
+document.querySelectorAll('[data-reveal]').forEach(element => revealObserver.observe(element));
 
 const notes = [...document.querySelectorAll('.article-card')];
 const moreNotes = document.querySelector('.more-notes');
@@ -204,98 +180,7 @@ if (notes.length > 3) {
     notes.slice(3).forEach(note => { note.hidden = !expanded; });
     moreNotes.setAttribute('aria-expanded', String(expanded));
     moreNotes.textContent = expanded ? '記事を閉じる −' : 'すべての記事を表示 ＋';
-    if (!expanded) document.querySelector('#articles').scrollIntoView({ behavior: motionEnabled() ? 'smooth' : 'instant' });
+    if (!expanded) document.querySelector('#articles-list').scrollIntoView({ behavior: motionEnabled() ? 'smooth' : 'instant' });
+    queueRender();
   });
 }
-
-// The demonstrator is local and intentionally models only the visible colour
-// behaviour. It never runs an editor, connects to a service or saves a setting.
-const story = document.querySelector('#color-story');
-const demo = document.querySelector('#workspace-demo');
-const windows = [...demo.querySelectorAll('[data-window]')];
-const windowPicker = [...demo.querySelectorAll('[data-select-window]')];
-const colorToggle = document.querySelector('#demo-color-toggle');
-const nextColor = document.querySelector('#demo-color-next');
-const demoStatus = document.querySelector('#demo-status');
-const workspaceNames = ['portfolio', 'discord-bot', 'notes'];
-const palette = [
-  { value: '#537fa4', name: '青' }, { value: '#ae706f', name: '赤' },
-  { value: '#738575', name: '緑' }, { value: '#ac8959', name: '黄' },
-];
-const workspaceColors = [0, 1, 2];
-let activeWindow = 0;
-let demoTouched = false;
-function setColored(colored) {
-  demo.dataset.colored = String(colored);
-  colorToggle.setAttribute('aria-pressed', String(colored));
-  colorToggle.textContent = colored ? '色分けをオフにする' : '色分けをオンにする';
-  nextColor.disabled = !colored;
-}
-function markDemoTouched() {
-  demoTouched = true;
-  story.dataset.demoTouched = '';
-}
-function selectWindow(index) {
-  markDemoTouched();
-  activeWindow = index;
-  demo.dataset.active = String(index);
-  windows.forEach((item, itemIndex) => item.setAttribute('aria-pressed', String(itemIndex === index)));
-  windowPicker.forEach((item, itemIndex) => item.setAttribute('aria-pressed', String(itemIndex === index)));
-  demoStatus.textContent = `${workspaceNames[index]} を選択中。${demo.dataset.colored === 'true' ? `色は${palette[workspaceColors[index]].name}です。` : '色分けはオフです。'}`;
-  animate(windows[index], [{ translate: '0 8px' }, { translate: '0 -5px', offset: .45 }, { translate: '0 0' }], { duration: 600, easing: ease });
-  animate(story.querySelector('.scene-sig'), [{ rotate: '0deg' }, { rotate: '-2deg', offset: .4 }, { rotate: '0deg' }], { duration: 850, easing: ease });
-}
-demo.querySelector('.demo-controls').hidden = false;
-windows.forEach((window, index) => {
-  window.disabled = false;
-  window.addEventListener('click', () => selectWindow(index));
-  windowPicker[index].addEventListener('click', () => selectWindow(index));
-});
-colorToggle.addEventListener('click', () => {
-  markDemoTouched();
-  const colored = demo.dataset.colored !== 'true';
-  setColored(colored);
-  demoStatus.textContent = colored ? 'ワークスペースごとの色分けを表示しました。' : '色分けをオフにしました。名前のラベルは残ります。';
-});
-nextColor.addEventListener('click', () => {
-  markDemoTouched();
-  workspaceColors[activeWindow] = (workspaceColors[activeWindow] + 1) % palette.length;
-  const color = palette[workspaceColors[activeWindow]];
-  windows[activeWindow].style.setProperty('--workspace-color', color.value);
-  demoStatus.textContent = `${workspaceNames[activeWindow]} の色を${color.name}に切り替えました。`;
-});
-
-const storySteps = [...story.querySelectorAll('[data-story-step]')];
-const storyInk = story.querySelector('[data-story-ink]');
-const storyLength = storyInk.getTotalLength();
-const threadTip = story.querySelector('.thread-tip');
-const scenes = [...document.querySelectorAll('[data-scene]')];
-const clamp = value => Math.max(0, Math.min(1, value));
-renderScenes = () => {
-  if (document.hidden) return;
-  const moving = motionEnabled();
-  const bounds = story.getBoundingClientRect();
-  const progress = clamp((innerHeight * .7 - bounds.top) / (bounds.height - innerHeight * .15));
-  const step = storySteps.reduce((current, element, index) => element.getBoundingClientRect().top < innerHeight * .57 ? index : current, 0);
-  story.dataset.step = String(step);
-  const staged = innerWidth > 700 && moving;
-  if (!demoTouched) setColored(step > 0 || !staged);
-  demo.querySelector('.demo-caption span').textContent = !demoTouched && staged ? ['同じ色 / 動作イメージ', '全体に色 / 試作', '周辺UIに色 / 現在'][step] : '動作イメージ';
-  storyInk.style.strokeDasharray = '1';
-  storyInk.style.strokeDashoffset = moving ? String(1 - progress) : '0';
-  const tip = storyInk.getPointAtLength((moving ? progress : 1) * storyLength);
-  threadTip.setAttribute('cx', String(tip.x));
-  threadTip.setAttribute('cy', String(tip.y));
-  story.querySelector('.scene-sig').style.transform = moving ? `translateY(${((1 - progress) * 18).toFixed(2)}px)` : 'none';
-  for (const scene of scenes) {
-    const rect = scene.getBoundingClientRect();
-    const sceneProgress = clamp((innerHeight * .9 - rect.top) / Math.min(rect.height + innerHeight * .3, innerHeight));
-    const ink = scene.querySelector('[data-scene-ink]');
-    ink.style.strokeDasharray = '1';
-    ink.style.strokeDashoffset = moving ? String(1 - sceneProgress) : '0';
-    const figure = scene.querySelector('.scene-sig');
-    figure.style.transform = moving ? `translateY(${((1 - sceneProgress) * 32).toFixed(2)}px) rotate(${((1 - sceneProgress) * -4).toFixed(2)}deg)` : 'none';
-  }
-};
-document.addEventListener('visibilitychange', renderScenes);
-renderScenes();

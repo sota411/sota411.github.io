@@ -5,17 +5,19 @@ const root = new URL('../', import.meta.url);
 const html = readFileSync(new URL('index.html', root), 'utf8');
 
 describe('編まれる線のポートフォリオ', () => {
-  it('選定した4つのシグと、作品を試して理解できる内容を掲載する', () => {
+  it('選定した4つのシグを画面全体に組み込み、各章へ直接移動できる', () => {
     for (const source of ['sig-weave.png', 'sig-11.png', 'sig-19.png', 'sig-20.png']) {
       expect(html).toContain(`src="img/${source}"`);
       expect(existsSync(new URL(`img/${source}`, root))).toBe(true);
     }
-    expect(html).toContain('id="workspace-demo"');
-    expect(html).toContain('id="demo-color-toggle"');
-    expect(html).toContain('id="demo-color-next"');
-    expect(html).toContain('周辺UI');
-    expect(html).toContain('テザリング');
-    expect(html).toContain('調査の過程を読む');
+    expect(html).toContain('class="hero-screen"');
+    expect(html).toContain('class="hero-name-first"');
+    expect(html).toContain('class="hero-name-last"');
+    for (const id of ['works', 'about', 'articles', 'contact']) {
+      expect(html).toContain(`href="#${id}"`);
+    }
+    expect(html).not.toContain('id="workspace-demo"');
+    expect(html).not.toContain('class="story-step"');
   });
 
   it('静的HTMLから作品へ移動でき、アニメーションを停止できる', () => {
