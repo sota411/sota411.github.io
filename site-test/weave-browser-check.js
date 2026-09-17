@@ -9,6 +9,8 @@ async (page) => {
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await page.setViewportSize({ width: 1536, height: 1024 });
     await page.goto(base);
+    await page.reload();
+    check(await page.locator('#workspace-demo').count() === 1, 'A visitor must be able to try the workspace-color idea.');
     await page.waitForFunction(() => document.documentElement.dataset.motion === 'on');
     check(await page.locator('[data-draw]').first().evaluate(path => parseFloat(getComputedStyle(path).strokeDashoffset) > 0), 'The entrance must draw the strands.');
     await page.waitForTimeout(4500);
@@ -36,6 +38,34 @@ async (page) => {
     await page.locator('#motion-toggle').click();
     await page.waitForFunction(() => document.getAnimations().some(a => a.playState === 'running'));
 
+    const visitStep = async index => {
+      await page.locator('[data-story-step]').nth(index).evaluate(element => scrollTo({ top: scrollY + element.getBoundingClientRect().top - innerHeight * .28, behavior: 'instant' }));
+      await page.waitForFunction(expected => document.querySelector('#color-story').dataset.step === String(expected), index);
+    };
+    await visitStep(0);
+    const firstInk = await page.locator('[data-story-ink]').evaluate(path => +path.style.strokeDashoffset);
+    await visitStep(2);
+    const lastInk = await page.locator('[data-story-ink]').evaluate(path => +path.style.strokeDashoffset);
+    check(lastInk < firstInk, 'The drawn thread must advance with the story.');
+    await visitStep(0);
+    check(await page.locator('[data-story-ink]').evaluate(path => +path.style.strokeDashoffset) > lastInk, 'Scrolling back must reverse the drawing.');
+    await page.locator('[data-select-window="2"]').click();
+    check(await page.locator('#workspace-demo').getAttribute('data-active') === '2', 'A visitor must be able to bring a different workspace forward.');
+    if (await page.locator('#demo-color-toggle').getAttribute('aria-pressed') === 'false') await page.locator('#demo-color-toggle').click();
+    const previousColor = await page.locator('[data-window="2"]').evaluate(element => element.style.getPropertyValue('--workspace-color'));
+    await page.locator('#demo-color-next').click();
+    check(await page.locator('[data-window="2"]').evaluate(element => element.style.getPropertyValue('--workspace-color')) !== previousColor, 'Next colour must change the selected workspace.');
+    await page.locator('#demo-color-toggle').click();
+    check(await page.locator('#workspace-demo').getAttribute('data-colored') === 'false' && await page.locator('#demo-color-next').isDisabled(), 'Colour off must disable cycling while retaining the names.');
+    await page.locator('#demo-color-toggle').focus();
+    await page.keyboard.press('Enter');
+    check(await page.locator('#workspace-demo').getAttribute('data-colored') === 'true', 'The demonstrator must work from the keyboard.');
+    await page.locator('#motion-toggle').click();
+    check(await page.locator('[data-story-ink]').evaluate(path => +path.style.strokeDashoffset) === 0, 'Pause must complete the scroll drawing.');
+    await page.locator('#demo-color-next').click();
+    check(await page.evaluate(() => document.getAnimations().every(a => a.playState !== 'running')), 'The demonstrator must remain usable without motion.');
+    await page.locator('#motion-toggle').click();
+
     for (const width of [320, 390, 700, 768, 1024, 1536]) {
       await page.setViewportSize({ width, height: 844 });
       check(await page.evaluate(() => document.documentElement.scrollWidth === innerWidth), `Horizontal overflow at ${width}px.`);
@@ -59,11 +89,13 @@ async (page) => {
       await staticPage.locator('.hero-work--featured').click();
       check(staticPage.url().endsWith('#project-vscode'), 'Works must remain reachable without JavaScript.');
       check(await staticPage.locator('#motion-toggle').isHidden(), 'Do not expose a nonfunctional pause control without JavaScript.');
+      check(await staticPage.locator('.story-step:visible').count() === 3, 'The complete project story must remain readable without JavaScript.');
+      check(await staticPage.locator('.demo-controls').isHidden(), 'Do not expose nonfunctional demo controls without JavaScript.');
     } finally {
       await staticContext.close();
     }
     check(errors.length === 0, `Browser errors: ${errors.join('; ')}`);
-    return 'PASS: entrance, hover, keyboard, works, pause/resume, notes, contact, six viewport widths, reduced motion, no JavaScript, browser errors.';
+    return 'PASS: entrance, hover, keyboard, works, reversible scroll story, workspace selection/colours, pause/resume, notes, contact, six viewport widths, reduced motion, no JavaScript, browser errors.';
   } finally {
     page.off('pageerror', onError);
     await page.emulateMedia({ reducedMotion: 'no-preference' });

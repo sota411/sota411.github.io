@@ -5,6 +5,19 @@ const root = new URL('../', import.meta.url);
 const html = readFileSync(new URL('index.html', root), 'utf8');
 
 describe('編まれる線のポートフォリオ', () => {
+  it('選定した4つのシグと、作品を試して理解できる内容を掲載する', () => {
+    for (const source of ['sig-weave.png', 'sig-11.png', 'sig-19.png', 'sig-20.png']) {
+      expect(html).toContain(`src="img/${source}"`);
+      expect(existsSync(new URL(`img/${source}`, root))).toBe(true);
+    }
+    expect(html).toContain('id="workspace-demo"');
+    expect(html).toContain('id="demo-color-toggle"');
+    expect(html).toContain('id="demo-color-next"');
+    expect(html).toContain('周辺UI');
+    expect(html).toContain('テザリング');
+    expect(html).toContain('調査の過程を読む');
+  });
+
   it('静的HTMLから作品へ移動でき、アニメーションを停止できる', () => {
     expect(html).toContain('class="weave-hero"');
     expect(html).toContain('id="motion-toggle"');

@@ -13,6 +13,8 @@ let targetX = 0;
 let targetY = 0;
 let driftX = 0;
 let driftY = 0;
+let sceneFrame = 0;
+let renderScenes = () => {};
 
 const motionEnabled = () => !userPaused && !reducedMotion.matches;
 
@@ -54,6 +56,7 @@ function applyMotionPreference() {
     hero.style.setProperty('--drift-y', '0px');
   }
   updatePlayback();
+  renderScenes();
 }
 
 motionButton.hidden = false;
@@ -153,6 +156,7 @@ function onScroll() {
   nav.classList.toggle('is-stuck', stuck);
   nav.querySelector('.nav-home').tabIndex = stuck ? 0 : -1;
   queueDrift();
+  if (!sceneFrame) sceneFrame = requestAnimationFrame(() => { sceneFrame = 0; renderScenes(); });
 }
 addEventListener('scroll', onScroll, { passive: true });
 addEventListener('resize', onScroll, { passive: true });
@@ -203,3 +207,95 @@ if (notes.length > 3) {
     if (!expanded) document.querySelector('#articles').scrollIntoView({ behavior: motionEnabled() ? 'smooth' : 'instant' });
   });
 }
+
+// The demonstrator is local and intentionally models only the visible colour
+// behaviour. It never runs an editor, connects to a service or saves a setting.
+const story = document.querySelector('#color-story');
+const demo = document.querySelector('#workspace-demo');
+const windows = [...demo.querySelectorAll('[data-window]')];
+const windowPicker = [...demo.querySelectorAll('[data-select-window]')];
+const colorToggle = document.querySelector('#demo-color-toggle');
+const nextColor = document.querySelector('#demo-color-next');
+const demoStatus = document.querySelector('#demo-status');
+const workspaceNames = ['portfolio', 'discord-bot', 'notes'];
+const palette = [
+  { value: '#537fa4', name: '青' }, { value: '#ae706f', name: '赤' },
+  { value: '#738575', name: '緑' }, { value: '#ac8959', name: '黄' },
+];
+const workspaceColors = [0, 1, 2];
+let activeWindow = 0;
+let demoTouched = false;
+function setColored(colored) {
+  demo.dataset.colored = String(colored);
+  colorToggle.setAttribute('aria-pressed', String(colored));
+  colorToggle.textContent = colored ? '色分けをオフにする' : '色分けをオンにする';
+  nextColor.disabled = !colored;
+}
+function markDemoTouched() {
+  demoTouched = true;
+  story.dataset.demoTouched = '';
+}
+function selectWindow(index) {
+  markDemoTouched();
+  activeWindow = index;
+  demo.dataset.active = String(index);
+  windows.forEach((item, itemIndex) => item.setAttribute('aria-pressed', String(itemIndex === index)));
+  windowPicker.forEach((item, itemIndex) => item.setAttribute('aria-pressed', String(itemIndex === index)));
+  demoStatus.textContent = `${workspaceNames[index]} を選択中。${demo.dataset.colored === 'true' ? `色は${palette[workspaceColors[index]].name}です。` : '色分けはオフです。'}`;
+  animate(windows[index], [{ translate: '0 8px' }, { translate: '0 -5px', offset: .45 }, { translate: '0 0' }], { duration: 600, easing: ease });
+  animate(story.querySelector('.scene-sig'), [{ rotate: '0deg' }, { rotate: '-2deg', offset: .4 }, { rotate: '0deg' }], { duration: 850, easing: ease });
+}
+demo.querySelector('.demo-controls').hidden = false;
+windows.forEach((window, index) => {
+  window.disabled = false;
+  window.addEventListener('click', () => selectWindow(index));
+  windowPicker[index].addEventListener('click', () => selectWindow(index));
+});
+colorToggle.addEventListener('click', () => {
+  markDemoTouched();
+  const colored = demo.dataset.colored !== 'true';
+  setColored(colored);
+  demoStatus.textContent = colored ? 'ワークスペースごとの色分けを表示しました。' : '色分けをオフにしました。名前のラベルは残ります。';
+});
+nextColor.addEventListener('click', () => {
+  markDemoTouched();
+  workspaceColors[activeWindow] = (workspaceColors[activeWindow] + 1) % palette.length;
+  const color = palette[workspaceColors[activeWindow]];
+  windows[activeWindow].style.setProperty('--workspace-color', color.value);
+  demoStatus.textContent = `${workspaceNames[activeWindow]} の色を${color.name}に切り替えました。`;
+});
+
+const storySteps = [...story.querySelectorAll('[data-story-step]')];
+const storyInk = story.querySelector('[data-story-ink]');
+const storyLength = storyInk.getTotalLength();
+const threadTip = story.querySelector('.thread-tip');
+const scenes = [...document.querySelectorAll('[data-scene]')];
+const clamp = value => Math.max(0, Math.min(1, value));
+renderScenes = () => {
+  if (document.hidden) return;
+  const moving = motionEnabled();
+  const bounds = story.getBoundingClientRect();
+  const progress = clamp((innerHeight * .7 - bounds.top) / (bounds.height - innerHeight * .15));
+  const step = storySteps.reduce((current, element, index) => element.getBoundingClientRect().top < innerHeight * .57 ? index : current, 0);
+  story.dataset.step = String(step);
+  const staged = innerWidth > 700 && moving;
+  if (!demoTouched) setColored(step > 0 || !staged);
+  demo.querySelector('.demo-caption span').textContent = !demoTouched && staged ? ['同じ色 / 動作イメージ', '全体に色 / 試作', '周辺UIに色 / 現在'][step] : '動作イメージ';
+  storyInk.style.strokeDasharray = '1';
+  storyInk.style.strokeDashoffset = moving ? String(1 - progress) : '0';
+  const tip = storyInk.getPointAtLength((moving ? progress : 1) * storyLength);
+  threadTip.setAttribute('cx', String(tip.x));
+  threadTip.setAttribute('cy', String(tip.y));
+  story.querySelector('.scene-sig').style.transform = moving ? `translateY(${((1 - progress) * 18).toFixed(2)}px)` : 'none';
+  for (const scene of scenes) {
+    const rect = scene.getBoundingClientRect();
+    const sceneProgress = clamp((innerHeight * .9 - rect.top) / Math.min(rect.height + innerHeight * .3, innerHeight));
+    const ink = scene.querySelector('[data-scene-ink]');
+    ink.style.strokeDasharray = '1';
+    ink.style.strokeDashoffset = moving ? String(1 - sceneProgress) : '0';
+    const figure = scene.querySelector('.scene-sig');
+    figure.style.transform = moving ? `translateY(${((1 - sceneProgress) * 32).toFixed(2)}px) rotate(${((1 - sceneProgress) * -4).toFixed(2)}deg)` : 'none';
+  }
+};
+document.addEventListener('visibilitychange', renderScenes);
+renderScenes();
