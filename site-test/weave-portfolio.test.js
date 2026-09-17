@@ -5,6 +5,15 @@ const root = new URL('../', import.meta.url);
 const html = readFileSync(new URL('index.html', root), 'utf8');
 
 describe('編まれる線のポートフォリオ', () => {
+  it('元の線画と組になる透過彩色を4場面へ配信する', () => {
+    for (const id of ['17', '11', '19', '20']) {
+      const path = `img/sig-${id}-color.webp`;
+      expect(html).toContain(`src="${path}"`);
+      expect(existsSync(new URL(path, root))).toBe(true);
+    }
+    expect(html.match(/class="sig-ink"/g)).toHaveLength(4);
+    expect(html.match(/class="sig-color"/g)).toHaveLength(4);
+  });
   it('選定した4つのシグを画面全体に組み込み、各章へ直接移動できる', () => {
     for (const source of ['sig-weave.png', 'sig-11.png', 'sig-19.png', 'sig-20.png']) {
       expect(html).toContain(`src="img/${source}"`);

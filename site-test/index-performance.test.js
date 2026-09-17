@@ -150,7 +150,7 @@ describe('トップページの表示性能契約', () => {
 
     expect(imageTags.length).toBeGreaterThan(0);
     for (const tag of imageTags) {
-      if (tag.includes('src="img/sig-weave.png"')) {
+      if (tag.includes('src="img/sig-weave.png"') || tag.includes('src="img/sig-17-color.webp"')) {
         expect(tag).toContain('fetchpriority="high"');
         expect(tag).not.toContain('loading="lazy"');
       } else {
