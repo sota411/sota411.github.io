@@ -85,33 +85,17 @@ const optimizedImages = [
 ];
 
 describe('トップページの表示性能契約', () => {
-  it('既存の3D初期化と補助スクリプトの読み込み契約を維持する', () => {
-    const modulePreloadSrc = requiredMatch(
-      html,
-      /<link rel="modulepreload" href="([^"]+\.js)" fetchpriority="high">/,
-      'modulepreload',
-    )[1];
-
-    expect(modulePreloadSrc).toBe(moduleScriptSrc);
-    expect(html).toMatch(
-      /<link rel="preload" href="model\/fv_logo_nm\.glb" as="fetch" type="model\/gltf-binary" crossorigin="anonymous" fetchpriority="high">/,
-    );
+  it('線のモーションだけを読み込み、旧3Dの資産を要求しない', () => {
+    expect(moduleScriptSrc).toBe('assets/weave/site.js');
     expect(existsSync(layoutPath)).toBe(true);
-
-    for (const script of [
-      'about-custom.js',
-      'internship-custom.js',
-      'site-enhancements.js',
-      'certifications-custom.js',
-      'articles-custom.js',
-    ]) {
-      expect(html).toContain(`<script src="_astro/${script}" defer></script>`);
-    }
+    expect(html).toContain('href="assets/weave/site.css"');
+    expect(html).not.toMatch(/<(?:script|link)\b[^>]+(?:_astro\/|\.glb)/);
+    expect(html).not.toContain('<canvas');
   });
 
   it('外部フォントを描画ブロックせずに読み込み、JavaScript無効時も同じ書体を使う', () => {
     const fontUrl =
-      'https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Noto+Serif+JP:wght@400;500;700&display=swap';
+      'https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@400;500&display=swap';
 
     expect(html).toContain(
       `<link rel="preload" href="${fontUrl}" as="style" onload="this.onload=null;this.rel='stylesheet'">`,
@@ -148,36 +132,40 @@ describe('トップページの表示性能契約', () => {
   );
 
   it.each(optimizedImages.slice(0, 4))(
-    '$fallback の全面画像とカード画像に実表示幅を宣言する',
+    '$fallback の作品画像に実表示幅を宣言する',
     ({ fallback }) => {
       const matchingPictures = pictures.filter((picture) =>
         picture.includes(`src="img/${fallback}"`),
       );
 
-      expect(matchingPictures).toHaveLength(2);
-      expect(matchingPictures[0]).toContain('sizes="100vw"');
-      expect(matchingPictures[1]).toContain('sizes="23.1481481481vw"');
+      expect(matchingPictures).toHaveLength(1);
+      expect(matchingPictures[0]).toContain('sizes="(max-width: 700px) 90vw, 44vw"');
     },
   );
 
-  it('コンテンツ画像を遅延読み込みし、画像デコードでメインスレッドを塞がない', () => {
+  it('最初に見えるシグを優先し、残りの画像は遅延・非同期読み込みする', () => {
     const imageTags = [...html.matchAll(/<img\b[^>]+src="img\/[^"]+"[^>]*>/g)].map(
       ([tag]) => tag,
     );
 
     expect(imageTags.length).toBeGreaterThan(0);
     for (const tag of imageTags) {
-      expect(tag).toContain('loading="lazy"');
+      if (tag.includes('src="img/sig-weave.png"')) {
+        expect(tag).toContain('fetchpriority="high"');
+        expect(tag).not.toContain('loading="lazy"');
+      } else {
+        expect(tag).toContain('loading="lazy"');
+      }
       expect(tag).toContain('decoding="async"');
       expect(tag).toMatch(/\bwidth="\d+"/);
       expect(tag).toMatch(/\bheight="\d+"/);
     }
   });
 
-  it('主要JavaScriptを既存の配信サイズから肥大化させない', () => {
+  it('モーションのJavaScriptを30KB以内に収める', () => {
     const layout = readFileSync(layoutPath);
 
-    expect(layout.byteLength).toBeLessThanOrEqual(3_000_000);
-    expect(gzipSync(layout, { level: 9 }).byteLength).toBeLessThanOrEqual(675_000);
+    expect(layout.byteLength).toBeLessThanOrEqual(30_000);
+    expect(gzipSync(layout, { level: 9 }).byteLength).toBeLessThanOrEqual(10_000);
   });
 });
