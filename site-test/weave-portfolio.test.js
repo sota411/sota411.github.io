@@ -5,15 +5,18 @@ const root = new URL('../', import.meta.url);
 const html = readFileSync(new URL('index.html', root), 'utf8');
 
 describe('編まれる線のポートフォリオ', () => {
-  it('12種類の追加オブジェクトを同じ輪郭の線と色で配信する', () => {
-    const objects = [...html.matchAll(/data-object="([^"]+)"/g)].map(([, id]) => id);
-    expect(new Set(objects).size).toBe(12);
-    for (const id of objects) {
-      expect(html).toContain(`id="specimen-${id}"`);
-      expect(html.match(new RegExp(`href="#specimen-${id}"`, 'g'))).toHaveLength(2);
+  it('草木や虫を三つの連続した風景にまとめて配信する', () => {
+    for (const name of ['meadow', 'bank', 'garden']) {
+      for (const layer of ['ink', 'color']) {
+        const path = `img/landscape-${name}-${layer}.webp`;
+        expect(html).toContain(`src="${path}"`);
+        expect(existsSync(new URL(path, root))).toBe(true);
+      }
     }
-    expect(html.match(/class="object-color"/g)).toHaveLength(12);
-    expect(html).toContain('<style>.sig-color,.object-color{visibility:hidden}</style>');
+    expect(html).not.toContain('world-object');
+    expect(html).not.toContain('field-passage');
+    expect(html.match(/data-color-scene/g)).toHaveLength(4);
+    expect(html).toContain('<style>.sig-color,.landscape-color{visibility:hidden}</style>');
   });
   it('元の線画と組になる透過彩色を4場面へ配信する', () => {
     for (const id of ['17', '11', '19', '20']) {
@@ -29,7 +32,7 @@ describe('編まれる線のポートフォリオ', () => {
       expect(html).toContain(`src="img/${source}"`);
       expect(existsSync(new URL(`img/${source}`, root))).toBe(true);
     }
-    expect(html).toContain('class="hero-screen"');
+    expect(html).toMatch(/class="hero-screen(?:\s[^"]*)?"/);
     expect(html).toContain('class="hero-name-first"');
     expect(html).toContain('class="hero-name-last"');
     for (const id of ['works', 'about', 'articles', 'contact']) {

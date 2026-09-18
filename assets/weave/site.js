@@ -4,14 +4,11 @@ const screen = hero.querySelector('.hero-screen');
 const nav = document.querySelector('.site-nav');
 const motionButton = document.querySelector('#motion-toggle');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-const finePointer = matchMedia('(hover: hover) and (pointer: fine)');
 const ease = 'cubic-bezier(.22, .7, .16, 1)';
 const clamp = value => Math.max(0, Math.min(1, value));
 const animations = new Map();
 let userPaused = false;
 let frame = 0;
-let pointerX = 0;
-let pointerY = 0;
 const motionEnabled = () => !userPaused && !reducedMotion.matches;
 // Keep the page height stable when the visitor pauses halfway down the page.
 if (!reducedMotion.matches) root.dataset.scrollScene = '';
@@ -53,10 +50,13 @@ function wavePath(progress, x, y) {
   });
   return `M${points.join('L')}Z`;
 }
-const scans = [...document.querySelectorAll('[data-sig], [data-object]')].map(element => {
-  const id = element.dataset.sig || element.dataset.object;
-  const ink = element.querySelector('.sig-ink, .object-ink');
-  const color = element.querySelector('.sig-color, .object-color');
+const colorScenes = [...document.querySelectorAll('[data-color-scene]')].map(element => ({
+  element, stage: element.querySelector('.art-stage'), top: 0, progress: 0,
+}));
+const scans = [...document.querySelectorAll('[data-sig], [data-landscape]')].map(element => {
+  const id = element.dataset.sig || element.dataset.landscape;
+  const ink = element.querySelector('.sig-ink, .landscape-ink');
+  const color = element.querySelector('.sig-color, .landscape-color');
   if (!ink || !color) throw new Error(`Missing paired artwork for ${id}.`);
   const [x, y] = element.dataset.scanOrigin.split(',').map(Number);
   if (![x, y].every(Number.isFinite)) throw new Error('A scan needs a numeric origin.');
@@ -72,8 +72,9 @@ const scans = [...document.querySelectorAll('[data-sig], [data-object]')].map(el
   svg.append(defs);
   element.append(svg);
   element.dataset.scan = 'pending';
-  const scan = { element, color, path, x, y, progress: -1, ready: false, opening: hero.contains(element), top: 0 };
-  // SVG layers are inline; only the original character images need decoding.
+  const scene = colorScenes.find(scene => scene.element === element.closest('[data-color-scene]'));
+  if (!scene) throw new Error(`Missing scroll scene for ${id}.`);
+  const scan = { element, color, path, x, y, scene, progress: -1, ready: false };
   Promise.all([...element.querySelectorAll('img')].map(image => image.decode())).then(() => {
     scan.ready = true;
     color.style.maskImage = `url(#${maskId})`;
@@ -94,7 +95,6 @@ function updateScan(scan, progress) {
 
 const firstName = hero.querySelector('.hero-name-first');
 const lastName = hero.querySelector('.hero-name-last');
-const heroSig = hero.querySelector('.sig-figure');
 const scenes = [...document.querySelectorAll('[data-scene]')].map(element => ({
   element,
   layers: [...element.querySelectorAll('[data-float], [data-float-x]')],
@@ -111,13 +111,13 @@ function layoutJourney() {
   const width = bounds.width;
   journey.setAttribute('viewBox', `0 0 ${width} ${pageHeight}`);
   journey.style.height = `${pageHeight}px`;
-  const passages = [...document.querySelectorAll('.field-passage')];
+  const chapters = [...document.querySelectorAll('.content-section')];
   for (const [strand, path] of [...journey.querySelectorAll('path')].entries()) {
     const shift = (strand - 2) * width * .032;
     const points = [[width * (.64 + strand * .06), 0], [width * (.28 + strand * .1), screen.offsetHeight * .8]];
-    for (const passage of passages) {
-      const box = passage.children[strand % 2].getBoundingClientRect();
-      points.push([box.left - bounds.left + box.width * .5 + shift, box.top - bounds.top + box.height * (.45 + strand * .045)]);
+    for (const [index, chapter] of chapters.entries()) {
+      const box = chapter.getBoundingClientRect();
+      points.push([width * (index % 2 ? .12 : .88) + shift, box.top - bounds.top + Math.min(box.height * .8, innerHeight * .88)]);
     }
     points.push([width * (.28 + strand * .12), pageHeight + 20]);
     let d = `M${points[0][0]} ${points[0][1]}`;
@@ -130,10 +130,10 @@ function layoutJourney() {
     path.setAttribute('d', d);
   }
   // Exclude animated transforms so reverse scrolling restores exactly the same phase.
-  for (const scan of scans) {
+  for (const scene of colorScenes) {
     let top = 0;
-    for (let node = scan.element; node; node = node.offsetParent) top += node.offsetTop;
-    scan.top = top;
+    for (let node = scene.element; node; node = node.offsetParent) top += node.offsetTop;
+    scene.top = top;
   }
   layoutDirty = false;
 }
@@ -162,15 +162,15 @@ function render() {
   if (progress !== previousProgress) {
     firstName.style.transform = `translateY(${-progress * 24}px)`;
     lastName.style.transform = `translateY(${-progress * 12}px)`;
-    heroSig.style.transform = `translate(${-progress * 24}px, ${progress * 18}px)`;
     previousProgress = progress;
   }
-  hero.style.setProperty('--drift-x', `${moving ? pointerX : 0}px`);
-  hero.style.setProperty('--drift-y', `${moving ? pointerY : 0}px`);
-  for (const scan of scans) {
-    const amount = !moving ? 1 : scan.opening ? progress : clamp((scrollY + innerHeight * .72 - scan.top) / (innerHeight * .52));
-    updateScan(scan, amount);
+  for (const scene of colorScenes) {
+    const travel = Math.max(1, scene.element.offsetHeight - scene.stage.offsetHeight);
+    // The complete composition enters as ink. Color starts only after it pins,
+    // then stays in view until the wash finishes. Every layer shares this phase.
+    scene.progress = moving ? clamp(((scrollY - scene.top) / travel - .16) / .72) : 1;
   }
+  for (const scan of scans) updateScan(scan, scan.scene.progress);
   for (const { element, layers } of scenes) {
     const bounds = element.getBoundingClientRect();
     const sceneProgress = clamp((innerHeight * .94 - bounds.top) / (innerHeight * .90));
@@ -212,13 +212,6 @@ document.addEventListener('visibilitychange', () => {
 addEventListener('scroll', queueRender, { passive: true });
 addEventListener('resize', () => { layoutDirty = true; previousProgress = -1; queueRender(); }, { passive: true });
 new ResizeObserver(() => { layoutDirty = true; queueRender(); }).observe(document.querySelector('#main'));
-hero.addEventListener('pointermove', event => {
-  if (!motionEnabled() || !finePointer.matches || event.pointerType === 'touch') return;
-  pointerX = (event.clientX / innerWidth - .5) * 20;
-  pointerY = (event.clientY / innerHeight - .5) * 14;
-  queueRender();
-}, { passive: true });
-hero.addEventListener('pointerleave', () => { pointerX = pointerY = 0; queueRender(); });
 applyMotionPreference();
 for (const element of hero.querySelectorAll('[data-intro]')) {
   animate(element, [{ opacity: .3, translate: '0 14px' }, { opacity: 1, translate: '0 0' }], {

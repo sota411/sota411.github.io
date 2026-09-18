@@ -15,8 +15,8 @@ async (page) => {
       await delayed.route('**/assets/weave/site.js*', async route => { await gate; await route.continue(); });
       await delayed.goto(base, { waitUntil: 'commit' });
       await delayed.locator('.sig-ink').first().waitFor();
-      check(await delayed.locator('.sig-color, .object-color').evaluateAll(els => els.every(el => getComputedStyle(el).visibility === 'hidden')), 'No paint may flash before the animation module loads.');
-      await delayed.screenshot({ path: 'output/playwright/continuous-world/test-delayed-js.png' });
+      check(await delayed.locator('.sig-color, .landscape-color').evaluateAll(els => els.every(el => getComputedStyle(el).visibility === 'hidden')), 'No paint may flash before the animation module loads.');
+      await delayed.screenshot({ path: 'output/playwright/ink-landscape/test-delayed-js.png' });
     } finally { release(); await delayedContext.close(); }
 
     await page.route('**/*', route => route.continue());
@@ -28,9 +28,8 @@ async (page) => {
     check(await page.evaluate(() => scrollY) === 0, 'Start at the top.');
     check(await page.locator('[data-sig="17"]').evaluate(progress) === 0, 'Waiting must never color the opening.');
     check(await page.locator('#scan-17-color path').evaluate(el => el.getBBox().width) === 0, 'The actual initial paint mask must be empty.');
-    check(await page.locator('[data-object]').count() === 12, 'There must be twelve additional objects.');
-    check(await page.locator('[data-object]').evaluateAll(els => new Set(els.map(el => el.dataset.object)).size === 12), 'Use twelve distinct objects.');
-    await page.screenshot({ path: 'output/playwright/continuous-world/test-wire.png' });
+    check(await page.locator('[data-landscape]').count() === 3, 'Integrate the twelve motifs into three landscapes.');
+    await page.screenshot({ path: 'output/playwright/ink-landscape/test-wire.png' });
     const travel = await page.locator('.weave-hero').evaluate(el => el.offsetHeight - el.querySelector('.hero-screen').offsetHeight);
     await page.evaluate(top => scrollTo({ top, behavior: 'instant' }), travel / 2);
     await page.waitForTimeout(120);
@@ -39,7 +38,7 @@ async (page) => {
     check(await page.locator('#scan-17-color path').evaluate(el => el.getBBox().width) > .3, 'Use a real expanding mask.');
     await page.waitForTimeout(800);
     check(await page.locator('[data-sig="17"]').evaluate(progress) === half, 'Color must stay still while scrolling stops.');
-    await page.screenshot({ path: 'output/playwright/continuous-world/test-half.png' });
+    await page.screenshot({ path: 'output/playwright/ink-landscape/test-half.png' });
     await page.evaluate(top => scrollTo({ top, behavior: 'instant' }), travel);
     await page.waitForTimeout(100);
     check(await page.locator('[data-sig="17"]').evaluate(progress) === 1, 'Finish the opening through scroll.');
@@ -48,24 +47,26 @@ async (page) => {
     check(await page.locator('[data-sig="17"]').evaluate(progress) === 0, 'Returning to the top must restore pure ink.');
     check(await page.locator('.hero-screen').evaluate(el => Math.abs(el.getBoundingClientRect().top) < 1), 'Retain the pinned opening.');
 
-    for (const drawing of await page.locator('.field-passage [data-object], .scene-sig').all()) {
-      const id = await drawing.evaluate(el => el.dataset.object || el.dataset.sig);
-      const top = await drawing.evaluate(el => scrollY + el.getBoundingClientRect().top);
+    for (const scene of await page.locator('.art-track').all()) {
+      const drawing = scene.locator('[data-sig]');
+      const id = await drawing.getAttribute('data-sig');
+      const top = await scene.evaluate(el => scrollY + el.getBoundingClientRect().top);
+      const travel = await scene.evaluate(el => el.offsetHeight - el.querySelector('.art-stage').offsetHeight);
       const move = async amount => {
-        await page.evaluate(top => scrollTo({ top, behavior: 'instant' }), top - 960 * amount);
+        await page.evaluate(top => scrollTo({ top, behavior: 'instant' }), top + travel * amount);
         await page.waitForTimeout(100);
       };
-      await move(.85);
-      await drawing.locator('..').waitFor();
-      await page.waitForFunction(id => document.querySelector('[data-object="' + id + '"], [data-sig="' + id + '"]').dataset.scan === 'ready', id);
-      check(await drawing.evaluate(progress) === 0, 'Wireframe first: ' + id);
-      await move(.46);
+      await move(0);
+      await page.waitForFunction(id => document.querySelector('[data-sig="' + id + '"]').dataset.scan === 'ready', id);
+      check(await drawing.evaluate(progress) === 0, 'Full scene enters in ink: ' + id);
+      await move(.5);
       const middle = await drawing.evaluate(progress);
       const shape = await page.locator('#scan-' + id + '-color path').getAttribute('d');
-      check(middle > .35 && middle < .65, 'Each object must have a visible partial color stage: ' + id);
-      await move(.12);
-      check(await drawing.evaluate(progress) === 1, 'Each object must reach full color: ' + id);
-      await move(.46);
+      check(middle > .35 && middle < .65, 'Each scene must have a visible partial color stage: ' + id);
+      check(await scene.locator('[data-sig], [data-landscape]').evaluateAll(els => new Set(els.map(el => el.style.getPropertyValue('--wash-progress'))).size === 1), 'Character and environment share the same color phase: ' + id);
+      await move(1);
+      check(await drawing.evaluate(progress) === 1, 'Each scene must reach full color: ' + id);
+      await move(.5);
       check(await page.locator('#scan-' + id + '-color path').getAttribute('d') === shape, 'Reverse scroll must restore the exact pigment front: ' + id);
     }
 
@@ -86,7 +87,7 @@ async (page) => {
     await page.locator('#motion-toggle').click();
     check(await page.evaluate(() => document.documentElement.dataset.motion === 'off' && document.getAnimations().every(a => a.playState !== 'running')), 'Pause must stop all animation.');
     check(await page.evaluate(() => document.documentElement.scrollHeight) === height, 'Pause must preserve page height.');
-    check(await page.locator('.sig-color, .object-color').evaluateAll(els => els.every(el => getComputedStyle(el).maskImage === 'none')), 'Pause must show complete paint.');
+    check(await page.locator('.sig-color, .landscape-color').evaluateAll(els => els.every(el => getComputedStyle(el).maskImage === 'none')), 'Pause must show complete paint.');
     await page.locator('.nav-links a[href="#articles"]').click();
     const total = await page.locator('.article-card').count();
     check(await page.locator('.article-card:visible').count() === 3, 'Initially show three notes.');
@@ -133,14 +134,14 @@ async (page) => {
       const staticPage = await staticContext.newPage();
       await staticPage.goto(base);
       check(await staticPage.locator('.article-card:visible').count() === total, 'All notes must remain accessible without JavaScript.');
-      check(await staticPage.locator('[data-object]').count() === 12, 'The twelve objects must exist without JavaScript.');
-      check(await staticPage.locator('.sig-color, .object-color').evaluateAll(els => els.every(el => getComputedStyle(el).visibility === 'visible')), 'Without JavaScript, show the finished artwork.');
+      check(await staticPage.locator('[data-landscape]').count() === 3, 'The landscapes must exist without JavaScript.');
+      check(await staticPage.locator('.sig-color, .landscape-color').evaluateAll(els => els.every(el => getComputedStyle(el).visibility === 'visible')), 'Without JavaScript, show the finished artwork.');
       await staticPage.locator('.project-index a').first().click();
       check(staticPage.url().endsWith('#project-vscode'), 'Works must remain reachable without JavaScript.');
       check(await staticPage.locator('#motion-toggle').isHidden(), 'Hide a nonfunctional pause control.');
     } finally { await staticContext.close(); }
     check(errors.length === 0, 'Browser errors: ' + errors.join('; '));
-    return 'PASS: no paint before scrolling or before JS, no timed coloring, twelve distinct reversible objects and four characters, continuous background and five paths, navigation, pause, notes, seven widths, reduced motion and no JavaScript.';
+    return 'PASS: no paint before scrolling or before JS, no timed coloring, three integrated landscapes and four characters, continuous background and five paths, navigation, pause, notes, seven widths, reduced motion and no JavaScript.';
   } finally {
     page.off('pageerror', onError);
     await page.emulateMedia({ reducedMotion: 'no-preference' });

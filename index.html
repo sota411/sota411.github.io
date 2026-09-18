@@ -29,10 +29,10 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="preload" href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@400;500&display=swap" as="style" onload="this.onload=null;this.rel='stylesheet'">
     <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@400;500&display=swap"></noscript>
-    <style>.sig-color,.object-color{visibility:hidden}</style>
-    <noscript><style>.sig-color,.object-color{visibility:visible!important;mask-image:none!important}</style></noscript>
-    <link rel="stylesheet" href="assets/weave/site.css?v=continuous-world">
-    <script type="module" src="assets/weave/site.js?v=continuous-world" fetchpriority="high"></script>
+    <style>.sig-color,.landscape-color{visibility:hidden}</style>
+    <noscript><style>.sig-color,.landscape-color{visibility:visible!important;mask-image:none!important}</style></noscript>
+    <link rel="stylesheet" href="assets/weave/site.css?v=ink-landscape">
+    <script type="module" src="assets/weave/site.js?v=ink-landscape" fetchpriority="high"></script>
 <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -63,64 +63,31 @@
     <button id="motion-toggle" type="button" aria-label="アニメーションを停止する" aria-pressed="false" hidden><span class="motion-symbol" aria-hidden="true">Ⅱ</span><span class="motion-label">Motion on</span></button>
   </nav>
   <main id="main" tabindex="-1">
-    <svg class="world-definitions" width="0" height="0" aria-hidden="true"><defs>
-<linearGradient id="pigment-a" x1="0" y1="0" x2=".8" y2="1" gradientUnits="objectBoundingBox"><stop offset="0%" stop-color="#dfeef0"/><stop offset="50%" stop-color="#a6c2d1"/><stop offset="100%" stop-color="#7893b6"/></linearGradient>
-<linearGradient id="pigment-b" x1="0" y1="0" x2=".8" y2="1" gradientUnits="objectBoundingBox"><stop offset="0%" stop-color="#e5e9c9"/><stop offset="50%" stop-color="#aec7b2"/><stop offset="100%" stop-color="#819e9b"/></linearGradient>
-<linearGradient id="pigment-c" x1="0" y1="0" x2=".8" y2="1" gradientUnits="objectBoundingBox"><stop offset="0%" stop-color="#f1d7bd"/><stop offset="50%" stop-color="#d2a093"/><stop offset="100%" stop-color="#b88796"/></linearGradient>
-<filter id="pigment-grain" x="-8%" y="-8%" width="116%" height="116%"><feTurbulence type="fractalNoise" baseFrequency=".075" numOctaves="3" seed="17" result="grain"/><feComponentTransfer><feFuncR type="linear" slope=".18" intercept=".82"/><feFuncG type="linear" slope=".18" intercept=".82"/><feFuncB type="linear" slope=".18" intercept=".82"/></feComponentTransfer><feComposite in2="SourceGraphic" operator="in"/><feBlend in2="SourceGraphic" mode="multiply"/></filter>
-<g id="specimen-butterfly"><path d="M119 121 C98 72 61 25 32 39 C6 54 25 106 72 127 C23 127 25 179 48 187 C77 202 104 164 119 133Z" fill="var(--paint-a, none)"/><path d="M123 120 C142 73 187 26 211 43 C237 62 207 111 165 127 C215 130 210 173 189 184 C157 199 133 158 123 132Z" fill="var(--paint-b, none)"/><path d="M117 103 Q122 96 127 104 L125 151 Q120 164 117 150Z" fill="var(--paint-c, none)"/><path d="M120 105 Q112 77 97 81 M124 104 Q132 79 148 78" fill="none"/><path class="object-mesh" d="M116 123 L35 43 M113 126 L26 80 M111 130 L48 120 M109 139 L43 173 M108 145 L72 185 M129 122 L208 48 M132 127 L209 86 M134 136 L199 168 M136 143 L173 184 M44 60 Q60 102 92 116 M34 91 Q71 83 103 109 M182 62 Q172 97 140 115 M207 94 Q171 86 141 111 M53 145 Q75 148 93 134 M155 139 Q167 154 190 148"/></g>
-<g id="specimen-seed"><path d="M114 151 C69 141 26 94 39 59 C49 36 78 69 98 95 C111 115 119 137 114 151Z" fill="var(--paint-b, none)"/><path d="M121 152 C114 95 129 39 166 29 C199 18 185 59 163 98 C148 126 133 146 121 152Z" fill="var(--paint-a, none)"/><path d="M112 147 Q139 136 139 160 Q136 187 115 191 Q94 181 99 165Z" fill="var(--paint-c, none)"/><path d="M115 190 Q107 215 89 217 M114 151 Q99 104 48 60 M122 150 Q149 70 171 37" fill="none"/><path class="object-mesh" d="M109 133 L60 100 M99 107 L74 68 M124 128 L164 82 M132 91 L173 53 M111 156 Q104 174 115 185 M122 153 Q119 175 125 182"/></g>
-<g id="specimen-dragonfly"><path d="M114 111 C84 101 17 102 14 76 C15 54 79 62 116 100Z" fill="var(--paint-a, none)"/><path d="M125 108 C151 64 211 37 224 53 C240 76 171 109 127 116Z" fill="var(--paint-b, none)"/><path d="M114 118 C75 118 19 134 28 153 C39 175 89 142 117 125Z" fill="var(--paint-b, none)"/><path d="M127 122 C170 112 221 127 215 149 C210 169 154 141 126 128Z" fill="var(--paint-a, none)"/><path d="M115 103 Q123 91 130 103 L126 131 L123 215 Q117 223 117 211 L115 128Z" fill="var(--paint-c, none)"/><path d="M114 94 Q107 78 112 75 M128 94 Q138 80 133 75 M115 134 L98 151 M128 133 L146 146" fill="none"/><path class="object-mesh" d="M115 107 L24 77 M121 111 L216 60 M113 121 L36 150 M130 126 L204 147 M44 66 L53 96 M71 70 L80 101 M175 62 L182 89 M150 80 L158 101 M59 126 L67 145 M173 123 L178 151 M118 146 L126 146 M118 162 L125 162 M118 178 L124 178 M118 195 L124 195"/></g>
-<g id="specimen-leaf"><path d="M48 195 C10 101 89 47 201 23 C196 118 138 194 48 195Z" fill="var(--paint-b, none)"/><path d="M48 195 Q109 99 201 23 C173 125 115 170 48 195Z" fill="var(--paint-a, none)"/><path d="M25 222 Q72 160 114 111 Q154 65 201 23" fill="none"/><path class="object-mesh" d="M60 177 Q52 139 63 113 M79 150 Q69 107 91 83 M98 127 Q94 87 120 64 M124 100 Q126 68 148 47 M148 74 L171 34 M64 173 Q106 175 136 154 M84 146 Q130 144 159 121 M104 121 Q149 113 176 88 M130 94 Q164 81 189 61"/></g>
-<g id="specimen-beetle"><path d="M86 102 C52 126 53 199 102 215 Q121 224 135 207 C164 168 155 113 123 101Z" fill="var(--paint-a, none)"/><path d="M106 109 Q118 160 102 215 Q132 224 149 181 Q164 131 126 104Z" fill="var(--paint-b, none)"/><path d="M88 80 Q105 60 128 79 L132 105 Q109 118 83 101Z" fill="var(--paint-c, none)"/><path d="M94 66 Q79 36 96 24 Q99 46 105 50 Q121 37 117 19 Q141 40 120 66Z" fill="var(--paint-b, none)"/><path d="M83 114 L49 98 L28 112 M78 143 L37 147 L27 173 M85 178 L48 195 L48 224 M133 113 L163 91 L183 101 M148 141 L180 137 L202 157 M144 177 L181 191 L190 216 M90 77 L64 57 M124 77 L148 49" fill="none"/><path class="object-mesh" d="M76 124 Q108 139 143 122 M69 146 Q109 162 151 145 M72 171 Q114 185 144 168 M84 194 Q112 201 132 189 M98 117 Q87 159 103 209 M118 117 Q131 158 119 204"/></g>
-<g id="specimen-stone"><path d="M27 164 L69 65 L143 25 L210 100 L185 192 L93 218Z" fill="var(--paint-b, none)"/><path d="M69 65 L132 90 L143 25 L210 100 L132 90 L122 180 L185 192 L93 218 L122 180 L27 164Z" fill="var(--paint-a, none)"/><path d="M132 90 L210 100 L185 192 L122 180Z" fill="var(--paint-c, none)"/><path d="M69 65 L122 180 L93 218 M27 164 L132 90 M143 25 L122 180" fill="none"/><path class="object-mesh" d="M44 126 L91 111 L159 136 L197 153 M56 97 L112 73 L181 68 M74 197 L112 148 L176 179"/></g>
-<g id="specimen-shell"><path d="M197 182 C235 116 196 44 124 38 C35 29 11 116 43 167 C62 202 132 225 197 182Z" fill="var(--paint-c, none)"/><path d="M198 181 C144 212 75 185 68 143 C60 95 112 67 151 88 C183 104 182 146 156 153 C133 160 118 133 133 123 Q144 117 149 131" fill="var(--paint-b, none)"/><path d="M198 181 C144 212 75 185 68 143 C60 95 112 67 151 88 C183 104 182 146 156 153 C133 160 118 133 133 123 Q144 117 149 131" fill="none"/><path class="object-mesh" d="M42 104 L74 115 M60 67 L89 95 M91 43 L110 83 M132 38 L134 83 M175 54 L155 94 M208 88 L172 112 M218 126 L175 134 M213 156 L164 152 M192 184 L151 159 M147 204 L124 161 M101 199 L106 156 M64 180 L83 146 M39 146 L68 136"/></g>
-<g id="specimen-flower"><path d="M120 110 C82 96 73 46 100 37 Q123 30 125 91 C135 39 162 20 177 41 Q196 69 138 108 C183 75 213 102 196 126 Q176 146 140 123 C177 162 159 190 137 181 Q116 174 119 136 C104 182 66 174 65 151 Q64 133 105 122 C61 133 40 104 53 84 Q67 66 110 107Z" fill="var(--paint-c, none)"/><path d="M116 111 Q137 102 142 118 Q140 140 120 136 Q105 128 116 111Z" fill="var(--paint-b, none)"/><path d="M125 185 Q154 156 179 167 Q163 200 127 205Z" fill="var(--paint-b, none)"/><path d="M125 135 Q113 191 125 233 M126 207 Q146 188 170 174" fill="none"/><path class="object-mesh" d="M119 113 L97 50 M129 110 L168 46 M141 119 L184 114 M130 137 L144 169 M113 130 L80 151 M110 116 L62 94 M122 121 L135 124 M117 126 L127 114"/></g>
-<g id="specimen-mushroom"><path d="M93 131 C99 156 91 181 75 207 Q103 225 143 208 C123 180 133 150 136 126Z" fill="var(--paint-b, none)"/><path d="M21 124 C47 32 140 5 211 88 Q231 112 220 127 C167 157 63 160 21 124Z" fill="var(--paint-c, none)"/><path d="M23 123 Q118 144 219 124 Q167 169 71 151Z" fill="var(--paint-a, none)"/><path d="M23 123 Q118 144 219 124" fill="none"/><path class="object-mesh" d="M31 119 Q91 86 119 45 M57 135 Q108 105 125 43 M92 143 Q128 94 128 44 M137 144 Q150 103 138 46 M177 137 Q174 104 154 56 M208 128 Q195 93 176  70 M99 154 Q111 170 94 207 M121 157 Q110 190 130 210"/></g>
-<g id="specimen-bottle"><path d="M89 53 L146 53 L143 87 Q143 103 166 116 Q180 125 178 150 L176 204 Q140 227 85 207 L82 148 Q79 129 99 110 Q105 98 94 85Z" fill="var(--paint-a, none)"/><path d="M85 157 Q130 173 178 155 L176 204 Q138 224 85 207Z" fill="var(--paint-b, none)"/><path d="M91 29 Q117 21 144 28 L146 52 Q121 61 89 52Z" fill="var(--paint-c, none)"/><path d="M91 29 Q118 38 144 28 M96 66 Q120 73 143 65 M101 88 Q121 92 141 87 M85 157 Q130 173 178 155 M97 122 Q107 110 111 97 M97 142 L99 189" fill="none"/><path class="object-mesh" d="M83 137 Q128 154 177 137 M84 186 Q130 205 177 186 M112 113 L113 216 M149 107 L151 215 M89 203 Q122 187 177 202"/></g>
-<g id="specimen-plane"><path d="M17 128 L223 37 L152 207 L111 147 L17 128Z" fill="var(--paint-a, none)"/><path d="M223 37 L111 147 L152 207 L141 132Z" fill="var(--paint-b, none)"/><path d="M111 147 L100 185 L131 172Z" fill="var(--paint-c, none)"/><path d="M17 128 L141 132 L223 37 M100 185 L111 147" fill="none"/><path class="object-mesh" d="M68 106 L153 112 M123 81 L179 84 M199 92 L125 162 M179 144 L139 183 M143 76 L110 148"/></g>
-<g id="specimen-pencil"><path d="M46 183 L155 24 L180 42 L72 202 L29 221Z" fill="var(--paint-c, none)"/><path d="M155 24 L170 34 L62 195 L46 183Z" fill="var(--paint-b, none)"/><path d="M46 183 L72 202 L29 221Z" fill="var(--paint-a, none)"/><path d="M155 24 L165 11 Q170 4 182 15 Q194 24 188 31 L180 42Z" fill="var(--paint-a, none)"/><path d="M57 190 L167 30 M40 204 L43 213 M152 29 L177 46 M143 42 L169 57" fill="none"/><path class="object-mesh" d="M130 60 L156 77 M110 89 L136 105 M90 117 L116 135 M70 146 L96 164 M49 176 L77 192"/></g>
-</defs></svg>
     <svg class="journey-lines" aria-hidden="true" preserveAspectRatio="none"><path class="ink-blue"/><path class="ink-rose"/><path/><path class="ink-sage"/><path class="ink-faint"/></svg>
-    <section class="weave-hero" id="home" aria-labelledby="hero-title">
-      <div class="hero-screen">
+    <section class="weave-hero" data-color-scene id="home" aria-labelledby="hero-title">
+      <div class="hero-screen art-stage">
+        <div class="landscape" data-landscape="meadow" data-scan-origin="0.58,0.85" aria-hidden="true"><img class="landscape-ink" src="img/landscape-meadow-ink.webp" alt="" width="1536" height="1024" loading="lazy" decoding="async"><img class="landscape-color" src="img/landscape-meadow-color.webp" alt="" width="1536" height="1024" loading="lazy" decoding="async"></div>
         <div class="hero-topline"><span>Portfolio / Sota Haraguchi</span><span>Backend Developer</span></div>
 
         <h1 id="hero-title" aria-label="Sota Haraguchi"><span class="hero-name-first"><span data-intro="100">Sota</span></span> <span class="hero-name-last"><span data-intro="280">Haraguchi</span></span></h1>
         <div class="sig-figure" data-sig="17" data-scan-origin="0.18,0.83" aria-hidden="true"><img class="sig-ink" src="img/sig-weave.png" alt="" width="1230" height="1278" fetchpriority="high" decoding="async"><img class="sig-color" src="img/sig-17-color.webp" alt="" width="1230" height="1278" fetchpriority="high" decoding="async"></div>
-
-        <div class="world-object world-object--butterfly" data-object="butterfly" data-scan-origin="0.28,0.72" style="--turn:-18deg" aria-hidden="true">
-            <svg class="object-color" viewBox="0 0 240 240"><use href="#specimen-butterfly"/></svg>
-            <svg class="object-ink" viewBox="0 0 240 240"><use href="#specimen-butterfly"/></svg>
-          </div>
-        <div class="world-object world-object--seed" data-object="seed" data-scan-origin="0.28,0.72" style="--turn:24deg" aria-hidden="true">
-            <svg class="object-color" viewBox="0 0 240 240"><use href="#specimen-seed"/></svg>
-            <svg class="object-ink" viewBox="0 0 240 240"><use href="#specimen-seed"/></svg>
-          </div>
         <p class="hero-side-note" aria-hidden="true">a little ink,<br>a world unfolding.</p>
-        <div class="hero-introduction" data-intro="380"><p>バックエンドから、<br>日々の小さな道具まで。</p><a href="#works">Explore my work <span aria-hidden="true">↗</span></a></div>
+        <div class="hero-introduction" data-intro="380"><p>バックエンドから、<br>日々の小さな道具まで。</p></div>
         <div class="hero-bottom"><p>Backend / Infrastructure<br>Tools & experiments</p><a class="hero-more" href="#works">Scroll to explore <span aria-hidden="true">↓</span></a><a href="https://github.com/sota411" target="_blank" rel="noopener noreferrer">GitHub ↗</a></div>
       </div>
     </section>
-<div class="field-passage field-passage--1" aria-hidden="true">
-          <div class="world-object " data-object="dragonfly" data-scan-origin="0.28,0.72" style="--turn:-14deg" aria-hidden="true">
-            <svg class="object-color" viewBox="0 0 240 240"><use href="#specimen-dragonfly"/></svg>
-            <svg class="object-ink" viewBox="0 0 240 240"><use href="#specimen-dragonfly"/></svg>
-          </div>
-          <div class="world-object " data-object="leaf" data-scan-origin="0.28,0.72" style="--turn:18deg" aria-hidden="true">
-            <svg class="object-color" viewBox="0 0 240 240"><use href="#specimen-leaf"/></svg>
-            <svg class="object-ink" viewBox="0 0 240 240"><use href="#specimen-leaf"/></svg>
-          </div>
-        </div>
     <div class="page-content">
       <section class="content-section works-section" id="works" aria-labelledby="works-title">
-        <header class="chapter-art works-heading" data-scene>
+        <div class="art-track" data-color-scene>
+        <header class="chapter-art works-heading art-stage" data-scene>
+          <div class="landscape" data-landscape="bank" data-scan-origin="0.58,0.85" aria-hidden="true"><img class="landscape-ink" src="img/landscape-bank-ink.webp" alt="" width="1536" height="1024" loading="lazy" decoding="async"><img class="landscape-color" src="img/landscape-bank-color.webp" alt="" width="1536" height="1024" loading="lazy" decoding="async"></div>
           <div class="chapter-label"><span>Selected projects</span><span>2023 — 2026</span></div>
           <h2 id="works-title" class="display-heading" data-float="-100"><span>Selected</span><em>works.</em></h2>
 
-          <div class="scene-sig scene-sig--rest" data-sig="11" data-float="40" data-scan-origin="0.12,0.62" aria-hidden="true"><img class="sig-ink" src="img/sig-11.png" alt="" width="1672" height="941" loading="lazy" decoding="async"><img class="sig-color" src="img/sig-11-color.webp" alt="" width="1672" height="941" loading="lazy" decoding="async"></div>
+          <div class="scene-sig scene-sig--rest" data-sig="11" data-scan-origin="0.12,0.62" aria-hidden="true"><img class="sig-ink" src="img/sig-11.png" alt="" width="1672" height="941" loading="lazy" decoding="async"><img class="sig-color" src="img/sig-11-color.webp" alt="" width="1672" height="941" loading="lazy" decoding="async"></div>
           <p class="chapter-caption">つくったもの、試してみたこと。</p>
         </header>
+        </div>
         <nav class="project-index" aria-label="作品一覧"><a href="#project-vscode">VS Code Extension ↘</a><a href="#project-valorant">Valorant DB ↘</a><a href="#project-mac">MAC Address Changer ↘</a><a href="#project-pad">P&amp;D bot ↘</a></nav>
         <div class="project-grid" data-scene>
 
@@ -141,16 +108,6 @@
           <div class="project-info"><p class="eyebrow">Personal project <span>2024</span></p><h3>P&amp;D 軽減率bot</h3><p class="project-kind">Google Apps Script / LINE / Spreadsheets</p><a class="text-link" href="https://line.me/R/ti/p/%40682idpxa" target="_blank" rel="noopener noreferrer">LINEで開く <span aria-hidden="true">↗</span></a><a class="project-source" href="https://github.com/sota411/P-D-Reduction-rate" target="_blank" rel="noopener noreferrer">Source code ↗</a></div>
         </article></div>
       </section>
-<div class="field-passage field-passage--2" aria-hidden="true">
-          <div class="world-object " data-object="beetle" data-scan-origin="0.28,0.72" style="--turn:-14deg" aria-hidden="true">
-            <svg class="object-color" viewBox="0 0 240 240"><use href="#specimen-beetle"/></svg>
-            <svg class="object-ink" viewBox="0 0 240 240"><use href="#specimen-beetle"/></svg>
-          </div>
-          <div class="world-object " data-object="stone" data-scan-origin="0.28,0.72" style="--turn:18deg" aria-hidden="true">
-            <svg class="object-color" viewBox="0 0 240 240"><use href="#specimen-stone"/></svg>
-            <svg class="object-ink" viewBox="0 0 240 240"><use href="#specimen-stone"/></svg>
-          </div>
-        </div>
       <section class="content-section about-section" id="about" aria-labelledby="about-title">
         <header class="chapter-art about-heading" data-scene>
           <div class="chapter-label"><span>Behind the lines</span><span>About me</span></div>
@@ -167,16 +124,6 @@
 </div>
         <div class="type-ribbon" aria-hidden="true" data-scene><div data-float-x="-240">Python <i>↝</i> TypeScript <i>↝</i> Linux <i>↝</i> AWS <i>↝</i></div></div>
       </section>
-<div class="field-passage field-passage--3" aria-hidden="true">
-          <div class="world-object " data-object="shell" data-scan-origin="0.28,0.72" style="--turn:-14deg" aria-hidden="true">
-            <svg class="object-color" viewBox="0 0 240 240"><use href="#specimen-shell"/></svg>
-            <svg class="object-ink" viewBox="0 0 240 240"><use href="#specimen-shell"/></svg>
-          </div>
-          <div class="world-object " data-object="flower" data-scan-origin="0.28,0.72" style="--turn:18deg" aria-hidden="true">
-            <svg class="object-color" viewBox="0 0 240 240"><use href="#specimen-flower"/></svg>
-            <svg class="object-ink" viewBox="0 0 240 240"><use href="#specimen-flower"/></svg>
-          </div>
-        </div>
       <section class="content-section experience-section" id="internship" aria-labelledby="internship-title">
         <div class="reading-width"><header class="section-heading" data-reveal><p class="eyebrow">Experience & qualifications</p><h2 id="internship-title">これまでのこと。</h2></header>        <div class="experience-layout" data-reveal>
           <div class="experience-meta"><picture style="display: contents;"><source srcset="img/qia-112.webp 112w, img/qia-168.webp 168w, img/qia.webp 512w" sizes="(max-width: 700px) 64px, 78px" type="image/webp"><img src="img/qia.png" alt="qia株式会社 ロゴ" class="internship__logo" width="56" height="56" loading="lazy" decoding="async"></picture><p class="eyebrow">2024.12 – 2026.02</p><h3>qia株式会社</h3><a class="text-link" href="https://qia.co.jp" target="_blank" rel="noopener noreferrer">qia.co.jp <span aria-hidden="true">↗</span></a></div>
@@ -185,24 +132,17 @@
         <div class="qualifications" id="certifications" data-reveal><h3>資格・称号</h3><ul><li><span>応用情報技術者</span><small>情報処理推進機構（IPA）</small></li><li><span>基本情報技術者</span><small>情報処理推進機構（IPA）</small></li><li><span>埼玉県警サイバー対策課主催 第一回CTF大会 優勝</span><small>埼玉県警察本部 サイバー対策課</small></li><li><span>JDLA Deep Learning For GENERAL</span><small>日本ディープラーニング協会（JDLA）</small></li><li><span>JANOG56 若者支援プログラム</span><small>Japan Network Operators' Group</small></li><li><span>情報処理技能検定 表計算二級</span><small>日本情報処理検定協会</small></li><li><span>日本書人連盟 硬筆五段</span><small>日本書人連盟</small></li><li><span>日本書人連盟 毛筆五段</span><small>日本書人連盟</small></li></ul></div>
 </div>
       </section>
-<div class="field-passage field-passage--4" aria-hidden="true">
-          <div class="world-object " data-object="mushroom" data-scan-origin="0.28,0.72" style="--turn:-14deg" aria-hidden="true">
-            <svg class="object-color" viewBox="0 0 240 240"><use href="#specimen-mushroom"/></svg>
-            <svg class="object-ink" viewBox="0 0 240 240"><use href="#specimen-mushroom"/></svg>
-          </div>
-          <div class="world-object " data-object="bottle" data-scan-origin="0.28,0.72" style="--turn:18deg" aria-hidden="true">
-            <svg class="object-color" viewBox="0 0 240 240"><use href="#specimen-bottle"/></svg>
-            <svg class="object-ink" viewBox="0 0 240 240"><use href="#specimen-bottle"/></svg>
-          </div>
-        </div>
       <section class="content-section notes-section" id="articles" aria-labelledby="notes-title">
-        <header class="chapter-art notes-heading" data-scene>
+        <div class="art-track" data-color-scene>
+        <header class="chapter-art notes-heading art-stage" data-scene>
+          <div class="landscape" data-landscape="garden" data-scan-origin="0.58,0.85" aria-hidden="true"><img class="landscape-ink" src="img/landscape-garden-ink.webp" alt="" width="1536" height="1024" loading="lazy" decoding="async"><img class="landscape-color" src="img/landscape-garden-color.webp" alt="" width="1536" height="1024" loading="lazy" decoding="async"></div>
           <div class="chapter-label"><span>Notes & investigations</span><span>書き残したこと</span></div>
           <h2 id="notes-title" class="display-heading" data-float="-90"><span>Field</span><em>notes.</em></h2>
 
-          <div class="scene-sig scene-sig--curl" data-sig="19" data-float="40" data-scan-origin="0.64,0.48" aria-hidden="true"><img class="sig-ink" src="img/sig-19.png" alt="" width="1236" height="1273" loading="lazy" decoding="async"><img class="sig-color" src="img/sig-19-color.webp" alt="" width="1236" height="1273" loading="lazy" decoding="async"></div>
+          <div class="scene-sig scene-sig--curl" data-sig="19" data-scan-origin="0.64,0.48" aria-hidden="true"><img class="sig-ink" src="img/sig-19.png" alt="" width="1236" height="1273" loading="lazy" decoding="async"><img class="sig-color" src="img/sig-19-color.webp" alt="" width="1236" height="1273" loading="lazy" decoding="async"></div>
           <p class="chapter-caption">気になることを、少しずつ。</p>
         </header>
+        </div>
         <div class="reading-width"><div class="articles-list" id="articles-list">
 <!-- ARTICLES_START -->
                     <a href="articles/piko-notification-investigation.html" class="article-card article-text-reveal" data-no-swup>
@@ -296,21 +236,15 @@
                     <!-- ARTICLES_END -->
         </div><button class="text-link more-notes" type="button" aria-expanded="false" aria-controls="articles-list" hidden>すべての記事を表示 <span aria-hidden="true">＋</span></button></div>
       </section>
-<div class="field-passage field-passage--5" aria-hidden="true">
-          <div class="world-object " data-object="plane" data-scan-origin="0.28,0.72" style="--turn:-14deg" aria-hidden="true">
-            <svg class="object-color" viewBox="0 0 240 240"><use href="#specimen-plane"/></svg>
-            <svg class="object-ink" viewBox="0 0 240 240"><use href="#specimen-plane"/></svg>
-          </div>
-          <div class="world-object " data-object="pencil" data-scan-origin="0.28,0.72" style="--turn:18deg" aria-hidden="true">
-            <svg class="object-color" viewBox="0 0 240 240"><use href="#specimen-pencil"/></svg>
-            <svg class="object-ink" viewBox="0 0 240 240"><use href="#specimen-pencil"/></svg>
-          </div>
+      <section class="content-section contact-section" id="contact" aria-labelledby="contact-title">
+        <div class="art-track" data-color-scene>
+          <header class="chapter-art contact-heading art-stage" data-scene>
+            <div class="chapter-label"><span>Keep in touch</span><a href="#home">Back to the beginning ↑</a></div>
+            <div class="scene-sig scene-sig--profile" data-sig="20" data-scan-origin="0.31,0.75" aria-hidden="true"><img class="sig-ink" src="img/sig-20.png" alt="" width="1672" height="941" loading="lazy" decoding="async"><img class="sig-color" src="img/sig-20-color.webp" alt="" width="1672" height="941" loading="lazy" decoding="async"></div>
+            <h2 id="contact-title" class="display-heading" data-float="-85"><span>Let’s</span><em>talk.</em></h2>
+          </header>
         </div>
-      <section class="content-section contact-section" id="contact" aria-labelledby="contact-title" data-scene>
-        <div class="chapter-label"><span>Keep in touch</span><a href="#home">Back to the beginning ↑</a></div>
-
-        <div class="scene-sig scene-sig--profile" data-sig="20" data-float="40" data-scan-origin="0.31,0.75" aria-hidden="true"><img class="sig-ink" src="img/sig-20.png" alt="" width="1672" height="941" loading="lazy" decoding="async"><img class="sig-color" src="img/sig-20-color.webp" alt="" width="1672" height="941" loading="lazy" decoding="async"></div>
-        <div class="contact-copy"><h2 id="contact-title" class="display-heading" data-float="-85"><span>Let’s</span><em>talk.</em></h2><p>お仕事のご相談やお問い合わせは、<br>こちらから。</p><a class="contact-email" href="mailto:sikre04@gmail.com">sikre04@gmail.com <span aria-hidden="true">↗</span></a><div class="contact-socials"><a class="text-link" href="https://github.com/sota411" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a class="text-link" href="https://x.com/Sota_411" target="_blank" rel="noopener noreferrer">X ↗</a></div></div>
+        <div class="contact-copy"><p>お仕事のご相談やお問い合わせは、<br>こちらから。</p><a class="contact-email" href="mailto:sikre04@gmail.com">sikre04@gmail.com <span aria-hidden="true">↗</span></a><div class="contact-socials"><a class="text-link" href="https://github.com/sota411" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a class="text-link" href="https://x.com/Sota_411" target="_blank" rel="noopener noreferrer">X ↗</a></div></div>
       </section>
     </div>
   </main>
