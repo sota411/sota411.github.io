@@ -138,8 +138,9 @@ describe('トップページの表示性能契約', () => {
         picture.includes(`src="img/${fallback}"`),
       );
 
-      expect(matchingPictures).toHaveLength(1);
-      expect(matchingPictures[0]).toContain('sizes="(max-width: 700px) 90vw, 44vw"');
+      expect(matchingPictures).toHaveLength(2);
+      expect(matchingPictures[0]).toContain('sizes="100vw"');
+      expect(matchingPictures[1]).toContain('sizes="24vw"');
     },
   );
 

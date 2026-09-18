@@ -74,18 +74,35 @@ const scans = [...document.querySelectorAll('[data-sig], [data-landscape]')].map
   element.dataset.scan = 'pending';
   const scene = colorScenes.find(scene => scene.element === element.closest('[data-color-scene]'));
   if (!scene) throw new Error(`Missing scroll scene for ${id}.`);
-  const scan = { element, color, path, x, y, scene, progress: -1, ready: false };
-  Promise.all([...element.querySelectorAll('img')].map(image => image.decode())).then(() => {
-    scan.ready = true;
-    color.style.maskImage = `url(#${maskId})`;
-    element.dataset.scan = 'ready';
-    render();
-  }, error => {
-    element.dataset.scan = 'failed';
-    console.error(`Could not load the watercolor layers for ${id}. The original ink remains visible.`, error);
-  });
-  return scan;
+  return { element, color, path, x, y, scene, maskId, progress: -1, ready: false, loading: false };
 });
+function prepareScene(scene) {
+  for (const scan of scans.filter(scan => scan.scene === scene && !scan.loading)) {
+    scan.loading = true;
+    const images = [...scan.element.querySelectorAll('img')];
+    // Hidden paint layers need the same head start as the visible ink layer.
+    for (const image of images) image.loading = 'eager';
+    Promise.all(images.map(image => image.decode())).then(() => {
+      scan.ready = true;
+      scan.color.style.maskImage = `url(#${scan.maskId})`;
+      scan.element.dataset.scan = 'ready';
+      render();
+    }, error => {
+      scan.element.dataset.scan = 'failed';
+      console.error(`Could not load the watercolor layers for ${scan.maskId}. The original ink remains visible.`, error);
+    });
+  }
+}
+const preparationObserver = new IntersectionObserver(entries => {
+  for (const { target, isIntersecting } of entries) {
+    if (!isIntersecting) continue;
+    const index = colorScenes.findIndex(scene => scene.element === target);
+    prepareScene(colorScenes[index]);
+    if (colorScenes[index + 1]) prepareScene(colorScenes[index + 1]);
+    preparationObserver.unobserve(target);
+  }
+}, { rootMargin: '100% 0px' });
+colorScenes.forEach(scene => preparationObserver.observe(scene.element));
 function updateScan(scan, progress) {
   if (!scan.ready || Math.abs(progress - scan.progress) < .0005) return;
   scan.progress = progress;
@@ -171,6 +188,7 @@ function render() {
     // then stays in view until the wash finishes. Every layer shares this phase.
     if (reducedMotion.matches) scene.progress = 0;
     else if (!userPaused) scene.progress = clamp(((scrollY - scene.top) / travel - .16) / .72);
+    scene.stage.style.setProperty('--letter-progress', `${(scene.progress * 100).toFixed(2)}%`);
   }
   for (const scan of scans) updateScan(scan, scan.scene.progress);
   for (const { element, layers } of scenes) {

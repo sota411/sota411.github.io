@@ -56,9 +56,10 @@ describe('編まれる線のポートフォリオ', () => {
     for (const id of ['about', 'works', 'skills', 'internship', 'certifications', 'articles', 'contact']) {
       expect(html).toContain(`id="${id}"`);
     }
-    for (const value of ['日本工学院八王子専門学校', 'qia株式会社', '2024.12', '2026.02', '硬筆五段', '毛筆五段', 'JANOG56', 'mailto:sikre04@gmail.com']) {
-      expect(html).toContain(value);
+    for (const value of ['日本工学院八王子専門学校', 'qia株式会社', '2024.12', '2026.02', '硬筆五段', '毛筆五段', 'JANOG56']) {
+      expect(html.replace(/<[^>]+>/g, '')).toContain(value);
     }
+    expect(html).toContain('href="mailto:sikre04@gmail.com"');
     expect(html.match(/<!-- ARTICLES_START -->/g)).toHaveLength(1);
     expect(html.match(/<!-- ARTICLES_END -->/g)).toHaveLength(1);
     for (const [, file] of html.matchAll(/href="(articles\/[^"]+\.html)"/g)) {
