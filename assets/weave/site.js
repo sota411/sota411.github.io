@@ -91,6 +91,7 @@ function updateScan(scan, progress) {
   scan.progress = progress;
   scan.path.setAttribute('d', wavePath(progress, scan.x, scan.y));
   scan.element.style.setProperty('--wash-progress', progress.toFixed(4));
+  scan.element.toggleAttribute('data-painted', progress > 0);
 }
 
 const firstName = hero.querySelector('.hero-name-first');
@@ -168,7 +169,8 @@ function render() {
     const travel = Math.max(1, scene.element.offsetHeight - scene.stage.offsetHeight);
     // The complete composition enters as ink. Color starts only after it pins,
     // then stays in view until the wash finishes. Every layer shares this phase.
-    scene.progress = moving ? clamp(((scrollY - scene.top) / travel - .16) / .72) : 1;
+    if (reducedMotion.matches) scene.progress = 0;
+    else if (!userPaused) scene.progress = clamp(((scrollY - scene.top) / travel - .16) / .72);
   }
   for (const scan of scans) updateScan(scan, scan.scene.progress);
   for (const { element, layers } of scenes) {

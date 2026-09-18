@@ -16,7 +16,7 @@ describe('編まれる線のポートフォリオ', () => {
     expect(html).not.toContain('world-object');
     expect(html).not.toContain('field-passage');
     expect(html.match(/data-color-scene/g)).toHaveLength(4);
-    expect(html).toContain('<style>.sig-color,.landscape-color{visibility:hidden}</style>');
+    expect(html).toContain('.sig-color,.landscape-color{visibility:hidden}');
   });
   it('元の線画と組になる透過彩色を4場面へ配信する', () => {
     for (const id of ['17', '11', '19', '20']) {

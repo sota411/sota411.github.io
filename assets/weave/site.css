@@ -30,7 +30,7 @@ body { margin: 0; overflow-x: clip; background: linear-gradient(180deg, #e5eef1 
 .landscape > img { position: absolute; inset: 0; width: 100%; height: 100%; }
 .landscape-ink { z-index: 2; }
 .landscape-color { z-index: 1; opacity: .8; }
-[data-scan='ready'] > :is(.sig-color, .landscape-color) { visibility: visible; }
+[data-scan='ready'][data-painted] > :is(.sig-color, .landscape-color) { visibility: visible; }
 #main { position: relative; isolation: isolate; }
 .journey-lines { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; opacity: .28; overflow: visible; }
 .journey-lines path { fill: none; stroke: var(--ink); stroke-width: 1.1; stroke-linecap: round; }
@@ -293,10 +293,8 @@ html[data-scroll-scene] .art-stage { position: sticky; top: 0; }
   .site-footer > span:last-child { flex-basis: 100%; text-align: right; }
 }
 html[data-motion='off'] { scroll-behavior: auto; }
-html[data-motion='off'] :is(.sig-color, .landscape-color) { mask-image: none !important; }
 html[data-motion='off'] *, html[data-motion='off'] *::before, html[data-motion='off'] *::after { animation: none !important; transition: none !important; }
 @media (prefers-reduced-motion: reduce) {
   :root { scroll-behavior: auto; }
-  .sig-color, .landscape-color { visibility: visible; mask-image: none !important; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }

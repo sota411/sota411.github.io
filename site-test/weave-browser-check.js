@@ -16,6 +16,7 @@ async (page) => {
       await delayed.goto(base, { waitUntil: 'commit' });
       await delayed.locator('.sig-ink').first().waitFor();
       check(await delayed.locator('.sig-color, .landscape-color').evaluateAll(els => els.every(el => getComputedStyle(el).visibility === 'hidden')), 'No paint may flash before the animation module loads.');
+      check(await delayed.locator('.sig-ink, .landscape-ink').evaluateAll(els => els.every(el => getComputedStyle(el).filter === 'grayscale(1)')), 'Original ink accents must also be monochrome before initialization.');
       await delayed.screenshot({ path: 'output/playwright/ink-landscape/test-delayed-js.png' });
     } finally { release(); await delayedContext.close(); }
 
@@ -84,10 +85,11 @@ async (page) => {
     await page.waitForTimeout(100);
     check(await page.locator('.nav-links a[aria-current]').getAttribute('href') === '#about', 'Direct experience jumps must highlight About.');
     const height = await page.evaluate(() => document.documentElement.scrollHeight);
+    const washBeforePause = await page.locator('[data-sig], [data-landscape]').evaluateAll(els => els.map(el => el.style.getPropertyValue('--wash-progress')).join(','));
     await page.locator('#motion-toggle').click();
     check(await page.evaluate(() => document.documentElement.dataset.motion === 'off' && document.getAnimations().every(a => a.playState !== 'running')), 'Pause must stop all animation.');
     check(await page.evaluate(() => document.documentElement.scrollHeight) === height, 'Pause must preserve page height.');
-    check(await page.locator('.sig-color, .landscape-color').evaluateAll(els => els.every(el => getComputedStyle(el).maskImage === 'none')), 'Pause must show complete paint.');
+    check(await page.locator('[data-sig], [data-landscape]').evaluateAll(els => els.map(el => el.style.getPropertyValue('--wash-progress')).join(',')) === washBeforePause, 'Pause must preserve the current paint phase.');
     await page.locator('.nav-links a[href="#articles"]').click();
     const total = await page.locator('.article-card').count();
     check(await page.locator('.article-card:visible').count() === 3, 'Initially show three notes.');
@@ -129,13 +131,14 @@ async (page) => {
     check(await page.locator('#motion-toggle').isDisabled(), 'Respect reduced motion.');
     check(await page.evaluate(() => document.getAnimations().every(a => a.playState !== 'running')), 'Do not animate reduced motion.');
     check(await page.locator('.weave-hero').evaluate(el => el.offsetHeight === el.querySelector('.hero-screen').offsetHeight), 'Do not pin a reduced-motion introduction.');
+    check(await page.locator('.sig-color, .landscape-color').evaluateAll(els => els.every(el => getComputedStyle(el).visibility === 'hidden')), 'Reduced motion must retain the ink-only artwork.');
     const staticContext = await page.context().browser().newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
     try {
       const staticPage = await staticContext.newPage();
       await staticPage.goto(base);
       check(await staticPage.locator('.article-card:visible').count() === total, 'All notes must remain accessible without JavaScript.');
       check(await staticPage.locator('[data-landscape]').count() === 3, 'The landscapes must exist without JavaScript.');
-      check(await staticPage.locator('.sig-color, .landscape-color').evaluateAll(els => els.every(el => getComputedStyle(el).visibility === 'visible')), 'Without JavaScript, show the finished artwork.');
+      check(await staticPage.locator('.sig-color, .landscape-color').evaluateAll(els => els.every(el => getComputedStyle(el).visibility === 'hidden')), 'Without JavaScript, retain the ink-only artwork.');
       await staticPage.locator('.project-index a').first().click();
       check(staticPage.url().endsWith('#project-vscode'), 'Works must remain reachable without JavaScript.');
       check(await staticPage.locator('#motion-toggle').isHidden(), 'Hide a nonfunctional pause control.');

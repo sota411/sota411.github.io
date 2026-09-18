@@ -1,0 +1,68 @@
+// Run with playwright-cli run-code --filename site-test/weave-initial-ink-check.js.
+async page => {
+  const failures = [];
+  const check = (condition, message) => { if (!condition) failures.push(message); };
+  const base = 'http://127.0.0.1:8765/';
+  const coloredPixels = async (target, label) => {
+    const png = await target.locator('[data-sig="17"]').screenshot({ path: `output/playwright/initial-ink/${label}.png` });
+    // Inspect rendered pixels, including the original ink image, not just mask state.
+    return target.evaluate(async data => {
+      const image = new Image();
+      image.src = `data:image/png;base64,${data}`;
+      await image.decode();
+      const canvas = new OffscreenCanvas(image.width, image.height);
+      const context = canvas.getContext('2d');
+      context.drawImage(image, 0, 0);
+      const pixels = context.getImageData(0, 0, image.width, image.height).data;
+      let count = 0;
+      for (let i = 0; i < pixels.length; i += 4) {
+        const [r, g, b] = pixels.subarray(i, i + 3);
+        if ((b - r > 35 && b - g > 10) || (r - b > 35 && r - g > 15)) count++;
+      }
+      return count;
+    }, png.toString('base64'));
+  };
+  const noColor = async (target, label) => {
+    const count = await coloredPixels(target, label);
+    check(count === 0, `${label}: found ${count} blue/red pixels before scrolling`);
+  };
+  await page.route('**/*', route => route.continue());
+  await page.setViewportSize({ width: 1440, height: 960 });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto(base);
+  await page.locator('[data-sig="17"][data-scan="ready"]').waitFor();
+  await noColor(page, 'initial');
+  await page.waitForTimeout(1500);
+  await noColor(page, 'idle');
+  await page.mouse.wheel(0, 400);
+  await page.waitForTimeout(300);
+  check(await coloredPixels(page, 'after-wheel') > 100, 'Scrolling must reveal color');
+  const progress = await page.locator('[data-sig="17"]').evaluate(el => el.style.getPropertyValue('--wash-progress'));
+  await page.locator('#motion-toggle').click();
+  check(await page.locator('[data-sig="17"]').evaluate(el => el.style.getPropertyValue('--wash-progress')) === progress, 'Pause must retain the current wash, not complete it');
+  await page.locator('#motion-toggle').click();
+  await page.mouse.wheel(0, -1000);
+  await page.waitForTimeout(300);
+  await noColor(page, 'reverse');
+  await page.reload();
+  await page.locator('[data-sig="17"][data-scan="ready"]').waitFor();
+  await noColor(page, 'reload-at-top');
+  await page.locator('#motion-toggle').click();
+  await noColor(page, 'paused-at-top');
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.reload();
+  await page.locator('[data-sig="17"][data-scan="ready"]').waitFor();
+  await noColor(page, 'reduced-motion');
+  check(await page.evaluate(() => document.getAnimations().every(animation => animation.playState !== 'running')), 'Reduced motion must remain static');
+  const staticContext = await page.context().browser().newContext({ javaScriptEnabled: false, viewport: { width: 1440, height: 960 } });
+  try {
+    const staticPage = await staticContext.newPage();
+    await staticPage.goto(base);
+    await staticPage.locator('.sig-ink').first().evaluate(image => image.decode());
+    await noColor(staticPage, 'no-javascript');
+  } finally { await staticContext.close(); }
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  if (failures.length) throw new Error(failures.join('\n'));
+  return 'PASS: actual initial pixels are monochrome in normal, paused, reduced-motion and no-JS views; scrolling adds color and reverse removes it.';
+}
