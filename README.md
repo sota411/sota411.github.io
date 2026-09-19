@@ -4,13 +4,13 @@ sota411 の静的サイト用リポジトリです。ルートの `index.html` �
 
 ## 構成
 
-- `index.html`: 公開サイトのトップページです。Works のカードは静的 HTML で配信し、記事一覧だけを `publish.py` で更新します。
-- `assets/weave/site.css`、`site.js`: 文字と線画の配置、スクロールに連動する彩色、作品が一列に揃う動きを扱います。
-- `img/sig-weave.png`、`img/sig-11.png`、`img/sig-19.png`、`img/sig-20.png`: 選定した線画の透過素材です。後ろ姿は冒頭、寝そべる姿は Works、丸まった姿は Notes、横顔は About と Contact に配置しています。
-- `_astro/`: 記事ページなどが使用する既存の配信資産です。トップページではローカルフォントを使用します。
-- `articles/`: 記事の Markdown、生成済み HTML、記事用テンプレートを置きます。詳しくは `articles/README.md` を参照してください。
-- `capture-worker/`: Vault への URL やメモ保存、自己理解質問、学習ページを扱う Worker です。詳しくは `capture-worker/README.md` を参照してください。
-- `publish.py`: `articles/*.md` から記事 HTML とトップページの記事一覧を更新します。
+- `index.html`: ポートフォリオの本文です。作品、プロフィール、経歴は静的 HTML で配信し、記事一覧を `publish.py` で更新します。
+- `assets/weave/site.css`、`site.js`: レイアウト、ウィンドウの拡大、作品の切り替え、線画の彩色を扱います。
+- `img/sig-weave.png`、`img/sig-11.png`、`img/sig-19.png`、`img/sig-20.png`: 選定した線画です。冒頭の画像群、About、Notes に配置しています。
+- `_astro/`: 記事ページなどが使用する既存の配信資産です。
+- `articles/`: 記事の Markdown、生成済み HTML、テンプレートを置きます。詳しくは `articles/README.md` を参照してください。
+- `capture-worker/`: Vault への URL・メモ保存、自己理解質問、学習ページを扱います。詳しくは `capture-worker/README.md` を参照してください。
+- `publish.py`: 記事 HTML とトップページの記事一覧を更新します。
 
 ## コマンド
 
@@ -29,21 +29,17 @@ npm run questions:check
 python3 -m http.server 8765 --bind 127.0.0.1
 ```
 
-`http://127.0.0.1:8765/` で確認できます。名前と英語見出しは Barlow 700、日本語は Noto Sans JP の本文500・見出し700を使います。冒頭には名前を小さく中央に置き、その下のシグと風景がスクロールに合わせて彩色されます。逆スクロールでは元の線画へ戻ります。
+`http://127.0.0.1:8765/` で確認できます。[Space](https://spacefs.com/) の配置とスクロールの流れを参考に、既存のプロフィールと作品で画面を構成しています。白い冒頭に名前と傾けた作品画像を置き、下端の小さなウィンドウがスクロールに合わせて拡大します。ウィンドウ内のフォルダーは各章へ、作品のアイコンは黒背景の詳細紹介へ移動します。
 
-Works は4作品を散らして配置し、中央のシグが彩色された後に、スクロールで横一列へ揃えます。この動きは幅1050pxを超え、高さ650px以上の画面で使います。幅1050px以下では横にスワイプできる一覧にし、次の作品を一部見せています。作品にキーボードで移動すると、その作品が見える位置へ送ります。
+作品紹介では4作品を順に切り替え、下の4本のバーでも作品を選べます。その後に経歴・資格、記事一覧、黒い Contact パネルが続きます。幅700px以下では冒頭の画像群を隠し、ウィンドウと作品紹介を縦画面に合わせます。フォントは Google Sans と Noto Sans JP、背景は白と黒、補助面は薄いグレーです。
 
-About と Notes は、幅700pxを超える画面では左にシグ、右に本文を置きます。700px以下では縦に並べます。Contact は見出し、シグ、メール、SNSリンクを同じ画面にまとめています。背景は一色に揃え、本文と作品画像の周りに余白を取っています。
+中央のメニューはブラウザ標準の [Popover API](https://developer.mozilla.org/en-US/docs/Web/API/Popover_API) を使います。「Motion on」を押すと、ウィンドウの拡大と彩色をその位置で止めます。停止中も作品の選択と各章への移動は使えます。端末が動きの軽減を指定している場合と JavaScript が無効な場合は、4作品を通常の縦並びで表示します。線画は無彩色を保ちます。
 
-配色は紙色 `#F5F5EF`、濃紺 `#24344B`、青 `#3D62B4`、赤 `#AE4946` の4色です。基準値を CSS の `:root` にまとめ、青をリンク、赤を補助ラベルとフォーカス枠に使います。罫線などの濃淡は標準の [color-mix()](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Values/color_value/color-mix) で作ります。技術名はスキルの一覧に集約しています。
+記事は初めに3件を表示し、ボタンで全件の表示と折り畳みを切り替えます。JavaScript が無効でも全件を閲覧できます。作品のリンク先、プロフィールの事実、記事の生成用領域は引き継いでいます。
 
-記事は初めに3件を表示し、ボタンで全件の表示と折り畳みを切り替えます。記事を展開しても、Notes の彩色は同じスクロール位置で変わりません。プロフィールの事実、作品のリンク、記事本文は今回の変更対象に含めていません。
+レイアウトと動きは、このサイトの HTML・CSS・JavaScript で実装しています。画像には既存の作品素材と線画を使い、新しい実行時依存は追加していません。彩色は SVG のマスク、画面の変形は CSS transform を使い、スクロールの更新を requestAnimationFrame にまとめています。
 
-上部の「Motion on」で彩色と作品の移動を停止できます。停止時もページの高さを保ち、閲覧位置のずれを防ぎます。端末が動きの軽減を指定している場合は、冒頭と作品を長く留めずに表示します。JavaScript が無効でも作品、プロフィール、全記事を閲覧できます。動きを軽減する場合と JavaScript が無効な場合、小さい画面の作品は縦に並びます。
-
-彩色には SVG のマスク、作品の配置には CSS transform を使い、スクロールの更新を requestAnimationFrame にまとめています。横方向の操作にはブラウザ標準のスクロールを使います。新しい実行時依存は追加していません。
-
-Playwright CLI を使える環境では、プレビューを起動した後にブラウザの操作も確認できます。
+Playwright CLI を使える環境では、プレビューを起動した後に操作と表示を確認できます。
 
 ```bash
 playwright-cli -s=weave open http://127.0.0.1:8765
@@ -53,15 +49,9 @@ playwright-cli -s=weave run-code --filename=site-test/weave-scroll-check.js
 playwright-cli -s=weave close
 ```
 
-これらの確認では、彩色と作品の移動、逆スクロール、キーボード操作、動きの停止、記事の展開、JavaScript無効時の閲覧を検査します。見出しの太さ、Contact の表示位置、About の固定表示も検査し、PC、短い画面、幅390px・320pxの画像を `output/playwright/gallery/` に保存します。文字や線画の重なりは保存画像を目視で確認します。スマートフォンの実機確認は別途必要です。
+メニューと作品のキーボード操作、記事の展開、動きの停止、逆スクロール、動きの軽減、JavaScript 無効時の閲覧を検査します。表示検証では冒頭とウィンドウの位置・大きさ、幅320〜1536pxでの横はみ出し、短い画面での作品の収まりを確認します。画面画像は `output/playwright/space-local/` に保存します。実機でのタッチ操作は別途確認が必要です。
 
-## 見せ方の調査と採用した点
-
-- [Hishaamのポートフォリオ映像](https://x.com/intaqon/status/2094365367527166419)を参考に、控えめな名前とナビゲーション、散らした作品画像、横一列のギャラリーを採用しました。
-- [スクロール連動の解説](https://www.joshwcomeau.com/animation/scroll-driven-animations/)を参考に、通常のスクロールの進行と画面全体の構図を結びつけています。[ScrollTimelineの互換性](https://developer.mozilla.org/en-US/docs/Web/API/ScrollTimeline)も確認し、既存の requestAnimationFrame を継続して使っています。
-- SHIG の[52](https://www.sociomedia.co.jp/9519)・[64](https://www.sociomedia.co.jp/9711)・[85](https://www.sociomedia.co.jp/9816)を参照し、横に続く作品の手がかり、逆スクロールで元へ戻る動き、作品が同じ基準線に揃う配置に反映しています。
-
-名前と見出しの太さは保ち、文字のサイズを抑えました。作品画像と彩色を中心に据え、プロフィールや経歴、記事一覧は短い間隔で読み進められる構成にしています。
+SHIG の [52](https://www.sociomedia.co.jp/9519) を下端に見えるウィンドウの手がかりに、[64](https://www.sociomedia.co.jp/9711) を逆スクロールで元に戻る動きに反映しています。
 
 Cloudflare Worker の開発と deploy は次の npm script を使います。
 

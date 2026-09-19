@@ -1,15 +1,22 @@
 const root = document.documentElement;
-const nav = document.querySelector('.site-nav');
-const motionButton = document.querySelector('#motion-toggle');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-const clamp = value => Math.max(0, Math.min(1, value));
-let userPaused = false;
+const motionButton = document.querySelector('#motion-toggle');
+const menu = document.querySelector('#site-menu');
+const nav = document.querySelector('.site-nav');
+const workspace = document.querySelector('.workspace-track');
+const projectTrack = document.querySelector('.project-track');
+const projectStage = document.querySelector('.project-stage');
+const projects = [...document.querySelectorAll('.project')];
+const steps = [...document.querySelectorAll('.project-steps a')];
+const files = [...document.querySelectorAll('.file-link')];
+const clamp = n => Math.max(0, Math.min(1, n));
+let paused = false;
 let frame = 0;
-const motionEnabled = () => !userPaused && !reducedMotion.matches;
-// Keep the page height stable when the visitor pauses halfway down the page.
+let activeProject = -1;
+let trackTop = 0;
+let trackTravel = 1;
+let dirty = true;
 if (!reducedMotion.matches) root.dataset.scrollScene = '';
-
-// Both layers share the original coordinates. Only visibility changes.
 const svgNS = 'http://www.w3.org/2000/svg';
 function svgElement(name, attributes = {}) {
   const element = document.createElementNS(svgNS, name);
@@ -27,167 +34,132 @@ function wavePath(progress, x, y) {
   });
   return `M${points.join('L')}Z`;
 }
-const colorScenes = [...document.querySelectorAll('[data-color-scene]')].map(element => ({
-  element, stage: element.querySelector('.art-stage'), top: 0, progress: 0,
-}));
-const scans = [...document.querySelectorAll('[data-sig], [data-landscape]')].map(element => {
-  const id = element.dataset.sig || element.dataset.landscape;
-  const ink = element.querySelector('.sig-ink, .landscape-ink');
-  const color = element.querySelector('.sig-color, .landscape-color');
-  if (!ink || !color) throw new Error(`Missing paired artwork for ${id}.`);
+const scans = [...document.querySelectorAll('[data-sig]')].map(element => {
   const [x, y] = element.dataset.scanOrigin.split(',').map(Number);
-  if (![x, y].every(Number.isFinite)) throw new Error('A scan needs a numeric origin.');
+  const color = element.querySelector('.sig-color');
+  const images = [...element.querySelectorAll('img')];
+  if (!color || images.length !== 2 || ![x, y].every(Number.isFinite)) throw new Error('A watercolor needs two images and a numeric origin.');
+  const id = `scan-${element.dataset.sig}`;
   const svg = svgElement('svg', { width: 0, height: 0, 'aria-hidden': 'true', class: 'scan-definitions' });
   const defs = svgElement('defs');
-  const maskId = `scan-${id}-color`;
-  const mask = svgElement('mask', { id: maskId, maskUnits: 'objectBoundingBox', maskContentUnits: 'objectBoundingBox', x: '-20%', y: '-20%', width: '140%', height: '140%', 'mask-type': 'alpha' });
-  const filter = svgElement('filter', { id: `${maskId}-soft`, x: '-100%', y: '-100%', width: '300%', height: '300%', 'color-interpolation-filters': 'sRGB' });
+  const mask = svgElement('mask', { id, maskUnits: 'objectBoundingBox', maskContentUnits: 'objectBoundingBox', x: '-20%', y: '-20%', width: '140%', height: '140%', 'mask-type': 'alpha' });
+  const filter = svgElement('filter', { id: `${id}-soft`, x: '-100%', y: '-100%', width: '300%', height: '300%', 'color-interpolation-filters': 'sRGB' });
   filter.append(svgElement('feGaussianBlur', { stdDeviation: '.013' }));
-  const path = svgElement('path', { fill: 'white', filter: `url(#${maskId}-soft)`, d: wavePath(0, x, y) });
-  mask.append(path);
-  defs.append(filter, mask);
-  svg.append(defs);
-  element.append(svg);
-  element.dataset.scan = 'pending';
-  const scene = colorScenes.find(scene => scene.element === element.closest('[data-color-scene]'));
-  if (!scene) throw new Error(`Missing scroll scene for ${id}.`);
-  return { element, color, path, x, y, scene, maskId, progress: -1, ready: false, loading: false };
+  const path = svgElement('path', { fill: 'white', filter: `url(#${id}-soft)`, d: wavePath(0, x, y) });
+  mask.append(path); defs.append(filter, mask); svg.append(defs); element.append(svg);
+  const scan = { element, x, y, path, progress: 0, ready: false, hero: !!element.closest('.hero-orbit') };
+  images.forEach(image => { image.loading = 'eager'; });
+  Promise.all(images.map(image => image.decode())).then(() => {
+    color.style.maskImage = `url(#${id})`;
+    element.dataset.scan = 'ready';
+    scan.ready = true;
+    queueRender();
+  }, error => {
+    element.dataset.scan = 'failed';
+    console.error(`Could not load watercolor ${id}.`, error);
+  });
+  return scan;
 });
-function prepareScene(scene) {
-  for (const scan of scans.filter(scan => scan.scene === scene && !scan.loading)) {
-    scan.loading = true;
-    const images = [...scan.element.querySelectorAll('img')];
-    // Hidden paint layers need the same head start as the visible ink layer.
-    for (const image of images) image.loading = 'eager';
-    Promise.all(images.map(image => image.decode())).then(() => {
-      scan.ready = true;
-      scan.color.style.maskImage = `url(#${scan.maskId})`;
-      scan.element.dataset.scan = 'ready';
-      render();
-    }, error => {
-      scan.element.dataset.scan = 'failed';
-      console.error(`Could not load the watercolor layers for ${scan.maskId}. The original ink remains visible.`, error);
-    });
-  }
+function measure() {
+  trackTop = scrollY + projectTrack.getBoundingClientRect().top;
+  trackTravel = Math.max(1, projectTrack.offsetHeight - projectStage.offsetHeight);
+  dirty = false;
 }
-const preparationObserver = new IntersectionObserver(entries => {
-  for (const { target, isIntersecting } of entries) {
-    if (!isIntersecting) continue;
-    const index = colorScenes.findIndex(scene => scene.element === target);
-    prepareScene(colorScenes[index]);
-    if (colorScenes[index + 1]) prepareScene(colorScenes[index + 1]);
-    preparationObserver.unobserve(target);
-  }
-}, { rootMargin: '100% 0px' });
-colorScenes.forEach(scene => preparationObserver.observe(scene.element));
-function updateScan(scan, progress) {
-  if (!scan.ready || Math.abs(progress - scan.progress) < .0005) return;
-  scan.progress = progress;
-  scan.path.setAttribute('d', wavePath(progress, scan.x, scan.y));
-  scan.element.style.setProperty('--wash-progress', progress.toFixed(4));
-  scan.element.toggleAttribute('data-painted', progress > 0);
+function selectProject(index) {
+  if (index === activeProject) return;
+  activeProject = index;
+  projects.forEach((project, i) => {
+    project.classList.toggle('is-active', i === index);
+    project.inert = !reducedMotion.matches && i !== index;
+    if (!reducedMotion.matches && i !== index) project.setAttribute('aria-hidden', 'true');
+    else project.removeAttribute('aria-hidden');
+    if (i === index) steps[i].setAttribute('aria-current', 'true');
+    else steps[i].removeAttribute('aria-current');
+  });
 }
-
-const sections = [...document.querySelectorAll('#home, #works, #about, #internship, #articles, #contact')];
-const galleryScene = colorScenes.find(scene => scene.element.classList.contains('works-track'));
-const gallery = document.querySelector('.project-grid');
-const projects = [...gallery.querySelectorAll('.project')];
-const galleryMotion = matchMedia('(min-width: 1051px) and (min-height: 650px)');
-gallery.addEventListener('focusin', event => {
-  if (gallery.scrollWidth > gallery.clientWidth) {
-    event.target.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'instant' });
-  }
-});
-let galleryProgress = 0;
-let activeSection = '';
-let layoutDirty = true;
-function measureLayout() {
-  // Use untransformed layout coordinates so resizing and reverse scrolling agree.
-  const positions = [[.05, .25, -7], [.96, .23, 6], [.12, .64, 5], [.9, .63, -5]];
-  const scale = Math.min(.78, galleryScene.stage.clientHeight * .25 / gallery.offsetHeight);
-  gallery.style.setProperty('--scatter-scale', scale);
-  for (const [index, project] of projects.entries()) {
-    const [x, y, angle] = positions[index];
-    project.style.setProperty('--scatter-x', `${(galleryScene.stage.clientWidth - project.offsetWidth) * x - gallery.offsetLeft - project.offsetLeft}px`);
-    project.style.setProperty('--scatter-y', `${galleryScene.stage.clientHeight * y - gallery.offsetTop + gallery.offsetHeight * .35 - project.offsetHeight * (1 - scale) / 2}px`);
-    project.style.setProperty('--scatter-angle', `${angle}deg`);
-  }
-  // Exclude animated transforms so reverse scrolling restores exactly the same phase.
-  for (const scene of colorScenes) {
-    let top = 0;
-    for (let node = scene.element; node; node = node.offsetParent) top += node.offsetTop;
-    scene.top = top;
-  }
-  layoutDirty = false;
-}
-function render() {
-  if (frame) cancelAnimationFrame(frame);
+function render(force = false) {
   frame = 0;
   if (document.hidden) return;
-  if (layoutDirty) measureLayout();
-  nav.classList.toggle('is-stuck', scrollY > 40);
-  // Measure destinations too, so a deep link cannot skip the active chapter.
-  let sectionId = 'home';
-  for (const section of sections) {
-    if (section.getBoundingClientRect().top <= innerHeight * .35) sectionId = section.id === 'internship' ? 'about' : section.id;
-  }
-  if (sectionId !== activeSection) {
-    activeSection = sectionId;
-    nav.querySelectorAll('.nav-links a').forEach(link => {
-      if (link.hash === `#${activeSection}`) link.setAttribute('aria-current', 'location');
-      else link.removeAttribute('aria-current');
-    });
-  }
-  for (const scene of colorScenes) {
-    const inline = scene.element.hasAttribute('data-inline-scene') || (scene === galleryScene && !galleryMotion.matches);
-    // The notes' wash spans the illustration, independently of expanded articles.
-    const travel = inline ? scene.stage.offsetHeight * .4 : Math.max(1, scene.element.offsetHeight - scene.stage.offsetHeight);
-    const start = scene.top - (inline ? nav.offsetHeight : 0);
-    if (reducedMotion.matches) scene.progress = 0;
-    else if (!userPaused) {
-      const phase = (scrollY - start) / travel;
-      // Paint the central drawing before the surrounding projects move across it.
-      scene.progress = scene === galleryScene && galleryMotion.matches
-        ? clamp((phase - .06) / .3)
-        : clamp((phase - .16) / .72);
+  if (dirty) measure();
+  nav.classList.toggle('is-scrolled', scrollY > 100);
+  if (!paused || reducedMotion.matches || force === true) {
+    const progress = reducedMotion.matches ? 1 : clamp(scrollY / (innerHeight * .67));
+    const smallScreen = innerWidth <= 700;
+    const scale = smallScreen ? 1 : .27 + .73 * progress;
+    workspace.style.setProperty('--window-scale', scale);
+    workspace.style.setProperty('--window-y', `${(innerHeight * .95 - 96) * (1 - progress)}px`);
+    workspace.style.setProperty('--preview-top', `${innerHeight * .95}px`);
+    workspace.style.setProperty('--preview-opacity', 1 - progress);
+    root.style.setProperty('--hero-shift', `${reducedMotion.matches ? 0 : -Math.min(scrollY, innerHeight) * .2}px`);
+    root.style.setProperty('--hero-opacity', reducedMotion.matches ? 1 : 1 - clamp(progress * 1.5));
+    const entering = reducedMotion.matches ? 0 : clamp((scrollY - trackTop) / (innerHeight * .4));
+    projectStage.style.setProperty('--stage-bleed', `${entering * (smallScreen ? 20 : 40)}px`);
+    projectStage.style.setProperty('--stage-radius', `${24 * (1 - entering)}px`);
+    for (const scan of scans) {
+      const bounds = scan.element.getBoundingClientRect();
+      scan.progress = reducedMotion.matches ? 0 : scan.hero ? clamp(scrollY / (innerHeight * .8)) : clamp((innerHeight * .45 - bounds.top) / (innerHeight * .35));
     }
   }
-  for (const scan of scans) updateScan(scan, scan.scene.progress);
-  if (!reducedMotion.matches && !userPaused) {
-    const travel = Math.max(1, galleryScene.element.offsetHeight - galleryScene.stage.offsetHeight);
-    galleryProgress = clamp(((scrollY - galleryScene.top) / travel - .38) / .5);
+  for (const scan of scans) {
+    if (!scan.ready) continue;
+    scan.path.setAttribute('d', wavePath(scan.progress, scan.x, scan.y));
+    scan.element.style.setProperty('--wash-progress', scan.progress.toFixed(4));
+    scan.element.toggleAttribute('data-painted', scan.progress > 0);
   }
-  galleryScene.stage.style.setProperty('--gallery-progress', galleryProgress.toFixed(5));
-  gallery.style.setProperty('--spread', (1 - galleryProgress).toFixed(5));
+  const index = Math.min(projects.length - 1, Math.floor(clamp((scrollY - trackTop) / trackTravel) * projects.length));
+  selectProject(index);
+  const selectedFile = Math.min(files.length - 1, Math.floor(clamp((scrollY - innerHeight * .67) / (workspace.offsetHeight - innerHeight * 1.67)) * files.length));
+  files.forEach((file, i) => file.classList.toggle('is-selected', scrollY > innerHeight * .75 && i === selectedFile));
 }
-
 function queueRender() {
   if (!frame) frame = requestAnimationFrame(render);
 }
-
+function scrollToTarget(hash, behavior = 'instant') {
+  if (!hash || reducedMotion.matches) return false;
+  if (dirty) measure();
+  const index = projects.findIndex(project => `#${project.id}` === hash);
+  if (index < 0 && hash !== '#works') return false;
+  const top = hash === '#works' ? innerHeight * .67 : trackTop + trackTravel * (index + .12) / projects.length;
+  scrollTo({ top, behavior });
+  return true;
+}
+document.addEventListener('click', event => {
+  const link = event.target.closest('a[href^="#"]');
+  if (!link || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  if (menu.matches(':popover-open')) menu.hidePopover();
+  // Explicit navigation reveals the destination even when scroll motion is paused.
+  if (paused) requestAnimationFrame(() => render(true));
+  if (scrollToTarget(link.hash, paused || event.detail === 0 ? 'instant' : 'smooth')) {
+    event.preventDefault();
+    history.pushState(null, '', link.hash);
+    if (event.detail === 0) {
+      render();
+      const target = document.querySelector(link.hash);
+      target.tabIndex = -1;
+      target.focus({ preventScroll: true });
+    }
+  }
+});
+addEventListener('hashchange', () => scrollToTarget(location.hash));
 function applyMotionPreference() {
   if (reducedMotion.matches) delete root.dataset.scrollScene;
   else root.dataset.scrollScene = '';
-  root.dataset.motion = motionEnabled() ? 'on' : 'off';
-  motionButton.setAttribute('aria-pressed', String(!motionEnabled()));
-  motionButton.setAttribute('aria-label', motionEnabled() ? 'アニメーションを停止する' : 'アニメーションを再開する');
-  motionButton.querySelector('.motion-label').textContent = motionEnabled() ? 'Motion on' : 'Motion off';
-  motionButton.querySelector('.motion-symbol').textContent = motionEnabled() ? 'Ⅱ' : '▷';
+  root.dataset.motion = paused || reducedMotion.matches ? 'off' : 'on';
+  motionButton.setAttribute('aria-pressed', String(paused || reducedMotion.matches));
+  motionButton.textContent = paused || reducedMotion.matches ? 'Motion off　▷' : 'Motion on　Ⅱ';
   motionButton.disabled = reducedMotion.matches;
   motionButton.title = reducedMotion.matches ? '端末の設定に合わせて動きを抑えています' : '';
-  layoutDirty = true;
+  activeProject = -1;
+  dirty = true;
   render();
 }
 motionButton.hidden = false;
-motionButton.addEventListener('click', () => { userPaused = !userPaused; applyMotionPreference(); });
+motionButton.addEventListener('click', () => { paused = !paused; applyMotionPreference(); });
 reducedMotion.addEventListener('change', applyMotionPreference);
-document.addEventListener('visibilitychange', () => {
-  queueRender();
-});
 addEventListener('scroll', queueRender, { passive: true });
-addEventListener('resize', () => { layoutDirty = true; queueRender(); }, { passive: true });
-new ResizeObserver(() => { layoutDirty = true; queueRender(); }).observe(document.querySelector('#main'));
-applyMotionPreference();
+addEventListener('resize', () => { dirty = true; queueRender(); }, { passive: true });
+document.addEventListener('visibilitychange', queueRender);
+new ResizeObserver(() => { dirty = true; queueRender(); }).observe(document.querySelector('#main'));
 const notes = [...document.querySelectorAll('.article-card')];
 const moreNotes = document.querySelector('.more-notes');
 if (notes.length > 3) {
@@ -198,7 +170,9 @@ if (notes.length > 3) {
     notes.slice(3).forEach(note => { note.hidden = !expanded; });
     moreNotes.setAttribute('aria-expanded', String(expanded));
     moreNotes.textContent = expanded ? '記事を閉じる −' : 'すべての記事を表示 ＋';
-    if (!expanded) document.querySelector('#articles-list').scrollIntoView({ behavior: motionEnabled() ? 'smooth' : 'instant' });
-    layoutDirty = true; queueRender();
+    if (!expanded) document.querySelector('#articles-list').scrollIntoView({ behavior: 'instant' });
+    dirty = true; queueRender();
   });
 }
+applyMotionPreference();
+requestAnimationFrame(() => scrollToTarget(location.hash));

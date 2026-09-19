@@ -85,7 +85,7 @@ const optimizedImages = [
 ];
 
 describe('トップページの表示性能契約', () => {
-  it('線のモーションだけを読み込み、旧3Dの資産を要求しない', () => {
+  it('既存の軽量スクリプトを使い、旧3Dの資産を要求しない', () => {
     expect(moduleScriptSrc.split('?')[0]).toBe('assets/weave/site.js');
     expect(existsSync(layoutPath)).toBe(true);
     expect(html).toMatch(/href="assets\/weave\/site\.css(?:\?[^"]+)?"/);
@@ -95,7 +95,7 @@ describe('トップページの表示性能契約', () => {
 
   it('外部フォントを描画ブロックせずに読み込み、JavaScript無効時も同じ書体を使う', () => {
     const fontUrl =
-      'https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@500;700&display=swap';
+      'https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap';
 
     expect(html).toContain(
       `<link rel="preload" href="${fontUrl}" as="style" onload="this.onload=null;this.rel='stylesheet'">`,
@@ -138,8 +138,10 @@ describe('トップページの表示性能契約', () => {
         picture.includes(`src="img/${fallback}"`),
       );
 
-      expect(matchingPictures).toHaveLength(1);
-      expect(matchingPictures[0]).toContain('sizes="(max-width: 700px) 78vw, (max-width: 1050px) 42vw, 21vw"');
+      expect(matchingPictures).toHaveLength(3);
+      expect(matchingPictures[0]).toContain('sizes="24vw"');
+      expect(matchingPictures[1]).toContain('sizes="100px"');
+      expect(matchingPictures[2]).toContain('sizes="(max-width: 700px) 90vw, 54vw"');
     },
   );
 
