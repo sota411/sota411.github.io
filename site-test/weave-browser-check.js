@@ -60,26 +60,24 @@ async (page) => {
       await move(0);
       await page.waitForFunction(id => document.querySelector('[data-sig="' + id + '"]').dataset.scan === 'ready', id);
       check(await drawing.evaluate(progress) === 0, 'Full scene enters in ink: ' + id);
-      await move(.5);
+      const middlePhase = id === '11' ? .21 : .5;
+      await move(middlePhase);
       const middle = await drawing.evaluate(progress);
       const shape = await page.locator('#scan-' + id + '-color path').getAttribute('d');
       check(middle > .35 && middle < .65, 'Each scene must have a visible partial color stage: ' + id);
       check(await scene.locator('[data-sig], [data-landscape]').evaluateAll(els => new Set(els.map(el => el.style.getPropertyValue('--wash-progress'))).size === 1), 'Character and environment share the same color phase: ' + id);
       await move(1);
       check(await drawing.evaluate(progress) === 1, 'Each scene must reach full color: ' + id);
-      await move(.5);
+      await move(middlePhase);
       check(await page.locator('#scan-' + id + '-color path').getAttribute('d') === shape, 'Reverse scroll must restore the exact pigment front: ' + id);
     }
 
     check(await page.locator('.content-section, .weave-hero, .site-footer').evaluateAll(els => els.every(el => getComputedStyle(el).backgroundColor === 'rgba(0, 0, 0, 0)')), 'Chapters must not introduce opaque color bands.');
-    check(await page.locator('body').evaluate(el => getComputedStyle(el).backgroundImage.includes('linear-gradient')), 'Use one continuous ground for the whole page.');
-    check(await page.locator('.journey-lines path').evaluateAll(paths => paths.length === 5 && paths.every(path => (path.getAttribute('d').match(/M/g) || []).length === 1 && path.getPointAtLength(path.getTotalLength()).y >= document.querySelector('#main').offsetHeight)), 'All five lines must extend without a break beyond the final chapter.');
 
     await page.locator('.nav-links a[href="#works"]').focus();
     await page.keyboard.press('Enter');
     await page.waitForFunction(() => location.hash === '#works' && document.querySelector('#works').getBoundingClientRect().top < 150);
-    await page.locator('.project-index a[href="#project-mac"]').click();
-    await page.waitForFunction(() => location.hash === '#project-mac' && document.querySelector('#project-mac').getBoundingClientRect().top < 300);
+    await page.locator('#project-mac .project-image').focus();
     check(await page.locator('#project-mac a').first().getAttribute('href') === 'https://github.com/sota411/denpaninngenn_adb', 'Preserve the project destination.');
     await page.locator('#internship').evaluate(el => scrollTo({ top: scrollY + el.getBoundingClientRect().top - 100, behavior: 'instant' }));
     await page.waitForTimeout(100);
@@ -139,12 +137,12 @@ async (page) => {
       check(await staticPage.locator('.article-card:visible').count() === total, 'All notes must remain accessible without JavaScript.');
       check(await staticPage.locator('[data-landscape]').count() === 3, 'The landscapes must exist without JavaScript.');
       check(await staticPage.locator('.sig-color, .landscape-color').evaluateAll(els => els.every(el => getComputedStyle(el).visibility === 'hidden')), 'Without JavaScript, retain the ink-only artwork.');
-      await staticPage.locator('.project-index a').first().click();
-      check(staticPage.url().endsWith('#project-vscode'), 'Works must remain reachable without JavaScript.');
+      await staticPage.locator('#project-vscode .project-image').focus();
+      check(await staticPage.locator('#project-vscode .project-image').isVisible(), 'Works must remain reachable without JavaScript.');
       check(await staticPage.locator('#motion-toggle').isHidden(), 'Hide a nonfunctional pause control.');
     } finally { await staticContext.close(); }
     check(errors.length === 0, 'Browser errors: ' + errors.join('; '));
-    return 'PASS: no paint before scrolling or before JS, no timed coloring, three integrated landscapes and four characters, continuous background and five paths, navigation, pause, notes, seven widths, reduced motion and no JavaScript.';
+    return 'PASS: no paint before scrolling or before JS, no timed coloring, three integrated landscapes and four characters, navigation, pause, notes, seven widths, reduced motion and no JavaScript.';
   } finally {
     page.off('pageerror', onError);
     await page.emulateMedia({ reducedMotion: 'no-preference' });

@@ -23,7 +23,7 @@ async page => {
     const track = drawing.locator('xpath=ancestor::*[@data-color-scene][1]');
     const start = await track.evaluate(el => scrollY + el.getBoundingClientRect().top - (el.hasAttribute('data-inline-scene') ? document.querySelector('.site-nav').offsetHeight : 0));
     const travel = await track.evaluate(el => el.hasAttribute('data-inline-scene') ? el.querySelector('.art-stage').offsetHeight * .4 : el.offsetHeight - el.querySelector('.art-stage').offsetHeight);
-    await page.mouse.wheel(0, start + travel * .6 - await page.evaluate(() => scrollY));
+    await page.mouse.wheel(0, start + travel * (id === '11' ? .24 : .6) - await page.evaluate(() => scrollY));
     await page.waitForTimeout(300);
     const partial = await drawing.evaluate(el => +el.style.getPropertyValue('--wash-progress'));
     check(partial > .2 && partial < .9, `Visible in-progress color for Sig ${id}: ${partial}`);

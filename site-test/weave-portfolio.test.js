@@ -47,12 +47,12 @@ describe('編まれる線のポートフォリオ', () => {
     expect(html).toContain('id="motion-toggle"');
     for (const id of ['project-vscode', 'project-valorant', 'project-mac', 'project-pad']) {
       expect(html).toContain(`id="${id}"`);
-      expect(html).toContain(`href="#${id}"`);
     }
+    expect(html.match(/class="project-image"/g)).toHaveLength(4);
     expect(html).not.toContain('renderCanvas');
   });
 
-  it('自己紹介は4つ目のシグを使い、作品の進行表示を持つ', () => {
+  it('自己紹介は4つ目のシグを使い、Worksは作品数を表示する', () => {
     expect(html).toContain('class="profile-sig-ink" src="img/sig-20.png"');
     expect(html).toContain('class="profile-sig-color" src="img/sig-20-color.webp"');
     expect(html).toContain('class="works-progress"');
