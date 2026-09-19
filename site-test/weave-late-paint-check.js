@@ -19,8 +19,10 @@ async page => {
       const move = async (selector, phase = 0) => {
         await target.locator(selector).evaluate((el, phase) => {
           const track = el.querySelector('[data-color-scene]') || el;
-          const travel = track.offsetHeight - track.querySelector('.art-stage').offsetHeight;
-          scrollTo({top:scrollY+track.getBoundingClientRect().top+travel*phase,behavior:'instant'});
+          const inline = track.hasAttribute('data-inline-scene');
+          const travel = inline ? track.querySelector('.art-stage').offsetHeight * .4 : track.offsetHeight - track.querySelector('.art-stage').offsetHeight;
+          const offset = inline ? document.querySelector('.site-nav').offsetHeight : 0;
+          scrollTo({top:scrollY+track.getBoundingClientRect().top-offset+travel*phase,behavior:'instant'});
         }, phase);
         await target.waitForTimeout(200);
       };

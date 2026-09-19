@@ -10,6 +10,18 @@ async page => {
     await page.route('**/*', route => route.continue());
     await page.goto('http://127.0.0.1:8765/');
     await page.locator('[data-sig="17"][data-scan="ready"]').waitFor();
+    const regressions = [];
+    const bold = await page.locator('.hero-name-first, .hero-name-last, .display-heading').evaluateAll(elements => elements.every(element => {
+      const text = element.querySelector('em') || element;
+      const style = getComputedStyle(text);
+      return style.fontWeight === '700' && style.color !== 'rgba(0, 0, 0, 0)' && style.fontStyle === 'normal';
+    }));
+    if (!bold) regressions.push('Names and headings must render as solid, upright 700-weight text.');
+    await page.locator('#contact').evaluate(el => scrollTo({top:scrollY+el.getBoundingClientRect().top,behavior:'instant'}));
+    await page.waitForTimeout(100);
+    const email = await page.locator('.contact-email').boundingBox();
+    if (email.y < 80 || email.y + email.height > 960) regressions.push('Contact must show its email immediately, without scrolling past an introduction.');
+    check(regressions.length === 0, regressions.join('\n'));
     await page.locator('#works').evaluate(el => scrollTo({top:scrollY+el.getBoundingClientRect().top,behavior:'instant'}));
     await page.waitForTimeout(400);
     check(requests.has('/img/sig-19-color.webp'), 'Prepare the next scene (Sig19) when Works arrives, before its lazy-load threshold.');
@@ -33,29 +45,34 @@ async page => {
         }, id, {timeout:3000});
       }
     }
-    await page.evaluate(() => scrollTo({top:0,behavior:'instant'}));
-    await page.waitForTimeout(100);
-    const headline = page.locator('.hero-name-first .ink-lettering');
-    const initial = await headline.evaluate(el => getComputedStyle(el).backgroundImage);
-    await page.mouse.wheel(0,500);
-    await page.waitForTimeout(150);
-    const painted = await headline.evaluate(el => getComputedStyle(el).backgroundImage);
-    check(initial !== painted, 'Lettering should fill with the scroll-driven artwork.');
-    await page.mouse.wheel(0,-1000);
-    await page.waitForTimeout(150);
-    check(await headline.evaluate(el => getComputedStyle(el).backgroundImage) === initial, 'Lettering must reverse with the artwork.');
-    await page.setViewportSize({width:900,height:600});
-    for (const section of ['#works', '#articles', '#contact']) {
-      await page.locator(`${section} .art-track`).evaluate(el => scrollTo({
-        top:scrollY + el.getBoundingClientRect().top + (el.offsetHeight - el.querySelector('.art-stage').offsetHeight) * .8,
-        behavior:'instant',
-      }));
-      await page.waitForTimeout(100);
-      const label = await page.locator(`${section} .chapter-label`).boundingBox();
-      const heading = await page.locator(`${section} .display-heading`).boundingBox();
-      check(heading.y >= label.y + label.height + 8, `Keep chapter labels clear of titles on short screens: ${section}`);
+    for (const [width, height] of [[1440,960], [900,600], [390,844], [320,568]]) {
+      await page.setViewportSize({width,height});
+      for (const id of ['home','works','about','internship','articles','contact']) {
+        await page.locator('#'+id).evaluate(el => scrollTo({top:scrollY+el.getBoundingClientRect().top-(el.id === 'home' ? 0 : 80),behavior:'instant'}));
+        await page.waitForTimeout(150);
+        const title = page.locator('#'+id+' h1, #'+id+' h2').first();
+        check(await title.evaluate(el => { const box=el.getBoundingClientRect(); return box.left >= 0 && box.right <= innerWidth; }), 'Heading clipped: '+id+' at '+width);
+        await page.screenshot({path:`output/playwright/bold-layout/${width}-${height}-${id}.png`});
+      }
+      const email = await page.locator('.contact-email').boundingBox();
+      check(email.x >= 0 && email.x + email.width <= width, 'Contact email clipped at '+width);
+      check(email.y >= 72 && email.y + email.height <= height, 'Contact email needs a separate scroll at '+width);
+      check(await page.evaluate(() => document.documentElement.scrollWidth === innerWidth), 'Horizontal overflow at '+width);
     }
-    await page.screenshot({path:'output/playwright/design-rework/final-short-contact.png'});
-    return 'PASS: next-scene prefetch, public works stack and index, reversible ink typography.';
+    await page.setViewportSize({width:1440,height:960});
+    await page.locator('.about-layout').evaluate(el => scrollTo({top:scrollY+el.getBoundingClientRect().top-80,behavior:'instant'}));
+    await page.waitForTimeout(150);
+    const portraitTop = (await page.locator('.profile-portrait').boundingBox()).y;
+    await page.mouse.wheel(0,150);
+    await page.waitForTimeout(150);
+    check(Math.abs((await page.locator('.profile-portrait').boundingBox()).y-portraitTop) < 2, 'About portrait should stay beside the text while reading.');
+    await page.locator('#articles').evaluate(el => scrollTo({top:scrollY+el.getBoundingClientRect().top+180,behavior:'instant'}));
+    await page.waitForTimeout(150);
+    const wash = await page.locator('[data-sig="19"]').evaluate(el => el.style.getPropertyValue('--wash-progress'));
+    await page.locator('.more-notes').evaluate(el => el.click());
+    await page.waitForTimeout(100);
+    check(await page.locator('[data-sig="19"]').evaluate(el => el.style.getPropertyValue('--wash-progress')) === wash, 'Expanding articles must not reset their illustration.');
+    await page.locator('.more-notes').evaluate(el => el.click());
+    return 'PASS: next-scene prefetch, public works stack and index, solid bold typography, visible contact, sticky portrait, and notes expansion.';
   } finally { page.off('request', record); }
 }

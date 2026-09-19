@@ -95,7 +95,7 @@ describe('トップページの表示性能契約', () => {
 
   it('外部フォントを描画ブロックせずに読み込み、JavaScript無効時も同じ書体を使う', () => {
     const fontUrl =
-      'https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@400;500&display=swap';
+      'https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@500;700&display=swap';
 
     expect(html).toContain(
       `<link rel="preload" href="${fontUrl}" as="style" onload="this.onload=null;this.rel='stylesheet'">`,

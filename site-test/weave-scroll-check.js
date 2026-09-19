@@ -21,8 +21,8 @@ async page => {
     await page.screenshot({ path: `output/playwright/ink-landscape/whole-ink-${id}.png` });
     check(amount === 0, `Sig ${id} must be entirely ink when it first fits in view; actual color=${amount}`);
     const track = drawing.locator('xpath=ancestor::*[@data-color-scene][1]');
-    const start = await track.evaluate(el => scrollY + el.getBoundingClientRect().top);
-    const travel = await track.evaluate(el => el.offsetHeight - el.querySelector('.art-stage').offsetHeight);
+    const start = await track.evaluate(el => scrollY + el.getBoundingClientRect().top - (el.hasAttribute('data-inline-scene') ? document.querySelector('.site-nav').offsetHeight : 0));
+    const travel = await track.evaluate(el => el.hasAttribute('data-inline-scene') ? el.querySelector('.art-stage').offsetHeight * .4 : el.offsetHeight - el.querySelector('.art-stage').offsetHeight);
     await page.mouse.wheel(0, start + travel * .6 - await page.evaluate(() => scrollY));
     await page.waitForTimeout(300);
     const partial = await drawing.evaluate(el => +el.style.getPropertyValue('--wash-progress'));

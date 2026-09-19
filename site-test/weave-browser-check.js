@@ -51,8 +51,8 @@ async (page) => {
     for (const scene of await page.locator('.art-track').all()) {
       const drawing = scene.locator('[data-sig]');
       const id = await drawing.getAttribute('data-sig');
-      const top = await scene.evaluate(el => scrollY + el.getBoundingClientRect().top);
-      const travel = await scene.evaluate(el => el.offsetHeight - el.querySelector('.art-stage').offsetHeight);
+      const top = await scene.evaluate(el => scrollY + el.getBoundingClientRect().top - (el.hasAttribute('data-inline-scene') ? document.querySelector('.site-nav').offsetHeight : 0));
+      const travel = await scene.evaluate(el => el.hasAttribute('data-inline-scene') ? el.querySelector('.art-stage').offsetHeight * .4 : el.offsetHeight - el.querySelector('.art-stage').offsetHeight);
       const move = async amount => {
         await page.evaluate(top => scrollTo({ top, behavior: 'instant' }), top + travel * amount);
         await page.waitForTimeout(100);
@@ -115,7 +115,7 @@ async (page) => {
         for (const top of [0, 200]) {
           await page.evaluate(top => scrollTo({ top, behavior: 'instant' }), top);
           await page.waitForTimeout(80);
-          check(await page.evaluate(() => document.querySelector('.sig-figure').getBoundingClientRect().bottom <= document.querySelector('.hero-introduction').getBoundingClientRect().top), 'Hero overlaps its introduction at ' + width);
+          check(await page.evaluate(() => document.querySelector('#hero-title').getBoundingClientRect().bottom < document.querySelector('.sig-figure').getBoundingClientRect().top), 'Hero name overlaps its illustration at ' + width);
         }
         for (const [section, art, copy] of [['#articles', '.scene-sig--curl', '.notes-heading .display-heading'], ['#contact', '.scene-sig--profile', '.contact-copy > p']]) {
           await page.locator(section).evaluate(el => scrollTo({ top: scrollY + el.getBoundingClientRect().top - 80, behavior: 'instant' }));

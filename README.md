@@ -5,8 +5,8 @@ sota411 の静的サイト用リポジトリです。ルートの `index.html` �
 ## 構成
 
 - `index.html`: 公開サイトのトップページです。Works のカードは静的 HTML で配信し、記事一覧だけを `publish.py` で更新します。
-- `assets/weave/site.css`、`site.js`: 画面全体に組んだ文字と線画、線の描画、スクロールに応じた構図の変化を扱います。線の形状と変形先は `index.html` 内の SVG にあります。
-- `img/sig-weave.png`、`img/sig-11.png`、`img/sig-19.png`、`img/sig-20.png`: 選定した線画の透過素材です。後ろ姿は導入、寝そべる姿は Works、丸まった姿は Notes、横顔は Contact に配置しています。
+- `assets/weave/site.css`、`site.js`: 文字と線画の配置、スクロールに連動する彩色、ページをつなぐ5本の線を扱います。
+- `img/sig-weave.png`、`img/sig-11.png`、`img/sig-19.png`、`img/sig-20.png`: 選定した線画の透過素材です。後ろ姿は冒頭、寝そべる姿は Works、丸まった姿は Notes、横顔は About と Contact に配置しています。
 - `_astro/`: 記事ページなどが使用する既存の配信資産です。トップページではローカルフォントを使用します。
 - `articles/`: 記事の Markdown、生成済み HTML、記事用テンプレートを置きます。詳しくは `articles/README.md` を参照してください。
 - `capture-worker/`: Vault への URL やメモ保存、自己理解質問、学習ページを扱う Worker です。詳しくは `capture-worker/README.md` を参照してください。
@@ -29,23 +29,27 @@ npm run questions:check
 python3 -m http.server 8765 --bind 127.0.0.1
 ```
 
-`http://127.0.0.1:8765/` を開くと、大きな名前と後ろ姿のシグを横切る5本の線が描かれます。スクロールすると冒頭の画面がしばらく留まり、線がほどけるように形を変え、文字とシグが移動します。逆にスクロールすると元の構図へ戻ります。
+`http://127.0.0.1:8765/` で確認できます。名前と英語見出しは Barlow 700、日本語は Noto Sans JP の本文500・見出し700を使います。名前は初めから太字で表示し、線画の彩色だけをスクロールに連動させます。逆スクロールでは元の線画へ戻ります。
 
-Works は左右にずらした作品一覧、About は大きな文字とプロフィールを左右に分けた構成です。Notes では丸まったシグを線で囲み、Contact では横顔と見出しを大きく配置しています。青・紙色・淡い赤の背景を切り替えながら、線と文字がスクロールに合わせて動きます。
+Works は全幅の作品カードが重なる構成です。幅1050pxを超える画面では、About のシグが紹介文とスキルの横に留まり、Notes は左に見出しと線画、右に記事一覧を置きます。1050px以下では縦に並べます。Contact は見出し、シグ、メール、SNSリンクを同じ画面にまとめています。背景のグラデーションと5本の線はページ全体でつながっています。
+
+記事は初めに3件を表示し、ボタンで全件の表示と折り畳みを切り替えます。記事を展開しても、Notes の彩色は同じスクロール位置で変わりません。プロフィールの事実、作品のリンク、記事本文は今回の変更対象に含めていません。
 
 上部の「Motion on」で動きを停止できます。停止時もページの高さを保ち、閲覧位置のずれを防ぎます。端末が動きの軽減を指定している場合、冒頭を長く留めずに表示します。JavaScript が無効でも作品、プロフィール、全記事を閲覧できます。
 
-描画には SVG と [Web Animations API](https://developer.mozilla.org/en-US/docs/Web/API/Web_Animations_API)、表示範囲の判定には IntersectionObserver を使用しています。スクロールの描画更新は requestAnimationFrame にまとめ、線の座標を開始形と終了形の間で補間します。画面外と非表示タブでは自動再生の動きを一時停止します。既存のブラウザ機能で実現できるため、新たな実行時依存は追加していません。
+描画には SVG と Web Animations API を使い、スクロールの更新を requestAnimationFrame にまとめています。新しい実行時依存は追加していません。
 
 Playwright CLI を使える環境では、プレビューを起動した後にブラウザの操作も確認できます。
 
 ```bash
 playwright-cli -s=weave open http://127.0.0.1:8765
 playwright-cli -s=weave run-code --filename=site-test/weave-browser-check.js
+playwright-cli -s=weave run-code --filename=site-test/weave-design-check.js
+playwright-cli -s=weave run-code --filename=site-test/weave-scroll-check.js
 playwright-cli -s=weave close
 ```
 
-この確認では、冒頭の構図、線の描画、スクロールに応じた線の変形とシグの移動、キーボード操作、作品と連絡先への移動、停止前後のページの高さ、記事の展開、320〜1536px の横幅、動きを減らす設定、JavaScript 無効時の表示を検査します。スマートフォンの実機確認は別途必要です。
+これらの確認では、彩色の進行と逆スクロール、キーボード操作、動きの停止、記事の展開、JavaScript無効時の閲覧を検査します。見出しの太さ、Contact の表示位置、About の固定表示も検査し、PC、短い画面、幅390px・320pxの画像を `output/playwright/bold-layout/` に保存します。文字や線画の重なりは保存画像を目視で確認します。スマートフォンの実機確認は別途必要です。
 
 ## 見せ方の調査と採用した点
 
@@ -53,7 +57,7 @@ playwright-cli -s=weave close
 - [スクロール連動の解説](https://www.joshwcomeau.com/animation/scroll-driven-animations/)を参考に、通常のスクロールの進行と画面全体の構図を結びつけています。[ScrollTimelineの互換性](https://developer.mozilla.org/en-US/docs/Web/API/ScrollTimeline)も確認し、既存の requestAnimationFrame と Web Animations API を継続して使っています。
 - [NN/gのモーション設計](https://www.nngroup.com/articles/animation-purpose-ux/)と SHIG の[63](https://www.sociomedia.co.jp/9675)・[64](https://www.sociomedia.co.jp/9711)・[94](https://www.sociomedia.co.jp/9894)を参照し、場面の連続性、スクロールを戻したときの動き、名前のある標準ボタンでの操作を確認しています。
 
-今回の改修では、作品のデモと長い調査紹介を外し、サイト全体の構図と動きを作り直しました。既存のプロフィール、経歴、資格、作品へのリンク、記事の生成元は維持しています。来訪者の記憶に残るかどうかは、実装確認だけでは検証していません。
+今回の改修では、細い斜体や輪郭文字を太字に替え、装飾的な決め台詞を削除しました。About、Notes、Contact の構成を分け、文字と線画の位置、連絡先への到達、スクロールを戻したときの彩色を確認します。
 
 Cloudflare Worker の開発と deploy は次の npm script を使います。
 

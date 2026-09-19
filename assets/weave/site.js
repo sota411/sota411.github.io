@@ -185,12 +185,12 @@ function render() {
     previousProgress = progress;
   }
   for (const scene of colorScenes) {
-    const travel = Math.max(1, scene.element.offsetHeight - scene.stage.offsetHeight);
-    // The complete composition enters as ink. Color starts only after it pins,
-    // then stays in view until the wash finishes. Every layer shares this phase.
+    const inline = scene.element.hasAttribute('data-inline-scene');
+    // The notes' wash spans the illustration, independently of expanded articles.
+    const travel = inline ? scene.stage.offsetHeight * .4 : Math.max(1, scene.element.offsetHeight - scene.stage.offsetHeight);
+    const start = scene.top - (inline ? nav.offsetHeight : 0);
     if (reducedMotion.matches) scene.progress = 0;
-    else if (!userPaused) scene.progress = clamp(((scrollY - scene.top) / travel - .16) / .72);
-    scene.stage.style.setProperty('--letter-progress', `${(scene.progress * 100).toFixed(2)}%`);
+    else if (!userPaused) scene.progress = clamp(((scrollY - start) / travel - .16) / .72);
   }
   for (const scan of scans) updateScan(scan, scan.scene.progress);
   for (const { element, layers } of scenes) {
@@ -244,11 +244,6 @@ addEventListener('scroll', queueRender, { passive: true });
 addEventListener('resize', () => { layoutDirty = true; previousProgress = -1; queueRender(); }, { passive: true });
 new ResizeObserver(() => { layoutDirty = true; queueRender(); }).observe(document.querySelector('#main'));
 applyMotionPreference();
-for (const element of hero.querySelectorAll('[data-intro]')) {
-  animate(element, [{ opacity: .3, translate: '0 14px' }, { opacity: 1, translate: '0 0' }], {
-    duration: 1000, delay: Number(element.dataset.intro), fill: 'backwards', easing: ease,
-  });
-}
 // Content is present before JS runs. Entry motion never gates reading or links.
 const revealObserver = new IntersectionObserver(entries => {
   for (const { target, isIntersecting } of entries) {
