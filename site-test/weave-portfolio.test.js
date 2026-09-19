@@ -52,6 +52,12 @@ describe('編まれる線のポートフォリオ', () => {
     expect(html).not.toContain('renderCanvas');
   });
 
+  it('自己紹介は4つ目のシグを使い、作品の進行表示を持つ', () => {
+    expect(html).toContain('class="profile-sig-ink" src="img/sig-20.png"');
+    expect(html).toContain('class="profile-sig-color" src="img/sig-20-color.webp"');
+    expect(html).toContain('class="works-progress"');
+  });
+
   it('既存のプロフィール、経歴、資格、記事公開と連絡先を保持する', () => {
     for (const id of ['about', 'works', 'skills', 'internship', 'certifications', 'articles', 'contact']) {
       expect(html).toContain(`id="${id}"`);

@@ -118,6 +118,8 @@ const scenes = [...document.querySelectorAll('[data-scene]')].map(element => ({
   layers: [...element.querySelectorAll('[data-float], [data-float-x]')],
 }));
 const sections = [...document.querySelectorAll('#home, #works, #about, #internship, #articles, #contact')];
+const workProjects = [...document.querySelectorAll('.project')];
+const workProgress = document.querySelector('.works-progress');
 const journey = document.querySelector('.journey-lines');
 let previousProgress = -1;
 let activeSection = '';
@@ -201,6 +203,15 @@ function render() {
       const offset = moving ? (sceneProgress - .5) * limit * Math.sign(distance) : 0;
       layer.style.transform = `${horizontal ? 'translateX' : 'translateY'}(${offset.toFixed(2)}px)`;
     }
+  }
+  if (workProgress && workProjects.length) {
+    const visible = workProjects.reduce((best, project, index) => {
+      const distance = Math.abs(project.getBoundingClientRect().top - 100);
+      return distance < best.distance ? { project, index, distance } : best;
+    }, { project: workProjects[0], index: 0, distance: Infinity });
+    workProgress.querySelector('.works-progress-current').textContent = String(visible.index + 1).padStart(2, '0');
+    workProgress.classList.toggle('is-active', activeSection === 'works');
+    workProgress.querySelector('i').style.transform = `scaleX(${(visible.index + 1) / workProjects.length})`;
   }
   journey.style.clipPath = moving ? `inset(0 0 ${Math.max(0, 100 - (scrollY + innerHeight) / pageHeight * 100)}% 0)` : 'none';
   updatePlayback();
