@@ -24,14 +24,14 @@
     <link rel="icon" href="img/profile.jpg">
     <link rel="apple-touch-icon" href="img/profile.jpg">
     <meta name="twitter:image" content="/img/ogp.png">
-    <meta name="theme-color" content="#e5eef1">
+    <meta name="theme-color" content="#f5f5ef">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="preload" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@500;700&display=swap" as="style" onload="this.onload=null;this.rel='stylesheet'">
     <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@500;700&display=swap"></noscript>
     <style>.sig-color,.landscape-color{visibility:hidden}.sig-ink,.landscape-ink{filter:grayscale(calc(1 - var(--wash-progress,0)))}</style>
-    <link rel="stylesheet" href="assets/weave/site.css?v=bold-layout">
-    <script type="module" src="assets/weave/site.js?v=bold-layout" fetchpriority="high"></script>
+    <link rel="stylesheet" href="assets/weave/site.css?v=four-colors">
+    <script type="module" src="assets/weave/site.js?v=four-colors" fetchpriority="high"></script>
 <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -62,7 +62,7 @@
     <button id="motion-toggle" type="button" aria-label="アニメーションを停止する" aria-pressed="false" hidden><span class="motion-symbol" aria-hidden="true">Ⅱ</span><span class="motion-label">Motion on</span></button>
   </nav>
   <main id="main" tabindex="-1">
-    <svg class="journey-lines" aria-hidden="true" preserveAspectRatio="none"><path class="ink-blue"/><path class="ink-rose"/><path/><path class="ink-sage"/><path class="ink-faint"/></svg>
+    <svg class="journey-lines" aria-hidden="true" preserveAspectRatio="none"><path class="ink-blue"/><path class="ink-red"/><path/><path class="ink-soft"/><path class="ink-faint"/></svg>
     <section class="weave-hero" data-color-scene id="home" aria-labelledby="hero-title">
       <div class="hero-screen art-stage">
         <div class="landscape" data-landscape="meadow" data-scan-origin="0.58,0.85" aria-hidden="true"><img class="landscape-ink" src="img/landscape-meadow-ink.webp" alt="" width="1536" height="1024" loading="lazy" decoding="async"><img class="landscape-color" src="img/landscape-meadow-color.webp" alt="" width="1536" height="1024" loading="lazy" decoding="async"></div>
@@ -76,7 +76,7 @@
     <div class="page-content">
       <section class="content-section works-section" id="works" aria-labelledby="works-title">
         <div class="art-track" data-color-scene>
-        <header class="chapter-art works-heading art-stage" data-scene>
+        <header class="chapter-art works-heading art-stage">
           <div class="landscape" data-landscape="bank" data-scan-origin="0.58,0.85" aria-hidden="true"><img class="landscape-ink" src="img/landscape-bank-ink.webp" alt="" width="1536" height="1024" loading="lazy" decoding="async"><img class="landscape-color" src="img/landscape-bank-color.webp" alt="" width="1536" height="1024" loading="lazy" decoding="async"></div>
           <div class="chapter-label"><span>Projects</span><span>2023 — 2026</span></div>
           <h2 id="works-title" class="display-heading">Works</h2>
@@ -86,7 +86,7 @@
         </header>
         </div>
         <nav class="project-index" aria-label="作品一覧"><a href="#project-vscode">VS Code Extension ↘</a><a href="#project-valorant">Valorant DB ↘</a><a href="#project-mac">MAC Address Changer ↘</a><a href="#project-pad">P&amp;D bot ↘</a></nav>
-        <div class="project-grid" data-scene>
+        <div class="project-grid">
 <article class="project" id="project-vscode" style="--project-order:0">
           <a class="project-image" href="https://github.com/sota411/VScodeThemeChanger" target="_blank" rel="noopener noreferrer" aria-label="Workspace Window Color Identifierを開く"><picture><source srcset="img/vscode-theme-changer-480.webp 480w, img/vscode-theme-changer-960.webp 960w, img/vscode-theme-changer-1200.webp 1200w, img/vscode-theme-changer.webp 1672w" sizes="100vw" type="image/webp"><img src="img/vscode-theme-changer.png" alt="Workspace Window Color Identifierのイメージ画像" width="1672" height="941" loading="lazy" decoding="async" /></picture>
             <span class="project-number" aria-hidden="true">01 / 04</span>
@@ -127,7 +127,6 @@
           </div>
         <div class="skills-block" id="skills" data-reveal><h3>Skills</h3><div class="skills-grid"><div><h4>Languages</h4><p>TypeScript / Ruby / C# / CSS / JavaScript / HTML / Python</p></div><div><h4>Cloud & Infrastructure</h4><p>Docker / AWS GameLift / AWS DynamoDB / AWS Lambda / AWS S3 / AWS EC2 / Linux</p></div><div><h4>Tools</h4><p>SQL / Unity / Git / Office365</p></div></div></div>
         </div></div></div>
-        <div class="type-ribbon" aria-hidden="true" data-scene><div data-float-x="-240">Python <i>↝</i> TypeScript <i>↝</i> Linux <i>↝</i> AWS <i>↝</i></div></div>
       </section>
       <section class="content-section experience-section" id="internship" aria-labelledby="internship-title">
         <div class="reading-width"><header class="section-heading" data-reveal><p class="eyebrow">Experience & qualifications</p><h2 id="internship-title">経歴</h2></header>        <div class="experience-layout" data-reveal>
@@ -139,7 +138,7 @@
       </section>
       <section class="content-section notes-section" id="articles" aria-labelledby="notes-title">
         <div class="art-track notes-layout reading-width" data-color-scene data-inline-scene>
-        <header class="chapter-art notes-heading art-stage" data-scene>
+        <header class="chapter-art notes-heading art-stage">
           <div class="landscape" data-landscape="garden" data-scan-origin="0.58,0.85" aria-hidden="true"><img class="landscape-ink" src="img/landscape-garden-ink.webp" alt="" width="1536" height="1024" loading="lazy" decoding="async"><img class="landscape-color" src="img/landscape-garden-color.webp" alt="" width="1536" height="1024" loading="lazy" decoding="async"></div>
           <h2 id="notes-title" class="display-heading">Notes</h2>
 
@@ -240,7 +239,7 @@
       </section>
       <section class="content-section contact-section" id="contact" aria-labelledby="contact-title">
         <div class="art-track" data-color-scene>
-          <header class="chapter-art contact-heading art-stage" data-scene>
+          <header class="chapter-art contact-heading art-stage">
             <div class="scene-sig scene-sig--profile" data-sig="20" data-scan-origin="0.31,0.75" aria-hidden="true"><img class="sig-ink" src="img/sig-20.png" alt="" width="1672" height="941" loading="lazy" decoding="async"><img class="sig-color" src="img/sig-20-color.webp" alt="" width="1672" height="941" loading="lazy" decoding="async"></div>
             <div class="contact-details"><h2 id="contact-title" class="display-heading">Contact</h2>
             <div class="contact-copy"><p>お問い合わせ</p><a class="contact-email" href="mailto:sikre04@gmail.com">sikre04@gmail.com <span aria-hidden="true">↗</span></a><div class="contact-socials"><a class="text-link" href="https://github.com/sota411" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a class="text-link" href="https://x.com/Sota_411" target="_blank" rel="noopener noreferrer">X ↗</a></div></div></div>

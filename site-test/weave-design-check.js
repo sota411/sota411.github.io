@@ -10,6 +10,7 @@ async page => {
     await page.route('**/*', route => route.continue());
     await page.goto('http://127.0.0.1:8765/');
     await page.locator('[data-sig="17"][data-scan="ready"]').waitFor();
+    check(await page.locator('.type-ribbon').count() === 0, 'Keep technology names in Skills; remove the decorative scrolling strip.');
     const regressions = [];
     const bold = await page.locator('.hero-name-first, .hero-name-last, .display-heading').evaluateAll(elements => elements.every(element => {
       const text = element.querySelector('em') || element;

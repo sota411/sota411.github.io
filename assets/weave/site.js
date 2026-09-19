@@ -113,10 +113,6 @@ function updateScan(scan, progress) {
 
 const firstName = hero.querySelector('.hero-name-first');
 const lastName = hero.querySelector('.hero-name-last');
-const scenes = [...document.querySelectorAll('[data-scene]')].map(element => ({
-  element,
-  layers: [...element.querySelectorAll('[data-float], [data-float-x]')],
-}));
 const sections = [...document.querySelectorAll('#home, #works, #about, #internship, #articles, #contact')];
 const workProjects = [...document.querySelectorAll('.project')];
 const workProgress = document.querySelector('.works-progress');
@@ -193,17 +189,6 @@ function render() {
     else if (!userPaused) scene.progress = clamp(((scrollY - start) / travel - .16) / .72);
   }
   for (const scan of scans) updateScan(scan, scan.scene.progress);
-  for (const { element, layers } of scenes) {
-    const bounds = element.getBoundingClientRect();
-    const sceneProgress = clamp((innerHeight * .94 - bounds.top) / (innerHeight * .90));
-    for (const layer of layers) {
-      const horizontal = layer.hasAttribute('data-float-x');
-      const distance = Number(horizontal ? layer.dataset.floatX : layer.dataset.float);
-      const limit = horizontal ? Math.min(Math.abs(distance), 120) : Math.min(Math.abs(distance), 48);
-      const offset = moving ? (sceneProgress - .5) * limit * Math.sign(distance) : 0;
-      layer.style.transform = `${horizontal ? 'translateX' : 'translateY'}(${offset.toFixed(2)}px)`;
-    }
-  }
   if (workProgress && workProjects.length) {
     const visible = workProjects.reduce((best, project, index) => {
       const distance = Math.abs(project.getBoundingClientRect().top - 100);
