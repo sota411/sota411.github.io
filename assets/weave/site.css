@@ -127,10 +127,9 @@ html[data-motion='on'] .text-reveal > span { opacity: var(--text-progress, 1); t
 .skills-grid p { color: var(--muted); font-size: 1rem; line-height: 1.9; }
 
 /* Published sota411.me Works: sticky image cards followed by a hover-preview list. */
-.project-track { position: relative; isolation: isolate; padding-block: 0 100px; background: #f0ece6; color: #141414; }
-.project-track::after { content: ''; position: absolute; inset: 0; z-index: 5; pointer-events: none; opacity: .28; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' seed='5' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E") repeat; background-size: 200px 200px; filter: contrast(1.15); }
-/* The original heading sits above the paper texture used by the project content. */
-.project-section-heading { position: relative; z-index: 6; margin: 0; padding: 40px 40px 45px; background: var(--paper); color: var(--ink); font: 500 3rem/1.8 var(--sans); letter-spacing: -.045em; }
+.project-track { position: relative; isolation: isolate; padding-block: 0 100px; background: var(--paper); color: var(--ink); }
+.project-stage::after { content: ''; position: absolute; inset: 0; z-index: 5; pointer-events: none; opacity: .28; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' seed='5' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E") repeat; background-size: 200px 200px; filter: contrast(1.15); }
+.project-section-heading { margin: 0; padding: 40px 40px 45px; background: var(--paper); color: var(--ink); font: 500 3rem/1.8 var(--sans); letter-spacing: -.045em; }
 .project-number::before { content: ''; display: inline-block; width: 5px; height: 5px; background: currentColor; }
 .project-stage { position: relative; }
 .project { position: relative; scroll-margin-top: 100px; }
@@ -165,7 +164,6 @@ html .project-stage:has(.project:focus-within) .project { position: relative; to
 .project-row-arrow { font-size: 1.5rem; }
 .project-preview { position: absolute; z-index: 3; top: -2.31481vw; left: 51.44676vw; width: 23.15vw; aspect-ratio: 400 / 247; opacity: 0; scale: .75; clip-path: inset(100% 0 0); pointer-events: none; transition: opacity .6s, scale .8s, clip-path .6s; }
 .project-row-link:is(:hover, :focus-visible) .project-preview { opacity: 1; scale: 1; clip-path: inset(0); }
-.project-source { display: inline-flex; align-items: center; min-height: 44px; margin: 24px 4.16667vw 0; font-size: .875rem; text-decoration: underline; text-underline-offset: 5px; }
 @media (max-width: 1024px) {
   html[data-motion='on'] .project { top: calc(var(--project-index) * max(9.16031vw, 2rem)); }
   .project-destination { min-height: max(80svh, 30rem); padding-bottom: min(22.53521svh, 48.85496vw); }
