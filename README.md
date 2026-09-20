@@ -40,6 +40,8 @@ Projectsには、公開中の [sota411.me](https://sota411.me/) の「制作物�
 
 その後に資格、記事一覧、黒い Contact パネルが続きます。幅700px以下では冒頭の画像群を隠し、インターンシップ欄のロゴと文章を上下に並べます。文字が大きい場合は本文領域をスクロールして読めます。高さ640px以下の画面では、インターン欄を通常の縦並びにしてページ全体で読み進められます。フォントは Google Sans と Noto Sans JP、背景は白と黒、補助面は薄いグレーです。
 
+NotesのシグはPCで最大440px、スマホで最大340pxに拡大しています。Skills・作品・インターン欄の技術一覧にはロゴを使い、技術名を画像の代替テキストとマウスを重ねたときの説明に残しています。SQLやADBなどは短い文字で表示します。SVGは必要なものだけをローカルに保存し、新しいライブラリは追加していません。[技術ロゴの出典](img/tech/SOURCES.md)に取得元とライセンスを記録しています。
+
 左上のブランドアイコンは外し、中央のメニューと右側のContactを残しています。本文はPCで18px、スマートフォンで16px、補足文字は14px以上を基準にし、相対単位で指定しています。SHIG [95「文字の拡大に対応する」](https://www.sociomedia.co.jp/9905) に沿って、200%の文字拡大でもインターンの見出し・本文・社名選択が重ならない配置にしています。16pxはこのサイトで採用した基準であり、SHIGの指定値ではありません。
 
 中央のメニューはブラウザ標準の [Popover API](https://developer.mozilla.org/en-US/docs/Web/API/Popover_API) を使います。「Motion on」を押すと、ウィンドウの拡大と彩色をその位置で止めます。停止中もインターンシップの選択と各章への移動は使えます。端末が動きの軽減を指定している場合と JavaScript が無効な場合は、6社を通常の縦並びで表示します。線画は無彩色を保ちます。
@@ -57,6 +59,7 @@ playwright-cli -s=weave open http://127.0.0.1:8765
 playwright-cli -s=weave run-code --filename=site-test/weave-readability-check.js
 playwright-cli -s=weave run-code --filename=site-test/weave-projects-check.js
 playwright-cli -s=weave run-code --filename=site-test/weave-title-fit-check.js
+playwright-cli -s=weave run-code --filename=site-test/weave-visual-info-check.js
 playwright-cli -s=weave run-code --filename=site-test/weave-browser-check.js
 playwright-cli -s=weave run-code --filename=site-test/weave-design-check.js
 playwright-cli -s=weave run-code --filename=site-test/weave-scroll-check.js

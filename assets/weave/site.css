@@ -121,10 +121,16 @@ html[data-motion='on'] .text-reveal > span { opacity: var(--text-progress, 1); t
 .skills-block { padding-top: 160px; scroll-margin-top: 100px; }
 .section-intro h2 { font-size: 3.25rem; line-height: 1.05; letter-spacing: -.045em; }
 .section-intro p { margin: 24px 0 65px; color: var(--muted); }
-.skills-grid > div { display: grid; grid-template-columns: 1fr .45fr; gap: 12%; align-items: center; padding: 40px 0; border-top: 1px solid var(--line); }
+.skills-grid > div { display: grid; grid-template-columns: minmax(0, .75fr) minmax(0, 1fr); gap: 8%; align-items: center; padding: 40px 0; border-top: 1px solid var(--line); }
 .skills-grid > div:last-child { border-bottom: 1px solid var(--line); }
 .skills-grid h4 { font-size: 2.125rem; letter-spacing: -.035em; }
 .skills-grid p { color: var(--muted); font-size: 1rem; line-height: 1.9; }
+.tech-list { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.tech-mark { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 8px; border-radius: 10px; background: #fff; }
+.tech-mark img { width: 100%; height: 100%; object-fit: contain; }
+.tech-text { font-size: 1rem; line-height: 1.5; }
+.skills-grid .tech-mark { width: 60px; height: 60px; padding: 8px; }
+.internship-description .tech-list { margin-top: 20px; }
 
 /* Published sota411.me Works: sticky image cards followed by a hover-preview list. */
 .project-track { position: relative; isolation: isolate; padding-block: 0 100px; background: var(--paper); color: var(--ink); }
@@ -229,7 +235,7 @@ html[data-scroll-scene] .internship-steps { grid-area: 3 / 1; display: grid; gri
 .notes-section { display: grid; grid-template-columns: .8fr 1fr; gap: 12%; padding-block: 100px 150px; }
 .notes-heading h2 { font-size: 3.25rem; letter-spacing: -.045em; line-height: 1.1; }
 .notes-heading p { color: var(--muted); margin-top: 24px; }
-.notes-heading .wash-art { width: 190px; margin: 50px 0 0 40px; }
+.notes-heading .wash-art { width: min(100%, 440px); margin: 28px auto 0; }
 .article-card { display: grid; grid-template-columns: minmax(0, 1fr) 1.5em; gap: 10px; padding: 28px 0; border-top: 1px solid var(--line); }
 .article-card__date { grid-column: 1/-1; color: var(--muted); font-size: 0.875rem; }
 .article-card__title { font: 500 1.125rem/1.7 var(--sans); }
@@ -339,8 +345,8 @@ html[data-motion='off'] *, html[data-motion='off'] *::before { transition: none 
   .qualifications ul { grid-template-columns: 1fr; }
   .qualifications li { font-size: 1rem; }
   .notes-section { display: block; padding-block: 65px 90px; }
-  .notes-heading { position: relative; margin-bottom: 45px; min-height: 180px; padding-top: 25px; }
-  .notes-heading .wash-art { position: absolute; right: 15px; top: 0; width: 130px; margin: 0; }
+  .notes-heading { margin-bottom: 32px; }
+  .notes-heading .wash-art { width: min(100%, 340px); margin: 20px auto 0; }
   .notes-heading p { font-size: 1rem; }
   .article-card__title { font-size: 1rem; }
   .contact-section { padding-bottom: 60px; }

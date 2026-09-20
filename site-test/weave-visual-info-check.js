@@ -1,0 +1,37 @@
+// playwright-cli run-code --filename=site-test/weave-visual-info-check.js
+async page => {
+  const check=(ok,message)=>{if(!ok)throw new Error(message);};
+  const base=await page.evaluate(()=>new URL('/',location.href).href);
+  await page.route('**/*',route=>route.continue());
+  await page.goto(base);
+  for(const [width,height,minArt] of [[1440,960,350],[390,844,280],[320,568,250]]) {
+    await page.setViewportSize({width,height});
+    await page.locator('#articles').scrollIntoViewIfNeeded();
+    const art=page.locator('.notes-heading .wash-art');
+    await art.locator('.sig-ink').evaluate(img=>img.decode());
+    const bounds=await art.boundingBox();
+    check(bounds.width>=minArt,'Notes Sig should be prominent at '+width+': '+bounds.width);
+    check(bounds.x>=0&&bounds.x+bounds.width<=width,'Notes Sig stays within the viewport.');
+    check(await page.evaluate(()=>document.documentElement.scrollWidth===innerWidth),'No horizontal overflow at '+width);
+    await page.locator('.notes-section').screenshot({path:'output/playwright/visual-notes-'+width+'.png'});
+  }
+  for(const selector of ['#skills','.project-stage','.project-list','.internship-track']) {
+    const logos=page.locator(selector+' .tech-list img');
+    check(await logos.count()>0,'Technology logos exist in '+selector);
+    check(await logos.evaluateAll(async els=>{
+      els.forEach(img=>{img.loading='eager';});
+      await Promise.all(els.map(img=>img.decode()));
+      return els.every(img=>img.naturalWidth>0&&img.alt.trim()&&img.getAttribute('src').startsWith('img/tech/'));
+    }),'Local logos load with accessible names in '+selector);
+  }
+  await page.setViewportSize({width:1440,height:960});
+  await page.locator('#skills').scrollIntoViewIfNeeded();
+  await page.locator('#skills').screenshot({path:'output/playwright/visual-skills-desktop.png'});
+  const context=await page.context().browser().newContext({javaScriptEnabled:false,viewport:{width:390,height:844},reducedMotion:'reduce'});
+  try {
+    const staticPage=await context.newPage();await staticPage.goto(base);
+    check(await staticPage.locator('#skills .tech-list img').count()>0,'Technology information exists without JavaScript.');
+    check(await staticPage.locator('.notes-heading .sig-ink').isVisible(),'Notes artwork remains visible without animation.');
+  } finally {await context.close();}
+  return 'PASS: enlarged Notes artwork, local accessible technology logos, responsive widths and no JavaScript.';
+}
