@@ -18,20 +18,22 @@
     <section class="intro" aria-labelledby="title">
       <div>
         <p class="eyebrow">SOTA411 / DESIGN REFERENCES</p>
-        <h1 id="title">動きを、<br>見比べる<span class="period">。</span></h1>
+        <h1 id="title">画像。文字。<br>遊び心<span class="period">。</span></h1>
       </div>
       <div class="intro-note">
-        <p>次に使いたい動きを、セクションから。</p>
-        <p>カードを押すと動画や公式デモが開きます。<br>気になったものは、下の元URLから詳しく。</p>
+        <p>セクション全体の雰囲気から探す。</p>
+        <p>作者の紹介動画で、実サイトの流れを比較。<br>気になったら元URLを開いて、触ってみてください。</p>
         <p id="summary" class="eyebrow">候補を読み込み中…</p>
       </div>
     </section>
-    <section class="catalog" aria-label="コンポーネントの候補">
+    <section class="catalog" aria-label="デザインの参考候補">
       <div class="tools">
+        <div id="directions" class="directions" role="group" aria-label="デザインの方向"></div>
+        <p class="filter-label">使うセクション</p>
         <div id="sections" class="sections" role="group" aria-label="使うセクション"></div>
         <div class="search-row">
           <label class="search-label">候補を検索<input id="search" type="search" placeholder="名前・動き・コレクション名" autocomplete="off"></label>
-          <label><span id="collection-label">コレクション</span><select id="collection" aria-labelledby="collection-label"><option value="">すべてのコレクション</option></select></label>
+          <label id="collection-field" hidden><span id="collection-label">コレクション</span><select id="collection" aria-labelledby="collection-label"><option value="">すべてのコレクション</option></select></label>
           <p id="count" role="status" aria-live="polite"></p>
         </div>
       </div>
@@ -41,7 +43,7 @@
       <div id="empty" class="empty" hidden><p>条件に合う候補がありません。</p><button id="reset" type="button">絞り込みをリセット</button></div>
     </section>
     <section class="collections" aria-labelledby="collections-title">
-      <h2 id="collections-title">コレクションから探す</h2>
+      <h2 id="collections-title">参考サイト・コレクションから探す</h2>
       <div id="collection-list"></div>
     </section>
   </main>
@@ -55,8 +57,11 @@
         <span class="preview-kind"></span><span class="play" aria-hidden="true">↗</span>
       </button>
       <div class="card-heading"><p class="collection-name"></p><p class="tags"></p></div>
+      <p class="direction-name" hidden></p>
       <h2></h2><p class="description"></p>
+      <p class="look-for" hidden></p>
       <a class="source-link" target="_blank" rel="noopener noreferrer"></a>
+      <a class="case-link" target="_blank" rel="noopener noreferrer" hidden>制作チームの解説 ↗</a>
     </article>
   </template>
 
@@ -64,7 +69,7 @@
     <div class="dialog-heading"><div><p id="preview-collection" class="eyebrow"></p><h2 id="preview-title"></h2></div><button id="close" type="button" autofocus>閉じる ×</button></div>
     <div id="media"></div>
     <p id="media-error" role="alert" hidden>プレビューを読み込めませんでした。元のページから確認してください。</p>
-    <div class="dialog-footer"><p id="preview-note"></p><a id="original" target="_blank" rel="noopener noreferrer">元のページを開く ↗</a></div>
+    <div class="dialog-footer"><p id="preview-note"></p><div class="dialog-links"><a id="case-study" target="_blank" rel="noopener noreferrer" hidden>制作チームの解説 ↗</a><a id="original" target="_blank" rel="noopener noreferrer">元のページを開く ↗</a></div></div>
   </dialog>
 </body>
 </html>

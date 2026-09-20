@@ -21,6 +21,11 @@ h1 { margin: 0; font-size: clamp(44px, 5.5vw, 78px); letter-spacing: -.075em; li
 .intro-note p:nth-child(2) { color: var(--muted); }
 .intro-note .eyebrow { margin-top: 24px; margin-bottom: 0; color: var(--blue); }
 .tools { border-top: 1px solid var(--ink); padding-block: 22px; }
+.directions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 22px; }
+.directions button { padding: 12px 18px; min-height: 46px; background: white; border: 1px solid var(--line); border-radius: 7px; color: var(--ink); font-size: 13px; }
+.directions button[aria-pressed='true'] { background: var(--blue); border-color: var(--blue); color: white; }
+.directions button:hover { border-color: var(--blue); }
+.filter-label { margin: 0 0 10px; font-size: 11px; color: var(--muted); }
 .sections { display: flex; gap: 7px; flex-wrap: wrap; }
 .sections button { padding: 10px 18px; min-height: 44px; border: 1px solid var(--line); border-radius: 30px; background: transparent; color: var(--muted); font-size: 13px; }
 .sections button[aria-pressed='true'] { color: white; background: var(--ink); border-color: var(--ink); }
@@ -43,10 +48,13 @@ input, select { width: 100%; min-height: 44px; padding: 10px 12px; border: 1px s
 .card-heading p { margin: 0; font-size: 10px; }
 .collection-name { color: var(--blue); font-weight: 700; letter-spacing: .025em; }
 .tags { color: var(--muted); }
+.direction-name { margin: 12px 0 -2px; font-size: 11px; color: var(--muted); }
 .card h2 { margin: 9px 0 8px; font-size: 19px; line-height: 1.3; letter-spacing: -.025em; overflow-wrap: anywhere; }
 .description { margin: 0 0 12px; color: var(--muted); font-size: 12px; line-height: 1.85; }
 .source-link { display: block; width: fit-content; max-width: 100%; overflow-wrap: anywhere; font-size: 10px; line-height: 1.6; color: var(--muted); }
 .source-link:hover { color: var(--blue); }
+.look-for { padding-left: 10px; border-left: 2px solid var(--blue); font-size: 12px; line-height: 1.8; }
+.case-link { display: inline-block; margin-top: 10px; color: var(--muted); font-size: 11px; }
 .empty { text-align: center; padding: 30px 0 70px; }
 .empty button, #close { min-height: 44px; padding: 10px 16px; border: 1px solid var(--line); border-radius: 6px; color: var(--ink); background: white; }
 .collections { padding: 28px 0 40px; border-top: 1px solid var(--ink); }
@@ -69,6 +77,8 @@ dialog::backdrop { background: #10121bbb; }
 .dialog-footer { display: flex; justify-content: space-between; align-items: center; gap: 18px; padding: 16px 24px; font-size: 12px; }
 #preview-note { margin: 0; color: var(--muted); line-height: 1.7; }
 #original { flex-shrink: 0; color: var(--blue); padding-block: 8px; }
+.dialog-links { display: flex; gap: 18px; align-items: center; flex-shrink: 0; }
+#case-study { color: var(--muted); }
 #media-error { padding: 10px 24px; color: #a92828; font-size: 13px; }
 @media (min-width: 1700px) { .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 @media (max-width: 1000px) { .topbar, main, footer { width: calc(100% - 48px); } .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } #collection-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -80,6 +90,9 @@ dialog::backdrop { background: #10121bbb; }
   .intro-note { margin-top: 24px; font-size: 12px; }
   .intro-note .eyebrow { margin-top: 16px; }
   .sections { gap: 6px; }
+  .directions { gap: 6px; }
+  .directions button { padding: 10px 12px; font-size: 12px; }
+  .dialog-links { flex-wrap: wrap; gap: 10px 18px; }
   .sections button { padding: 9px 13px; font-size: 12px; }
   .search-row { flex-wrap: wrap; gap: 12px; }
   .search-row label, .search-label { width: 100%; }

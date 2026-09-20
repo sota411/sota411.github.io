@@ -67,13 +67,23 @@ npm run capture:deploy
 
 ## アニメーションの参考ギャラリー
 
-上記のローカルサーバーを起動すると、`http://127.0.0.1:8765/motion-gallery/` で26件の候補を見比べられます。Hero、About、Works、Notes、Experience、Contact、Footerで絞り込み、名前やコレクション名でも検索できます。カードの下に元URLを表示しています。
+上記のローカルサーバーを起動すると、`http://127.0.0.1:8765/motion-gallery/` で参考候補を見比べられます。初めに実サイト12件を表示し、「画像が主役」「文字と余白」「遊び心」で絞り込めます。「前回の候補」ではコンポーネント26件に切り替わります。セクション別の絞り込みと名前の検索も使えます。
 
-[Osmo](https://www.osmo.supply/collection)、[Codrops](https://tympanus.net/codrops/hub/)、[SmoothUI](https://smoothui.dev/docs/components)、[Magic UI](https://magicui.design/docs/components)、[React Bits](https://reactbits.dev/get-started/index)、[Motion Primitives](https://motion-primitives.com/docs)、[Aceternity UI](https://ui.aceternity.com/components) から選びました。候補、出典、プレビューURL、使いどころは `motion-gallery/catalog.json` にまとめています。使いどころは、このポートフォリオに合わせた提案です。
+実サイトは次の各4件です。分類と使いどころは、このポートフォリオに合わせた提案です。
 
-14件は公式のプレビュー動画です。マウスを重ねると再生し、カードを押すと再生・停止できる大きな動画を開きます。残り12件には公式デモの画面画像を使い、押すと公式デモまたは公式ページを埋め込み表示します。動きの軽減設定がある場合は動画を自動再生しません。閉じると動画・埋め込みを取り除き、元のカードにフォーカスを戻します。
+| 方向 | 候補 |
+| --- | --- |
+| 画像が主役 | Pell Mell、Chems.Studio、Kononenko、House of Yellow |
+| 文字と余白 | Exat、Corentin Bernadou、MERSI、Ravi Klaassens |
+| 遊び心 | Goodgrowth、PX PUSH、Maxima Therapy、Yestalgia |
 
-公式メディアと埋め込みにはインターネット接続が必要です。動画や画像の読み込み失敗は画面に表示し、埋め込みが表示できない場合も元URLから開けます。画像は2026年9月20日に撮影したもので、以降の提供元の変更は反映しません。コードの利用条件は各提供元で確認してください。Osmoの実装コードは有料会員向けです。
+実サイトのカードには、制作チームがCodropsで公開した紹介動画と、その動画から切り出した画像を使っています。各カードに「見るところ」、実サイトの元URL、制作チームの解説へのリンクを付けました。ギャラリーでは動画を比較し、実際の操作は元サイトで試せます。
+
+前回のコンポーネント26件は [Osmo](https://www.osmo.supply/collection)、[Codrops](https://tympanus.net/codrops/hub/)、[SmoothUI](https://smoothui.dev/docs/components)、[Magic UI](https://magicui.design/docs/components)、[React Bits](https://reactbits.dev/get-started/index)、[Motion Primitives](https://motion-primitives.com/docs)、[Aceternity UI](https://ui.aceternity.com/components) から選びました。全38件の候補、出典、プレビューURL、分類、使いどころは `motion-gallery/catalog.json` にまとめています。
+
+前回の候補のうち14件は公式のプレビュー動画です。マウスを重ねると再生し、カードを押すと再生・停止できる大きな動画を開きます。残り12件には公式デモの画面画像を使い、押すと公式デモまたは公式ページを埋め込み表示します。動きの軽減設定がある場合は動画を自動再生しません。閉じると動画・埋め込みを取り除き、元のカードにフォーカスを戻します。
+
+公式メディアと埋め込みにはインターネット接続が必要です。動画や画像の読み込み失敗は画面に表示し、埋め込みが表示できない場合も元URLから開けます。ローカルの画像は2026年9月20日に画面の撮影または動画からの切り出しで作成したもので、以降の提供元の変更は反映しません。コードや素材の利用条件は各提供元で確認してください。Osmoの実装コードは有料会員向けです。
 
 ギャラリーは標準の HTML、CSS、JavaScript、`video`、`dialog` で構成し、実行時依存を追加していません。表示には JavaScript が必要です。ブラウザの操作確認は次のコマンドで実行できます。
 
@@ -83,9 +93,9 @@ playwright-cli -s=motion-gallery run-code --filename=site-test/motion-gallery-ch
 playwright-cli -s=motion-gallery close
 ```
 
-検索、セクション・コレクションの絞り込み、該当なしの表示、キーボードでの開閉、フォーカス復帰、動きの軽減、幅320〜1440pxでの横はみ出しを検証します。初回実装時には26件の画像読み込み、14件の動画のデコード、12件の埋め込み先の表示もローカルのブラウザで確認しました。実機でのタッチ操作は未検証です。画面画像は `output/playwright/motion-gallery/` に保存します。
+3方向の絞り込み、前回の候補への切り替え、検索、セクション・コレクションの絞り込み、該当なしの表示、キーボードでの開閉、フォーカス復帰、動きの軽減、幅320〜1440pxでの横はみ出しを検証します。初回実装時には26件の画像読み込み、14件の動画のデコード、12件の埋め込み先の表示もローカルのブラウザで確認しました。実サイト追加時には12件の元サイトへのアクセス、画像と紹介動画の読み込み、4つの画面幅での表示を確認しています。実機でのタッチ操作は未検証です。画面画像は `output/playwright/motion-gallery/` と `output/playwright/motion-sites/` に保存します。
 
-SHIG の [33](https://www.sociomedia.co.jp/9323) をセクション名での分類に、[85](https://www.sociomedia.co.jp/9816) をプレビューと情報の整列に、[94](https://www.sociomedia.co.jp/9894) を操作対象のラベル付けに反映しています。
+SHIG の [33](https://www.sociomedia.co.jp/9323) を3方向・セクション名での分類に、[85](https://www.sociomedia.co.jp/9816) をプレビューと情報の整列に、[94](https://www.sociomedia.co.jp/9894) を操作対象のラベル付けに反映しています。
 
 ## README freshness hook
 

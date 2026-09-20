@@ -49,9 +49,247 @@
       "url": "https://ui.aceternity.com/components",
       "format": "React / Tailwind / Motion",
       "access": "無料コンポーネント / Pro は別"
+    },
+    {
+      "id": "sites",
+      "name": "実サイトの制作事例",
+      "url": "https://tympanus.net/codrops/category/articles/",
+      "format": "Codrops / 制作チームによる解説",
+      "access": "完成したサイトと紹介動画を参照"
     }
   ],
   "items": [
+    {
+      "id": "site-pell-mell",
+      "title": "Pell Mell",
+      "collection": "sites",
+      "direction": "image",
+      "url": "https://pellmell.fr/",
+      "caseStudy": "https://tympanus.net/codrops/2026/03/27/pell-mell-crafting-a-visual-exploration-platform-with-editorial-rhythm/",
+      "sections": [
+        "Hero",
+        "Works"
+      ],
+      "description": "大小の作品画像が連続し、スクロールでページの表情が変わります。Worksの画像をもっと大胆に使う方向に。",
+      "lookFor": "トップから作品一覧へ。画像の大きさが変わる位置と、次の作品へのつなぎ。",
+      "preview": {
+        "type": "video",
+        "src": "https://codrops-1f606.kxcdn.com/codrops/wp-content/uploads/2026/03/3-1-1.mp4?x33418",
+        "poster": "previews/site-pell-mell.jpg"
+      }
+    },
+    {
+      "id": "site-exat",
+      "title": "Exat",
+      "collection": "sites",
+      "direction": "type",
+      "url": "https://exat.hottype.co/",
+      "caseStudy": "https://tympanus.net/codrops/2026/04/10/the-exat-microsite-pushing-a-typography-showcase-to-new-creative-extremes/",
+      "sections": [
+        "Hero",
+        "About"
+      ],
+      "description": "文字の太さ・幅・並びそのものが動く書体のサイトです。名前や短い自己紹介を主役にする方向に。",
+      "lookFor": "冒頭の文字の面にカーソルを動かし、そのままゆっくりスクロール。",
+      "preview": {
+        "type": "video",
+        "src": "https://codrops-1f606.kxcdn.com/codrops/wp-content/uploads/2026/04/00_exat_reel_16x9.mp4?x33418",
+        "poster": "previews/site-exat.jpg"
+      }
+    },
+    {
+      "id": "site-goodgrowth",
+      "title": "Goodgrowth",
+      "collection": "sites",
+      "direction": "play",
+      "url": "https://goodgrowth.com/",
+      "caseStudy": "https://tympanus.net/codrops/2026/08/27/goodgrowth-boot-sequences-spinning-discs-and-the-art-of-the-portfolio/",
+      "sections": [
+        "Hero",
+        "Works"
+      ],
+      "description": "ディスクを入れて始まる、ゲーム機のようなポートフォリオです。今の作品フォルダーに物としての手触りを足す方向に。",
+      "lookFor": "「INSERT DISC」から入り、作品を切り替える。ディスクに見立てた作品の扱い。",
+      "preview": {
+        "type": "video",
+        "src": "https://codrops-1f606.kxcdn.com/codrops/wp-content/uploads/2026/08/home-scroll-c.mp4?x33418",
+        "poster": "previews/site-goodgrowth.jpg"
+      }
+    },
+    {
+      "id": "site-chems",
+      "title": "Chems.Studio",
+      "collection": "sites",
+      "direction": "image",
+      "url": "https://www.chems.studio/",
+      "caseStudy": "https://tympanus.net/codrops/2026/08/08/designing-a-flexible-digital-archive-for-chems-studios-creative-practice/",
+      "sections": [
+        "Works"
+      ],
+      "description": "映像を画面いっぱいに見せ、文字を小さく添えたアーカイブです。作品そのものを主役にする構成の参考に。",
+      "lookFor": "「ARCHIVES」と個別の作品。3列のグリッドを一覧と詳細でどう使い分けるか。",
+      "preview": {
+        "type": "video",
+        "src": "https://codrops-1f606.kxcdn.com/codrops/wp-content/uploads/2026/08/chems.mp4?x33418",
+        "poster": "previews/site-chems.jpg"
+      }
+    },
+    {
+      "id": "site-corentin",
+      "title": "Corentin Bernadou",
+      "collection": "sites",
+      "direction": "type",
+      "url": "https://corentinbernadou.com/",
+      "caseStudy": "https://tympanus.net/codrops/2026/03/05/inside-corentin-bernadous-portfolio-swiss-inspired-layouts-webgl-geometry-and-thoughtful-motion/",
+      "sections": [
+        "Hero",
+        "Works",
+        "About"
+      ],
+      "description": "巨大な文字と、端にそろえた小さな情報を組み合わせています。文字の大きさと余白で作品一覧に強弱を付ける候補です。",
+      "lookFor": "「Featured Works」の大見出し、グリッド、細い補助線の組み合わせ。",
+      "preview": {
+        "type": "video",
+        "src": "https://codrops-1f606.kxcdn.com/codrops/wp-content/uploads/2026/03/Portfolio-CorentinBernadou-Optimized.mp4?x33418",
+        "poster": "previews/site-corentin.jpg"
+      }
+    },
+    {
+      "id": "site-px-push",
+      "title": "PX PUSH",
+      "collection": "sites",
+      "direction": "play",
+      "url": "https://pxpush.com/",
+      "caseStudy": "https://tympanus.net/codrops/2026/08/07/the-department-is-open-building-the-px-push-website/",
+      "sections": [
+        "Works",
+        "About"
+      ],
+      "description": "CRT画面、回転するロゴ、フロッピーディスクで世界観をそろえています。今のウィンドウやフォルダーの発展形に。",
+      "lookFor": "「Packages」のディスクと、スクロールで小さくなるロゴ。",
+      "preview": {
+        "type": "video",
+        "src": "https://codrops-1f606.kxcdn.com/codrops/wp-content/uploads/2026/07/Floppy-3.mp4?x33418",
+        "poster": "previews/site-px-push.jpg"
+      }
+    },
+    {
+      "id": "site-kononenko",
+      "title": "Kononenko",
+      "collection": "sites",
+      "direction": "image",
+      "url": "https://kononenkogroup.com/",
+      "caseStudy": "https://tympanus.net/codrops/2026/09/18/kononenko-architectural-bureau/",
+      "sections": [
+        "Works",
+        "About"
+      ],
+      "description": "同じ作品をグリッド・リスト・ギャラリーで見せ分けます。作品一覧の構成を変えてみたいときの候補です。",
+      "lookFor": "「Work」の表示切り替え。画像が並び替わる動きと、一覧の密度。",
+      "preview": {
+        "type": "video",
+        "src": "https://codrops-1f606.kxcdn.com/codrops/wp-content/uploads/2026/09/Grid.mp4?x33418",
+        "poster": "previews/site-kononenko.jpg"
+      }
+    },
+    {
+      "id": "site-mersi",
+      "title": "MERSI",
+      "collection": "sites",
+      "direction": "type",
+      "url": "https://www.mersi-architecture.com/",
+      "caseStudy": "https://tympanus.net/codrops/2026/07/27/between-print-and-digital-the-making-of-mersis-website/",
+      "sections": [
+        "Works",
+        "About"
+      ],
+      "description": "建築の本を思わせる余白と、左右に分かれた写真の構成です。自己紹介と作品を静かにつなぐ方向に。",
+      "lookFor": "トップの左右分割。小さな文字と、余白の中に置かれた画像の距離。",
+      "preview": {
+        "type": "video",
+        "src": "https://codrops-1f606.kxcdn.com/codrops/wp-content/uploads/2026/07/MERSI-%E2%80%93-Codrops_7.mp4?x33418",
+        "poster": "previews/site-mersi.jpg"
+      }
+    },
+    {
+      "id": "site-maxima",
+      "title": "Maxima Therapy",
+      "collection": "sites",
+      "direction": "play",
+      "url": "https://maximatherapy.com",
+      "caseStudy": "https://tympanus.net/codrops/2026/04/06/building-the-maxima-therapy-website-react-gsap-and-dabbling-with-ai/",
+      "sections": [
+        "Hero",
+        "About",
+        "Contact"
+      ],
+      "description": "イラストの場面を回し、触って反応を楽しめるサイトです。線画やキャラクターを使った遊びの参考に。",
+      "lookFor": "冒頭のイラストをドラッグして回す。場面ごとに異なる触れる仕掛け。",
+      "preview": {
+        "type": "video",
+        "src": "https://codrops-1f606.kxcdn.com/codrops/wp-content/uploads/2026/04/home-interaction-1.mp4?x33418",
+        "poster": "previews/site-maxima.jpg"
+      }
+    },
+    {
+      "id": "site-house-of-yellow",
+      "title": "House of Yellow",
+      "collection": "sites",
+      "direction": "image",
+      "url": "https://houseofyellow.nl/",
+      "caseStudy": "https://tympanus.net/codrops/2026/09/16/house-of-yellow/",
+      "sections": [
+        "Hero",
+        "Works"
+      ],
+      "description": "大きな動画、黄色い背景、分割した画面で制作実績を見せます。映像と説明を一緒に読ませる構成に。",
+      "lookFor": "トップ中盤と「Made by Yellow」。動画の隣に説明が現れる場面。",
+      "preview": {
+        "type": "video",
+        "src": "https://codrops-1f606.kxcdn.com/codrops/wp-content/uploads/2026/09/scroll-home-optimized.mp4?x33418",
+        "poster": "previews/site-house-of-yellow.jpg"
+      }
+    },
+    {
+      "id": "site-ravi-klaassens",
+      "title": "Ravi Klaassens",
+      "collection": "sites",
+      "direction": "type",
+      "url": "https://www.raviklaassens.com/",
+      "caseStudy": "https://tympanus.net/codrops/2026/04/07/r-k-26-the-thinking-and-code-behind-a-portfolio-led-by-presence/",
+      "sections": [
+        "Notes",
+        "About",
+        "Footer"
+      ],
+      "description": "大きな見出しから本文へ、文字のサイズを大胆に切り替えます。Notesや自己紹介を読み物として見せる参考に。",
+      "lookFor": "「Insights」の記事ページ。見出し・本文・写真の大きさが切り替わるリズム。",
+      "preview": {
+        "type": "video",
+        "src": "https://codrops-1f606.kxcdn.com/codrops/wp-content/uploads/2026/03/rk-insight.mp4?x33418",
+        "poster": "previews/site-ravi-klaassens.jpg"
+      }
+    },
+    {
+      "id": "site-yestalgia",
+      "title": "Yestalgia",
+      "collection": "sites",
+      "direction": "play",
+      "url": "https://decathlonyestalgia.com/",
+      "caseStudy": "https://tympanus.net/codrops/2026/09/12/yestalgia-bringing-decathlons-90s-spirit-to-life-through-a-playful-digital-experience/",
+      "sections": [
+        "Hero",
+        "Works",
+        "Contact"
+      ],
+      "description": "カセットやステッカー、大きな文字で90年代の雰囲気を作っています。小物を使って章をつなぐ見せ方に。",
+      "lookFor": "メニュー、カセット、商品一覧。同じモチーフが別の場面に現れるところ。",
+      "preview": {
+        "type": "video",
+        "src": "https://codrops-1f606.kxcdn.com/codrops/wp-content/uploads/2026/09/Decathlon-Yestalgia-Promotion.mp4?x33418",
+        "poster": "previews/site-yestalgia.jpg"
+      }
+    },
     {
       "id": "osmo-footer-parallax-effect",
       "title": "Footer Parallax Effect",
