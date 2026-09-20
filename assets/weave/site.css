@@ -207,10 +207,9 @@ html .project-stage:has(.project:focus-within) .project { position: relative; to
 .internship-description p + p { margin-top: 16px; }
 .internship-description .eyebrow { color: #aaa; font-size: 0.875rem; }
 .internship-copy .text-link { margin-top: 20px; }
-.internship-logo { position: relative; min-width: 0; aspect-ratio: 1.6; }
+.internship-logo { position: relative; min-width: 0; aspect-ratio: 1.6; border-radius: 16px; background: white; }
 .internship-logo picture { display: contents; }
-.internship-logo img { position: absolute; inset: 20% 15%; width: 70%; height: 60%; object-fit: contain; filter: brightness(0) invert(1); }
-#internship-base .internship-logo img { filter: none; }
+.internship-logo img { position: absolute; inset: 20% 15%; width: 70%; height: 60%; object-fit: contain; }
 .internship-steps { display: none; }
 html[data-scroll-scene] .internship-track { height: 640svh; padding-block: 0; }
 html[data-scroll-scene] .internship-stage { position: sticky; top: 0; height: 100svh; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; padding: 95px 7% 28px; margin-inline: calc(-1 * var(--stage-bleed, 0px)); border-radius: var(--stage-radius, 24px); }
@@ -329,7 +328,7 @@ html[data-motion='off'] *, html[data-motion='off'] *::before { transition: none 
   .internship-heading h2 { font-size: 1.25rem; }
   .internship-heading .eyebrow { font-size: 0.875rem; }
   .internship { display: flex; flex-direction: column-reverse; justify-content: center; align-items: stretch; gap: 20px; padding: 45px 20px; }
-  .internship-logo { aspect-ratio: auto; height: 160px; flex: none; }
+  .internship-logo { aspect-ratio: auto; height: 160px; flex: none; border-radius: 10px; }
   .internship-copy h3 { font-size: 1.625rem; }
   .internship-period { font-size: 0.875rem; margin-bottom: 8px; }
   .internship-description { font-size: 1rem; margin-top: 12px; }
