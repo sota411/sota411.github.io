@@ -34,6 +34,8 @@ python3 -m http.server 8765 --bind 127.0.0.1
 
 Projectsには、公開中の [sota411.me](https://sota411.me/) の「制作物」を移しています。番号付きの画像がスクロールで重なり、その下にはホバーとキーボードフォーカスで画像が現れる作品一覧があります。作品の順序と画像の質感を引き継ぎ、一覧は白背景にしています。書体はほかのセクションと同じ Google Sans / Noto Sans JP に統一し、本文は16px以上に保っています。画像の重なりにはCSSの `position: sticky` を使い、動きを止めた場合や短い画面では通常の縦並びに戻します。メニューの「Projects」は `#project-details` へ直接移動し、「Workspace」は冒頭のウィンドウへ移動します。「Internship」は `#internship` に対応します。
 
+画像上の作品名は、横幅に合わせて文字サイズを調整し、1行で表示します。漢字を含めた各文字の描画下端を画像の下端に揃えるため、標準の [TextMetrics](https://developer.mozilla.org/en-US/docs/Web/API/TextMetrics/actualBoundingBoxDescent) と実際の表示位置を測定します。フォントの読み込み後や画面幅の変更時に再計算し、読み上げ用の見出しには作品名全体を残します。JavaScriptが無効な場合も作品名を通常のテキストで読めます。
+
 黒背景の画像・文章の切り替えはインターンシップ欄で使います。qia、hopscotch、CARTA、BASE、SmartHR、朝日信用金庫の6社をスクロールで順に表示し、下部の社名からも選べます。ロゴは白い面に元の色・形で表示します。qiaの期間と本文は既存の内容を保持しています。追加5社は正式名称と参加プログラムを掲載し、担当内容はキャリア設計の正本、プログラムの説明は公式情報を根拠にしています。詳細は [出典記録](img/companies/SOURCES.md) を参照してください。
 
 その後に資格、記事一覧、黒い Contact パネルが続きます。幅700px以下では冒頭の画像群を隠し、インターンシップ欄のロゴと文章を上下に並べます。文字が大きい場合は本文領域をスクロールして読めます。高さ640px以下の画面では、インターン欄を通常の縦並びにしてページ全体で読み進められます。フォントは Google Sans と Noto Sans JP、背景は白と黒、補助面は薄いグレーです。
@@ -54,6 +56,7 @@ Playwright CLI を使える環境では、プレビューを起動した後に�
 playwright-cli -s=weave open http://127.0.0.1:8765
 playwright-cli -s=weave run-code --filename=site-test/weave-readability-check.js
 playwright-cli -s=weave run-code --filename=site-test/weave-projects-check.js
+playwright-cli -s=weave run-code --filename=site-test/weave-title-fit-check.js
 playwright-cli -s=weave run-code --filename=site-test/weave-browser-check.js
 playwright-cli -s=weave run-code --filename=site-test/weave-design-check.js
 playwright-cli -s=weave run-code --filename=site-test/weave-scroll-check.js

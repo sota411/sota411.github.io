@@ -13,6 +13,48 @@ const files = [...document.querySelectorAll('.file-link')];
 const textReveals = [...document.querySelectorAll('.text-reveal, .article-text-reveal')];
 const footer = document.querySelector('.site-footer');
 const clamp = n => Math.max(0, Math.min(1, n));
+const titleMetrics = document.createElement('canvas').getContext('2d');
+if (!titleMetrics) throw new Error('Project title measurement requires a 2D context.');
+const projectTitles = projects.map(project => {
+  const title = project.querySelector('h3');
+  const text = title.textContent;
+  const line = document.createElement('span');
+  line.className = 'project-title-text';
+  line.setAttribute('aria-hidden', 'true');
+  const glyphs = Array.from(text, character => {
+    const glyph = document.createElement('span');
+    glyph.className = 'project-title-glyph';
+    glyph.append(character);
+    const baseline = document.createElement('span');
+    baseline.className = 'project-title-baseline';
+    glyph.append(baseline);
+    line.append(glyph);
+    return { character, glyph, baseline };
+  });
+  title.setAttribute('aria-label', text);
+  title.replaceChildren(line);
+  return { title, line, glyphs };
+});
+
+function fitProjectTitles() {
+  projectTitles.forEach(({ title }) => title.style.removeProperty('font-size'));
+  const sizes = projectTitles.map(({ title, line }) => {
+    const size = parseFloat(getComputedStyle(title).fontSize);
+    return size * Math.min(1, title.clientWidth / line.getBoundingClientRect().width);
+  });
+  projectTitles.forEach(({ title }, i) => { title.style.fontSize = `${sizes[i]}px`; });
+  const shifts = projectTitles.flatMap(({ title, glyphs }) => {
+    const style = getComputedStyle(title);
+    titleMetrics.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+    return glyphs.map(({ character, glyph, baseline }) => ({
+      glyph,
+      // Measure ink, not the line box: CJK strokes and Latin descenders differ.
+      shift: glyph.getBoundingClientRect().bottom - baseline.getBoundingClientRect().bottom
+        - titleMetrics.measureText(character).actualBoundingBoxDescent,
+    }));
+  });
+  shifts.forEach(({ glyph, shift }) => { glyph.style.translate = `0 ${shift}px`; });
+}
 let paused = false;
 let frame = 0;
 let activeInternship = -1;
@@ -65,6 +107,7 @@ const scans = [...document.querySelectorAll('[data-sig]')].map(element => {
   return scan;
 });
 function measure() {
+  fitProjectTitles();
   const pinned = getComputedStyle(internshipStage).position === 'sticky';
   if (pinned !== internshipPinned) activeInternship = -1;
   internshipPinned = pinned;
@@ -181,6 +224,10 @@ motionButton.addEventListener('click', () => { paused = !paused; applyMotionPref
 reducedMotion.addEventListener('change', applyMotionPreference);
 addEventListener('scroll', queueRender, { passive: true });
 addEventListener('resize', () => { dirty = true; queueRender(); }, { passive: true });
+document.fonts.addEventListener('loadingdone', () => { dirty = true; queueRender(); });
+document.fonts.ready.then(() => { dirty = true; queueRender(); });
+// The nonblocking font stylesheet may arrive after the initial fonts.ready promise.
+addEventListener('load', () => document.fonts.ready.then(() => { dirty = true; queueRender(); }), { once: true });
 document.addEventListener('visibilitychange', queueRender);
 new ResizeObserver(() => { dirty = true; queueRender(); }).observe(document.querySelector('#main'));
 const notes = [...document.querySelectorAll('.article-card')];

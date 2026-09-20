@@ -145,14 +145,13 @@ html .project-stage:has(.project:focus-within) .project { position: relative; to
 .project-image img { transition: transform .6s; }
 .project-destination:is(:hover, :focus-visible) .project-image img { transform: scale(1.05); }
 .project-destination:focus-visible { outline-offset: -6px; }
-.project-copy { position: relative; z-index: 1; }
+.project-copy { position: relative; z-index: 1; min-width: 0; }
 .project-label { font-size: .875rem; line-height: 1.4; }
 .project-copy .project-label { padding-right: 4rem; }
-.project-copy h3 { margin-top: 24px; padding-bottom: var(--title-descent, 0); font-size: clamp(3.25rem, 8vw, 9rem); font-weight: 700; line-height: 1; letter-spacing: -.055em; text-wrap: balance; text-box: trim-end cap alphabetic; overflow-wrap: anywhere; }
-/* Optical descent of the current titles in Google Sans / Noto Sans JP. */
-#project-pad { --title-descent: .10em; }
-#project-mac { --title-descent: .235em; }
-#project-vscode { --title-descent: .02em; }
+.project-copy h3 { margin-top: 24px; font-size: clamp(3.25rem, 8vw, 9rem); font-weight: 700; line-height: 1; letter-spacing: -.055em; overflow-wrap: anywhere; }
+.project-title-text { display: flex; align-items: flex-end; width: max-content; white-space: pre; }
+.project-title-glyph { flex: none; }
+.project-title-baseline { display: inline-block; width: 0; height: 0; vertical-align: baseline; }
 .project-kind { margin-top: 6px; font-size: 1rem; line-height: 1.6; }
 .project-year { position: absolute; right: 0; top: 0; font-size: .875rem; }
 .project-list { position: relative; margin: 0; padding: 0; list-style: none; }
