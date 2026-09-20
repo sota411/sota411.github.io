@@ -4,6 +4,10 @@ async page => {
   const base=await page.evaluate(()=>new URL('/',location.href).href);
   await page.route('**/*',route=>route.continue());
   await page.goto(base);
+  for(const name of ['MySQL','Microsoft Office 365']) {
+    check(await page.locator('#skills').getByRole('img',{name,exact:true}).count()===1,'Use a logo for '+name);
+  }
+  check(await page.locator('.internship-logo, .internship .tech-mark').evaluateAll(els=>els.every(el=>getComputedStyle(el).backgroundColor==='rgba(0, 0, 0, 0)')),'Internship logos have no background plates.');
   for(const [width,height,minArt] of [[1440,960,350],[390,844,280],[320,568,250]]) {
     await page.setViewportSize({width,height});
     await page.locator('#articles').scrollIntoViewIfNeeded();

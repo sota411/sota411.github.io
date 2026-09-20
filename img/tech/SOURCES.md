@@ -27,5 +27,7 @@ DeviconはMIT、Simple IconsはCC0です。ライセンス本文を同じディ�
 | `discord.svg` | [Simple Icons](https://github.com/simple-icons/simple-icons/blob/b86d5c9a0bdd4f3f5c30898a63654dd32f39fd76/icons/discord.svg) | メタデータの色 `#5865F2` を指定 |
 | `googleappsscript.svg` | [Simple Icons](https://github.com/simple-icons/simple-icons/blob/b86d5c9a0bdd4f3f5c30898a63654dd32f39fd76/icons/googleappsscript.svg) | メタデータの色 `#4285F4` を指定 |
 | `googlesheets.svg` | [Simple Icons](https://github.com/simple-icons/simple-icons/blob/b86d5c9a0bdd4f3f5c30898a63654dd32f39fd76/icons/googlesheets.svg) | メタデータの色 `#34A853` を指定 |
+| `mysql.svg` | [Devicon](https://github.com/devicons/devicon/blob/7330accdbc47e2dc0c19789a48533c4a3c50fe58/icons/mysql/mysql-original.svg) | 元データのまま |
+| `office365.svg` | [Microsoft配信のOfficeアイコン](https://res-1.cdn.office.net/files/fabric-cdn-prod_20230815.002/assets/brand-icons/product/svg/office_48x1.svg) | 元データのまま。Microsoftの商標・製品アイコンであり、DeviconやSimple Iconsのライセンス対象ではありません。 |
 
-AWSロゴの代替テキストには、既存のSkills欄にあったサービス名も含めています。SQL、ADB、Office365、CI/CD、Cobra、GoReleaserは短い文字で表示し、別製品のロゴで代用していません。
+AWSロゴの代替テキストには、既存のSkills欄にあったサービス名も含めています。インターン欄では背景を付けず、AWSはCSSで白抜きにして表示します。SQLの表示は本人の指定によりMySQLへ変更し、Office365にもアイコンを使っています。ADB、CI/CD、Cobra、GoReleaserは短い文字で表示します。
