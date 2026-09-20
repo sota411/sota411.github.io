@@ -65,6 +65,28 @@ npm run capture:dev
 npm run capture:deploy
 ```
 
+## アニメーションの参考ギャラリー
+
+上記のローカルサーバーを起動すると、`http://127.0.0.1:8765/motion-gallery/` で26件の候補を見比べられます。Hero、About、Works、Notes、Experience、Contact、Footerで絞り込み、名前やコレクション名でも検索できます。カードの下に元URLを表示しています。
+
+[Osmo](https://www.osmo.supply/collection)、[Codrops](https://tympanus.net/codrops/hub/)、[SmoothUI](https://smoothui.dev/docs/components)、[Magic UI](https://magicui.design/docs/components)、[React Bits](https://reactbits.dev/get-started/index)、[Motion Primitives](https://motion-primitives.com/docs)、[Aceternity UI](https://ui.aceternity.com/components) から選びました。候補、出典、プレビューURL、使いどころは `motion-gallery/catalog.json` にまとめています。使いどころは、このポートフォリオに合わせた提案です。
+
+14件は公式のプレビュー動画です。マウスを重ねると再生し、カードを押すと再生・停止できる大きな動画を開きます。残り12件には公式デモの画面画像を使い、押すと公式デモまたは公式ページを埋め込み表示します。動きの軽減設定がある場合は動画を自動再生しません。閉じると動画・埋め込みを取り除き、元のカードにフォーカスを戻します。
+
+公式メディアと埋め込みにはインターネット接続が必要です。動画や画像の読み込み失敗は画面に表示し、埋め込みが表示できない場合も元URLから開けます。画像は2026年9月20日に撮影したもので、以降の提供元の変更は反映しません。コードの利用条件は各提供元で確認してください。Osmoの実装コードは有料会員向けです。
+
+ギャラリーは標準の HTML、CSS、JavaScript、`video`、`dialog` で構成し、実行時依存を追加していません。表示には JavaScript が必要です。ブラウザの操作確認は次のコマンドで実行できます。
+
+```bash
+playwright-cli -s=motion-gallery open http://127.0.0.1:8765/motion-gallery/
+playwright-cli -s=motion-gallery run-code --filename=site-test/motion-gallery-check.js
+playwright-cli -s=motion-gallery close
+```
+
+検索、セクション・コレクションの絞り込み、該当なしの表示、キーボードでの開閉、フォーカス復帰、動きの軽減、幅320〜1440pxでの横はみ出しを検証します。初回実装時には26件の画像読み込み、14件の動画のデコード、12件の埋め込み先の表示もローカルのブラウザで確認しました。実機でのタッチ操作は未検証です。画面画像は `output/playwright/motion-gallery/` に保存します。
+
+SHIG の [33](https://www.sociomedia.co.jp/9323) をセクション名での分類に、[85](https://www.sociomedia.co.jp/9816) をプレビューと情報の整列に、[94](https://www.sociomedia.co.jp/9894) を操作対象のラベル付けに反映しています。
+
 ## README freshness hook
 
 大きい staged diff を commit するときに、README の更新漏れを検知する pre-commit hook です。既定では、staged diff が 50 行以上で、README の staged 変更がない場合に commit を止めます。

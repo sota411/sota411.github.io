@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Motion gallery — Sota411</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="gallery.css">
+  <script type="module" src="gallery.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a href="/">← ポートフォリオ</a>
+    <span>MOTION REFERENCE LIBRARY</span>
+  </header>
+  <main>
+    <section class="intro" aria-labelledby="title">
+      <div>
+        <p class="eyebrow">SOTA411 / DESIGN REFERENCES</p>
+        <h1 id="title">動きを、<br>見比べる<span class="period">。</span></h1>
+      </div>
+      <div class="intro-note">
+        <p>次に使いたい動きを、セクションから。</p>
+        <p>カードを押すと動画や公式デモが開きます。<br>気になったものは、下の元URLから詳しく。</p>
+        <p id="summary" class="eyebrow">候補を読み込み中…</p>
+      </div>
+    </section>
+    <section class="catalog" aria-label="コンポーネントの候補">
+      <div class="tools">
+        <div id="sections" class="sections" role="group" aria-label="使うセクション"></div>
+        <div class="search-row">
+          <label class="search-label">候補を検索<input id="search" type="search" placeholder="名前・動き・コレクション名" autocomplete="off"></label>
+          <label><span id="collection-label">コレクション</span><select id="collection" aria-labelledby="collection-label"><option value="">すべてのコレクション</option></select></label>
+          <p id="count" role="status" aria-live="polite"></p>
+        </div>
+      </div>
+      <p id="load-error" role="alert" hidden>候補を読み込めませんでした。ページを再読み込みしてください。</p>
+      <noscript><p>このギャラリーの検索とプレビューには JavaScript が必要です。<a href="catalog.json">候補と元URLの一覧</a>も参照できます。</p></noscript>
+      <div id="grid" class="grid"></div>
+      <div id="empty" class="empty" hidden><p>条件に合う候補がありません。</p><button id="reset" type="button">絞り込みをリセット</button></div>
+    </section>
+    <section class="collections" aria-labelledby="collections-title">
+      <h2 id="collections-title">コレクションから探す</h2>
+      <div id="collection-list"></div>
+    </section>
+  </main>
+  <footer><span>使いどころは、このポートフォリオに合わせた提案です。</span><span>公式メディア・埋め込みの表示にはインターネット接続が必要です。</span></footer>
+
+  <template id="card-template">
+    <article class="card">
+      <button class="preview-button" type="button">
+        <img class="poster" loading="lazy" alt="">
+        <span class="preview-error" hidden>画像を読み込めませんでした</span>
+        <span class="preview-kind"></span><span class="play" aria-hidden="true">↗</span>
+      </button>
+      <div class="card-heading"><p class="collection-name"></p><p class="tags"></p></div>
+      <h2></h2><p class="description"></p>
+      <a class="source-link" target="_blank" rel="noopener noreferrer"></a>
+    </article>
+  </template>
+
+  <dialog aria-labelledby="preview-title" aria-describedby="preview-note">
+    <div class="dialog-heading"><div><p id="preview-collection" class="eyebrow"></p><h2 id="preview-title"></h2></div><button id="close" type="button" autofocus>閉じる ×</button></div>
+    <div id="media"></div>
+    <p id="media-error" role="alert" hidden>プレビューを読み込めませんでした。元のページから確認してください。</p>
+    <div class="dialog-footer"><p id="preview-note"></p><a id="original" target="_blank" rel="noopener noreferrer">元のページを開く ↗</a></div>
+  </dialog>
+</body>
+</html>

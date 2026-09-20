@@ -1,0 +1,482 @@
+{
+  "checkedAt": "2026-09-20",
+  "collections": [
+    {
+      "id": "osmo",
+      "name": "Osmo",
+      "url": "https://www.osmo.supply/collection",
+      "format": "HTML / CSS / JS・Webflow",
+      "access": "実装コードは有料会員向け"
+    },
+    {
+      "id": "codrops",
+      "name": "Codrops",
+      "url": "https://tympanus.net/codrops/hub/",
+      "format": "実験・チュートリアル",
+      "access": "公開デモ / 実装時に個別の条件を確認"
+    },
+    {
+      "id": "smooth",
+      "name": "SmoothUI",
+      "url": "https://smoothui.dev/docs/components",
+      "format": "React / Motion / GSAP",
+      "access": "公開コンポーネント"
+    },
+    {
+      "id": "magic",
+      "name": "Magic UI",
+      "url": "https://magicui.design/docs/components",
+      "format": "React / Tailwind / Motion",
+      "access": "無料コンポーネント / Pro は別"
+    },
+    {
+      "id": "react",
+      "name": "React Bits",
+      "url": "https://reactbits.dev/get-started/index",
+      "format": "React / CSS または Tailwind",
+      "access": "MIT + Commons Clause / 再販売制限あり"
+    },
+    {
+      "id": "motion",
+      "name": "Motion Primitives",
+      "url": "https://motion-primitives.com/docs",
+      "format": "React / Motion / Tailwind",
+      "access": "MIT の公開コンポーネント"
+    },
+    {
+      "id": "aceternity",
+      "name": "Aceternity UI",
+      "url": "https://ui.aceternity.com/components",
+      "format": "React / Tailwind / Motion",
+      "access": "無料コンポーネント / Pro は別"
+    }
+  ],
+  "items": [
+    {
+      "id": "osmo-footer-parallax-effect",
+      "title": "Footer Parallax Effect",
+      "collection": "osmo",
+      "url": "https://www.osmo.supply/resource/footer-parallax-effect",
+      "sections": [
+        "Footer"
+      ],
+      "description": "本文の奥から、大きなフッターが現れます。今のフッターの比較用に。",
+      "preview": {
+        "type": "video",
+        "src": "https://osmo.b-cdn.net/resource-video/footer-parallax-effect-1440x900.mp4",
+        "poster": "https://osmo.b-cdn.net/resource-img/footer-parallax-effect-1440x900.avif"
+      }
+    },
+    {
+      "id": "codrops-16",
+      "title": "Sticky Grid Scroll",
+      "collection": "codrops",
+      "url": "https://tympanus.net/Tutorials/StickyGridScroll/",
+      "sections": [
+        "Works"
+      ],
+      "description": "画像のグリッドがスクロールで変化します。作品を一覧から大きく見せる場面に。",
+      "preview": {
+        "type": "video",
+        "src": "https://codrops-1f606.kxcdn.com/codrops/wp-content/uploads/2026/03/StickyGridScroll.mp4?x33418",
+        "poster": "https://codrops-1f606.kxcdn.com/codrops/wp-content/uploads/2026/03/theo-plawinski-sticky-grid-scroll-featured-image-400x300.webp?x33418"
+      }
+    },
+    {
+      "id": "smooth-hover-image-list",
+      "title": "Hover Image List",
+      "collection": "smooth",
+      "url": "https://smoothui.dev/docs/components/hover-image-list",
+      "sections": [
+        "Works",
+        "Notes"
+      ],
+      "description": "リストに触れると関連画像が現れます。文字主体の作品・記事一覧に。",
+      "preview": {
+        "type": "embed",
+        "src": "https://smoothui.dev/preview/hover-image-list?embed=1",
+        "poster": "previews/smooth-hover-image-list.jpg",
+        "kind": "公式デモ"
+      }
+    },
+    {
+      "id": "magic-text-animate",
+      "title": "Text Animate",
+      "collection": "magic",
+      "url": "https://magicui.design/docs/components/text-animate",
+      "sections": [
+        "Hero",
+        "About",
+        "Notes"
+      ],
+      "description": "文字・単語・行ごとの表示を選べます。見出しの動きを比較する候補です。",
+      "preview": {
+        "type": "embed",
+        "src": "https://magicui.design/docs/components/text-animate",
+        "poster": "previews/magic-text-animate.jpg",
+        "kind": "公式ページ"
+      }
+    },
+    {
+      "id": "react-tilted-card",
+      "title": "Tilted Card",
+      "collection": "react",
+      "url": "https://reactbits.dev/components/tilted-card",
+      "sections": [
+        "Works",
+        "About"
+      ],
+      "description": "ポインターに合わせてカードが傾きます。作品画像やプロフィールのアクセントに。",
+      "preview": {
+        "type": "embed",
+        "src": "https://reactbits.dev/components/tilted-card",
+        "poster": "previews/react-tilted-card.jpg",
+        "kind": "公式ページ"
+      }
+    },
+    {
+      "id": "motion-text-effect",
+      "title": "Text Effect",
+      "collection": "motion",
+      "url": "https://motion-primitives.com/docs/text-effect",
+      "sections": [
+        "About",
+        "Hero",
+        "Notes"
+      ],
+      "description": "文字の表示単位やぼかしを調整できます。今のテキスト演出の比較用に。",
+      "preview": {
+        "type": "embed",
+        "src": "https://motion-primitives.com/docs/text-effect",
+        "poster": "previews/motion-text-effect.jpg",
+        "kind": "公式ページ"
+      }
+    },
+    {
+      "id": "aceternity-timeline",
+      "title": "Timeline",
+      "collection": "aceternity",
+      "url": "https://ui.aceternity.com/components/timeline",
+      "sections": [
+        "Experience"
+      ],
+      "description": "スクロールに連動するタイムラインです。経歴や制作の過程を見せる場面に。",
+      "preview": {
+        "type": "embed",
+        "src": "https://ui.aceternity.com/components/timeline",
+        "poster": "previews/aceternity-timeline.jpg",
+        "kind": "公式ページ"
+      }
+    },
+    {
+      "id": "osmo-masked-text-reveal",
+      "title": "Masked Text Reveal (GSAP SplitText)",
+      "collection": "osmo",
+      "url": "https://www.osmo.supply/resource/masked-text-reveal",
+      "sections": [
+        "About",
+        "Hero",
+        "Notes"
+      ],
+      "description": "行のマスクから文字が現れます。見出しの入り方を整える候補です。",
+      "preview": {
+        "type": "video",
+        "src": "https://osmo.b-cdn.net/resource-video/masked-text-reveal-1440x900.mp4",
+        "poster": "https://osmo.b-cdn.net/resource-img/masked-text-reveal-1440x900.avif"
+      }
+    },
+    {
+      "id": "codrops-30",
+      "title": "Scroll-Based Layout Animations",
+      "collection": "codrops",
+      "url": "https://tympanus.net/Development/ScrollBasedLayoutAnimations/",
+      "sections": [
+        "Works",
+        "Hero"
+      ],
+      "description": "スクロールに合わせてレイアウトを変えます。作品一覧と詳細をつなぐ候補です。",
+      "preview": {
+        "type": "video",
+        "src": "https://codrops-1f606.kxcdn.com/codrops/wp-content/uploads/demovideos/87299_Scroll%20Based%20Layout%20Animations.mp4?x33418",
+        "poster": "https://codrops-1f606.kxcdn.com/codrops/wp-content/uploads/2023/07/scrollbased-400x300.jpg?x33418"
+      }
+    },
+    {
+      "id": "smooth-scrollable-card-stack",
+      "title": "Scrollable Card Stack",
+      "collection": "smooth",
+      "url": "https://smoothui.dev/docs/components/scrollable-card-stack",
+      "sections": [
+        "Works",
+        "Experience"
+      ],
+      "description": "スクロールでカードを送れます。作品や経歴をコンパクトに見せる候補です。",
+      "preview": {
+        "type": "embed",
+        "src": "https://smoothui.dev/preview/scrollable-card-stack?embed=1",
+        "poster": "previews/smooth-scrollable-card-stack.jpg",
+        "kind": "公式デモ"
+      }
+    },
+    {
+      "id": "magic-bento-grid",
+      "title": "Bento Grid",
+      "collection": "magic",
+      "url": "https://magicui.design/docs/components/bento-grid",
+      "sections": [
+        "Works",
+        "About"
+      ],
+      "description": "大小の枠を組み合わせたグリッドです。作品やスキルをまとめる候補です。",
+      "preview": {
+        "type": "embed",
+        "src": "https://magicui.design/docs/components/bento-grid",
+        "poster": "previews/magic-bento-grid.jpg",
+        "kind": "公式ページ"
+      }
+    },
+    {
+      "id": "react-circular-gallery",
+      "title": "Circular Gallery",
+      "collection": "react",
+      "url": "https://reactbits.dev/components/circular-gallery",
+      "sections": [
+        "Works",
+        "Hero"
+      ],
+      "description": "画像を曲線に沿って送るギャラリーです。ビジュアル主体の作品一覧に。",
+      "preview": {
+        "type": "embed",
+        "src": "https://reactbits.dev/components/circular-gallery",
+        "poster": "previews/react-circular-gallery.jpg",
+        "kind": "公式ページ"
+      }
+    },
+    {
+      "id": "motion-animated-group",
+      "title": "Animated Group",
+      "collection": "motion",
+      "url": "https://motion-primitives.com/docs/animated-group",
+      "sections": [
+        "Works",
+        "Notes"
+      ],
+      "description": "要素が順番に現れます。作品・記事カードの表示をそろえる候補です。",
+      "preview": {
+        "type": "embed",
+        "src": "https://motion-primitives.com/docs/animated-group",
+        "poster": "previews/motion-animated-group.jpg",
+        "kind": "公式ページ"
+      }
+    },
+    {
+      "id": "aceternity-container-scroll-animation",
+      "title": "Container Scroll Animation",
+      "collection": "aceternity",
+      "url": "https://ui.aceternity.com/components/container-scroll-animation",
+      "sections": [
+        "Hero",
+        "Works"
+      ],
+      "description": "傾いた画面がスクロールで起き上がります。作品の画面を大きく見せる導入に。",
+      "preview": {
+        "type": "embed",
+        "src": "https://ui.aceternity.com/components/container-scroll-animation",
+        "poster": "previews/aceternity-container-scroll-animation.jpg",
+        "kind": "公式ページ"
+      }
+    },
+    {
+      "id": "osmo-image-to-background-zoom",
+      "title": "Image to Background (Zoom)",
+      "collection": "osmo",
+      "url": "https://www.osmo.supply/resource/image-to-background-zoom",
+      "sections": [
+        "Hero",
+        "Works"
+      ],
+      "description": "小さな画像が背景へ広がります。冒頭から作品紹介へつなぐ場面に。",
+      "preview": {
+        "type": "video",
+        "src": "https://osmo.b-cdn.net/resource-video/image-to-background-zoom-1440x900.mp4",
+        "poster": "https://osmo.b-cdn.net/resource-img/image-to-background-zoom-1440x900.avif"
+      }
+    },
+    {
+      "id": "codrops-31",
+      "title": "On-Scroll 3D Stack Motion Effect",
+      "collection": "codrops",
+      "url": "https://tympanus.net/Development/3DStackMotion/",
+      "sections": [
+        "Works"
+      ],
+      "description": "画像が奥行きを持って重なります。作品の切り替えに立体感を加える候補です。",
+      "preview": {
+        "type": "video",
+        "src": "https://codrops-1f606.kxcdn.com/codrops/wp-content/uploads/demovideos/87275_On-Scroll%203D%20Stack%20Motion%20Effect.mp4?x33418",
+        "poster": "https://codrops-1f606.kxcdn.com/codrops/wp-content/uploads/2024/03/3dstackmotion-400x300.jpg?x33418"
+      }
+    },
+    {
+      "id": "smooth-magnetic-button",
+      "title": "Magnetic Button",
+      "collection": "smooth",
+      "url": "https://smoothui.dev/docs/components/magnetic-button",
+      "sections": [
+        "Contact",
+        "Footer"
+      ],
+      "description": "ポインターを追いかけるボタンです。連絡先の主なリンクに。",
+      "preview": {
+        "type": "embed",
+        "src": "https://smoothui.dev/preview/magnetic-button?embed=1",
+        "poster": "previews/smooth-magnetic-button.jpg",
+        "kind": "公式デモ"
+      }
+    },
+    {
+      "id": "osmo-stacking-cards-3d-css",
+      "title": "Stacking Cards 3D (CSS)",
+      "collection": "osmo",
+      "url": "https://www.osmo.supply/resource/stacking-cards-3d-css",
+      "sections": [
+        "Works",
+        "Notes"
+      ],
+      "description": "カードが立体的に重なります。作品や記事を一枚ずつ見せる場面に。",
+      "preview": {
+        "type": "video",
+        "src": "https://osmo.b-cdn.net/resource-video/stacking-cards-3d-css-1440x900-v3.mp4",
+        "poster": "https://osmo.b-cdn.net/resource-img/sticky-cards-3d-css-1440x900-v2.avif"
+      }
+    },
+    {
+      "id": "codrops-42",
+      "title": "Some More On-Scroll Typography Animations",
+      "collection": "codrops",
+      "url": "https://tympanus.net/Development/OnScrollTypographyAnimations/index2.html",
+      "sections": [
+        "About",
+        "Hero"
+      ],
+      "description": "複数のスクロール文字演出を比較できます。自己紹介の大見出しに。",
+      "preview": {
+        "type": "video",
+        "src": "https://codrops-1f606.kxcdn.com/codrops/wp-content/uploads/demovideos/87317_Some%20More%20On%20Scroll%20Typography%20Animations.mp4?x33418",
+        "poster": "https://codrops-1f606.kxcdn.com/codrops/wp-content/uploads/2023/02/onscrollvol2-400x300.jpg?x33418"
+      }
+    },
+    {
+      "id": "smooth-scroll-image-reveal",
+      "title": "Scroll Image Reveal",
+      "collection": "smooth",
+      "url": "https://smoothui.dev/docs/components/scroll-image-reveal",
+      "sections": [
+        "Hero",
+        "Works"
+      ],
+      "description": "スクロールで画像が現れます。章の開始に大きなビジュアルを置く場面に。",
+      "preview": {
+        "type": "embed",
+        "src": "https://smoothui.dev/preview/scroll-image-reveal?embed=1",
+        "poster": "previews/smooth-scroll-image-reveal.jpg",
+        "kind": "公式デモ"
+      }
+    },
+    {
+      "id": "osmo-sticky-features",
+      "title": "Sticky Features",
+      "collection": "osmo",
+      "url": "https://www.osmo.supply/resource/sticky-features",
+      "sections": [
+        "Works",
+        "About"
+      ],
+      "description": "説明とビジュアルを固定しながら切り替えます。作品の特徴の紹介に。",
+      "preview": {
+        "type": "video",
+        "src": "https://osmo.b-cdn.net/resource-video/sticky-features-1440x900.mp4",
+        "poster": "https://osmo.b-cdn.net/resource-img/sticky-features-1440x900.avif"
+      }
+    },
+    {
+      "id": "codrops-82",
+      "title": "Folder Preview Ideas",
+      "collection": "codrops",
+      "url": "https://tympanus.net/Development/FolderPreviewIdeas/",
+      "sections": [
+        "Works",
+        "Notes"
+      ],
+      "description": "フォルダーから内容の画像が展開します。今のウィンドウの作品アイコンに。",
+      "preview": {
+        "type": "video",
+        "src": "https://codrops-1f606.kxcdn.com/codrops/wp-content/uploads/demovideos/87520_Folder%20Preview%20Ideas.mp4?x33418",
+        "poster": "https://codrops-1f606.kxcdn.com/codrops/wp-content/uploads/2017/05/FolderPreviewIdeas_Featured-300x225.png?x33418"
+      }
+    },
+    {
+      "id": "osmo-stacking-cards-parallax",
+      "title": "Stacking Cards Parallax",
+      "collection": "osmo",
+      "url": "https://www.osmo.supply/resource/stacking-cards-parallax",
+      "sections": [
+        "Works",
+        "Experience"
+      ],
+      "description": "スクロールでカードが積み重なります。作品や経歴を順にたどる場面に。",
+      "preview": {
+        "type": "video",
+        "src": "https://osmo.b-cdn.net/resource-video/stacking-cards-parallax-1440x900.mp4",
+        "poster": "https://osmo.b-cdn.net/resource-img/stacking-cards-parallax-1440x900.avif"
+      }
+    },
+    {
+      "id": "codrops-20",
+      "title": "Coding the Sliced Image Hover Effect from Quai Network",
+      "collection": "codrops",
+      "url": "https://tympanus.net/Tutorials/ClipHoverEffect/",
+      "sections": [
+        "Works",
+        "Contact"
+      ],
+      "description": "画像を分割して切り替えるホバーです。作品リンクのアクセントに。",
+      "preview": {
+        "type": "video",
+        "src": "https://codrops-1f606.kxcdn.com/codrops/wp-content/uploads/demovideos/87303_Coding%20the%20Sliced%20Image%20Hover%20Effect%20from%20Quai%20Network.mp4?x33418",
+        "poster": "https://codrops-1f606.kxcdn.com/codrops/wp-content/uploads/2023/06/cliphoverslices_featured-400x300.gif?x33418"
+      }
+    },
+    {
+      "id": "osmo-step-by-step-timeline",
+      "title": "Step-by-step Timeline",
+      "collection": "osmo",
+      "url": "https://www.osmo.supply/resource/step-by-step-timeline",
+      "sections": [
+        "Experience"
+      ],
+      "description": "段階ごとに進むタイムラインです。経歴や制作過程を整理する候補です。",
+      "preview": {
+        "type": "video",
+        "src": "https://osmo.b-cdn.net/resource-video/step-by-step-timeline-1440x900.mp4",
+        "poster": "https://osmo.b-cdn.net/resource-img/step-by-step-timeline-1440x900.avif"
+      }
+    },
+    {
+      "id": "osmo-directional-list-hover",
+      "title": "Directional List Hover",
+      "collection": "osmo",
+      "url": "https://www.osmo.supply/resource/directional-list-hover",
+      "sections": [
+        "Notes",
+        "Contact"
+      ],
+      "description": "ポインターの方向に反応するリストです。記事や連絡先のリンクに。",
+      "preview": {
+        "type": "video",
+        "src": "https://osmo.b-cdn.net/resource-video/directional-list-hover-1440x900.mp4",
+        "poster": "https://osmo.b-cdn.net/resource-img/directional-list-hover-1440x900.avif"
+      }
+    }
+  ]
+}
