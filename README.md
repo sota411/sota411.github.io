@@ -32,7 +32,7 @@ python3 -m http.server 8765 --bind 127.0.0.1
 
 `http://127.0.0.1:8765/` で確認できます。[Space](https://spacefs.com/) の配置とスクロールの流れを参考に、既存のプロフィールと作品で画面を構成しています。白い冒頭に名前と傾けた作品画像を置き、下端の小さなウィンドウがスクロールに合わせて拡大します。ウィンドウ内のフォルダーは各章へ、作品のアイコンはその作品の詳細紹介へ移動します。
 
-Projectsでは、公開中の [sota411.me](https://sota411.me/) の作品紹介を参考に、画面幅いっぱいの画像と左下の白いタイトルで4作品を縦に並べています。メニューの「Projects」は `#project-details` へ直接移動し、「Workspace」は冒頭のウィンドウへ移動します。「Internship」は `#internship` に対応します。
+Projectsには、公開中の [sota411.me](https://sota411.me/) の「制作物」を移しています。番号付きの画像がスクロールで重なり、その下にはホバーとキーボードフォーカスで画像が現れる作品一覧があります。作品の順序、明朝体、紙の質感を引き継ぎ、本文は16px以上に保っています。画像の重なりにはCSSの `position: sticky` を使い、動きを止めた場合や短い画面では通常の縦並びに戻します。メニューの「Projects」は `#project-details` へ直接移動し、「Workspace」は冒頭のウィンドウへ移動します。「Internship」は `#internship` に対応します。
 
 黒背景の画像・文章の切り替えはインターンシップ欄で使います。qia、hopscotch、CARTA、BASE、SmartHR、朝日信用金庫の6社をスクロールで順に表示し、下部の社名からも選べます。ロゴは白い面に元の色・形で表示します。qiaの期間と本文は既存の内容を保持しています。追加5社は正式名称と参加プログラムを掲載し、担当内容はキャリア設計の正本、プログラムの説明は公式情報を根拠にしています。詳細は [出典記録](img/companies/SOURCES.md) を参照してください。
 
@@ -53,6 +53,7 @@ Playwright CLI を使える環境では、プレビューを起動した後に�
 ```bash
 playwright-cli -s=weave open http://127.0.0.1:8765
 playwright-cli -s=weave run-code --filename=site-test/weave-readability-check.js
+playwright-cli -s=weave run-code --filename=site-test/weave-projects-check.js
 playwright-cli -s=weave run-code --filename=site-test/weave-browser-check.js
 playwright-cli -s=weave run-code --filename=site-test/weave-design-check.js
 playwright-cli -s=weave run-code --filename=site-test/weave-scroll-check.js

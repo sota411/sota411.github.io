@@ -135,9 +135,13 @@ function scrollToTarget(hash, behavior = 'instant') {
   const index = internships.findIndex(internship => `#${internship.id}` === hash);
   const project = projects.find(project => `#${project.id}` === hash);
   if (index < 0 && !project && !['#works', '#project-details', '#internship'].includes(hash)) return false;
+  // Sticky cards report their pinned position; navigation needs their original position.
+  const projectTop = project ? scrollY + project.parentElement.getBoundingClientRect().top
+    + projects.slice(0, projects.indexOf(project)).reduce((height, item) => height + item.offsetHeight, 0) : 0;
   const top = hash === '#works' ? innerHeight * .67
     : index >= 0 && internshipPinned ? trackTop + trackTravel * (index + .12) / internships.length
     : hash === '#internship' ? trackTop
+    : project ? projectTop - 100
     : scrollY + document.querySelector(hash).getBoundingClientRect().top - 100;
   scrollTo({ top, behavior });
   return true;

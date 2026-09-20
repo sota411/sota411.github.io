@@ -126,22 +126,65 @@ html[data-motion='on'] .text-reveal > span { opacity: var(--text-progress, 1); t
 .skills-grid h4 { font-size: 2.125rem; letter-spacing: -.035em; }
 .skills-grid p { color: var(--muted); font-size: 1rem; line-height: 1.9; }
 
-.project-track { position: relative; padding-block: 40px 80px; }
-.project-stage { position: relative; background: var(--ink); color: white; }
-.project-section-heading { padding-inline: 40px; margin-bottom: 45px; font-size: 3rem; letter-spacing: -.045em; }
-.project { position: relative; display: grid; align-items: end; min-height: 61svh; padding: 60px max(40px, 4.17vw); isolation: isolate; scroll-margin-top: 100px; }
-.project-copy { position: relative; z-index: 1; max-width: 58rem; pointer-events: none; }
-.project-copy a { pointer-events: auto; }
-.project-copy h3 { font: 500 clamp(1.75rem, 3vw, 3rem)/1.2 var(--sans); letter-spacing: -.035em; overflow-wrap: anywhere; }
-.project-kind { margin-top: 14px; font-size: 1rem; }
-.project-year { font-size: .875rem; margin-bottom: 14px; }
-.project-copy .button { min-height: 44px; margin-top: 20px; padding: 0; border: 0; border-radius: 0; background: none; color: white; text-decoration: underline; text-underline-offset: 5px; }
-.project-source { display: inline-flex; align-items: center; min-height: 44px; margin-left: 24px; font-size: .875rem; text-decoration: underline; text-underline-offset: 5px; }
-.project-image { position: absolute; inset: 0; z-index: 0; display: block; overflow: hidden; }
-.project-image::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, #0002 15%, #000b 60%, #000e); pointer-events: none; }
-.project-image picture, .project-image img { width: 100%; height: 100%; }
-.project-image img { object-fit: cover; }
-.project-image:focus-visible { outline-offset: -6px; }
+/* Published sota411.me Works: sticky image cards followed by a hover-preview list. */
+.project-track { position: relative; isolation: isolate; padding-block: 70px 100px; background: #f0ece6; color: #141414; font-family: 'Noto Serif JP', 'Yu Mincho', '游明朝', serif; }
+.project-track::after { content: ''; position: absolute; inset: 0; z-index: 5; pointer-events: none; opacity: .28; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' seed='5' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E") repeat; background-size: 200px 200px; filter: contrast(1.15); }
+.project-section-heading { width: 91.66667%; margin: 0 auto 4.39815vw; }
+.project-section-heading > p { display: flex; align-items: center; gap: 10px; font-size: .875rem; }
+.project-section-heading > p::before, .project-number::before { content: ''; display: inline-block; width: 5px; height: 5px; background: currentColor; }
+.project-section-heading h2 { margin-top: 8px; padding-top: 2.02546vw; border-top: 1px solid #ccc; font-size: 2.5rem; font-weight: 500; letter-spacing: .08em; line-height: 1.4; }
+.project-stage { position: relative; }
+.project { position: relative; scroll-margin-top: 100px; }
+html[data-motion='on'] .project { position: sticky; top: calc(var(--project-index) * max(2.89352vw, 2rem)); }
+/* Keep every focused card visible when navigating through the stack with Tab. */
+html .project-stage:has(.project:focus-within) .project { position: relative; top: auto; }
+.project-destination { position: relative; display: grid; align-items: end; min-height: max(40.625vw, 28rem); padding: 80px 4.16667vw 8.85417vw; background: #333; color: white; }
+.project-number { position: absolute; z-index: 2; top: 1rem; left: 4.16667vw; display: flex; align-items: center; gap: 10px; font-size: .875rem; line-height: 1; }
+.project-image { position: absolute; inset: 0; overflow: clip; }
+.project-image::after { content: ''; position: absolute; inset: 0; background: #0009; pointer-events: none; }
+.project-image picture, .project-image img, .project-preview picture, .project-preview img { display: block; width: 100%; height: 100%; }
+.project-image img, .project-preview img { object-fit: cover; }
+.project-image img { transition: transform .6s; }
+.project-destination:is(:hover, :focus-visible) .project-image img { transform: scale(1.05); }
+.project-destination:focus-visible { outline-offset: -6px; }
+.project-copy { position: relative; z-index: 1; padding-right: 5rem; }
+.project-label { font-size: .875rem; line-height: 1.4; }
+.project-copy h3 { margin-top: 8px; font-size: clamp(1.5rem, 1.85185vw, 2.5rem); font-weight: 700; line-height: 1.4; letter-spacing: .04em; overflow-wrap: anywhere; }
+.project-kind { margin-top: 1.1vw; font-size: 1rem; line-height: 1.6; }
+.project-year { position: absolute; right: 0; bottom: 0; font-size: .875rem; }
+.project-list { position: relative; margin: 0; padding: 0; list-style: none; }
+.project-row { position: relative; border-bottom: 1px solid #ccc; }
+.project-row-link { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.25fr) .4fr 1.5rem; align-items: center; gap: 2rem; padding: 1.44676vw 4.16667vw; transition: background .4s; }
+.project-row-link:is(:hover, :focus-visible) { background: #e9edf3; }
+.project-row-title { position: relative; display: block; overflow: clip; margin-top: 8px; font-size: 1rem; font-weight: 700; line-height: 1.5; }
+.project-row-title > span { display: block; transition: translate .4s; }
+.project-row-title > span[aria-hidden] { position: absolute; inset: 0; translate: 0 120%; }
+.project-row-link:is(:hover, :focus-visible) .project-row-title > span:first-child { translate: 0 -120%; }
+.project-row-link:is(:hover, :focus-visible) .project-row-title > span[aria-hidden] { translate: 0 0; }
+.project-row-tools { font-size: 1rem; line-height: 1.6; }
+.project-row-year { font-size: .875rem; }
+.project-row-arrow { font-size: 1.5rem; }
+.project-preview { position: absolute; z-index: 3; top: -2.31481vw; left: 51.44676vw; width: 23.15vw; aspect-ratio: 400 / 247; opacity: 0; scale: .75; clip-path: inset(100% 0 0); pointer-events: none; transition: opacity .6s, scale .8s, clip-path .6s; }
+.project-row-link:is(:hover, :focus-visible) .project-preview { opacity: 1; scale: 1; clip-path: inset(0); }
+.project-source { display: inline-flex; align-items: center; min-height: 44px; margin: 24px 4.16667vw 0; font-size: .875rem; text-decoration: underline; text-underline-offset: 5px; }
+@media (max-width: 1024px) {
+  .project-section-heading { margin-bottom: 12.9771vw; }
+  .project-section-heading h2 { padding-top: 4.07125vw; font-size: 2rem; }
+  html[data-motion='on'] .project { top: calc(var(--project-index) * max(9.16031vw, 2rem)); }
+  .project-destination { min-height: max(80svh, 30rem); padding-bottom: min(22.53521svh, 48.85496vw); }
+  .project-copy { position: static; padding-right: 0; }
+  .project-copy > :not(.project-year) { position: relative; }
+  .project-copy h3 { font-size: 1.5rem; letter-spacing: .08em; }
+  .project-kind { margin-top: 4.07125vw; }
+  .project-year { top: 1rem; right: 4.16667vw; bottom: auto; line-height: 1; }
+  .project-row-link { grid-template-columns: minmax(0, 1fr) 1.5rem; gap: 12px; padding: 20px 4.16667vw; }
+  .project-row-heading, .project-row-tools, .project-row-year { grid-column: 1; }
+  .project-row-arrow { grid-column: 2; grid-row: 1 / 4; }
+  .project-preview { display: none; }
+}
+@media (max-height: 640px) {
+  html[data-motion='on'] .project { position: relative; top: auto; }
+}
 .internship-track { position: relative; padding: 40px; scroll-margin-top: 0; }
 .internship-stage { position: relative; background: var(--ink); color: white; border-radius: 24px; overflow: clip; }
 .internship-heading { padding: 50px 7% 0; }
@@ -271,9 +314,6 @@ html[data-motion='off'] *, html[data-motion='off'] *::before { transition: none 
   .skills-grid > div { display: block; padding-block: 26px; }
   .skills-grid h4 { font-size: 1.5625rem; margin-bottom: 12px; }
   .skills-grid p { font-size: 1rem; }
-  .project-section-heading { padding-inline: 20px; font-size: 2.25rem; margin-bottom: 30px; }
-  .project { min-height: 560px; padding: 40px 20px; }
-  .project-copy h3 { font-size: 1.75rem; }
   .internship-track { padding-inline: 20px; }
   .internship-heading { padding-inline: 20px; }
   .internship-heading h2 { font-size: 1.25rem; }

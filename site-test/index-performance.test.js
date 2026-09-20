@@ -95,7 +95,7 @@ describe('トップページの表示性能契約', () => {
 
   it('外部フォントを描画ブロックせずに読み込み、JavaScript無効時も同じ書体を使う', () => {
     const fontUrl =
-      'https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap';
+      'https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&family=Noto+Serif+JP:wght@400;500;700&display=swap';
 
     expect(html).toContain(
       `<link rel="preload" href="${fontUrl}" as="style" onload="this.onload=null;this.rel='stylesheet'">`,
@@ -138,10 +138,11 @@ describe('トップページの表示性能契約', () => {
         picture.includes(`src="img/${fallback}"`),
       );
 
-      expect(matchingPictures).toHaveLength(3);
+      expect(matchingPictures).toHaveLength(4);
       expect(matchingPictures[0]).toContain('sizes="24vw"');
       expect(matchingPictures[1]).toContain('sizes="100px"');
       expect(matchingPictures[2]).toContain('sizes="100vw"');
+      expect(matchingPictures[3]).toContain('sizes="23.15vw"');
     },
   );
 
