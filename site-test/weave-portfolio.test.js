@@ -43,4 +43,14 @@ describe('Spaceを参考にしたポートフォリオ', () => {
     for (const value of ['日本工学院八王子専門学校', '20歳（2006年生まれ）', '一人旅行、メイクアップ', 'qia株式会社', '2024.12', '2026.02', '硬筆五段', '毛筆五段', 'JANOG56']) expect(html.replace(/<[^>]+>/g, '')).toContain(value);
     expect(html).toContain('href="mailto:sikre04@gmail.com"');
   });
+  it('6社のインターンシップをローカルのロゴとともに掲載する', () => {
+    const entries = [...html.matchAll(/<article class="internship" id="internship-([^"]+)">([\s\S]*?)<\/article>/g)];
+    expect(entries.map(entry => entry[1])).toEqual(['qia', 'hopscotch', 'carta', 'base', 'smarthr', 'asahi']);
+    for (const [, , entry] of entries) {
+      const image = entry.match(/<img[^>]+src="([^"]+)"/);
+      expect(image).not.toBeNull();
+      expect(existsSync(new URL(image[1], root))).toBe(true);
+      expect(entry).toContain('公式サイト');
+    }
+  });
 });

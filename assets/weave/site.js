@@ -4,17 +4,18 @@ const motionButton = document.querySelector('#motion-toggle');
 const menu = document.querySelector('#site-menu');
 const nav = document.querySelector('.site-nav');
 const workspace = document.querySelector('.workspace-track');
-const projectTrack = document.querySelector('.project-track');
-const projectStage = document.querySelector('.project-stage');
+const internshipTrack = document.querySelector('.internship-track');
+const internshipStage = document.querySelector('.internship-stage');
 const projects = [...document.querySelectorAll('.project')];
-const steps = [...document.querySelectorAll('.project-steps a')];
+const internships = [...document.querySelectorAll('.internship')];
+const steps = [...document.querySelectorAll('.internship-steps a')];
 const files = [...document.querySelectorAll('.file-link')];
 const textReveals = [...document.querySelectorAll('.text-reveal, .article-text-reveal')];
 const footer = document.querySelector('.site-footer');
 const clamp = n => Math.max(0, Math.min(1, n));
 let paused = false;
 let frame = 0;
-let activeProject = -1;
+let activeInternship = -1;
 let trackTop = 0;
 let trackTravel = 1;
 let dirty = true;
@@ -63,18 +64,18 @@ const scans = [...document.querySelectorAll('[data-sig]')].map(element => {
   return scan;
 });
 function measure() {
-  trackTop = scrollY + projectTrack.getBoundingClientRect().top;
-  trackTravel = Math.max(1, projectTrack.offsetHeight - projectStage.offsetHeight);
+  trackTop = scrollY + internshipTrack.getBoundingClientRect().top;
+  trackTravel = Math.max(1, internshipTrack.offsetHeight - internshipStage.offsetHeight);
   dirty = false;
 }
-function selectProject(index) {
-  if (index === activeProject) return;
-  activeProject = index;
-  projects.forEach((project, i) => {
-    project.classList.toggle('is-active', i === index);
-    project.inert = !reducedMotion.matches && i !== index;
-    if (!reducedMotion.matches && i !== index) project.setAttribute('aria-hidden', 'true');
-    else project.removeAttribute('aria-hidden');
+function selectInternship(index) {
+  if (index === activeInternship) return;
+  activeInternship = index;
+  internships.forEach((internship, i) => {
+    internship.classList.toggle('is-active', i === index);
+    internship.inert = !reducedMotion.matches && i !== index;
+    if (!reducedMotion.matches && i !== index) internship.setAttribute('aria-hidden', 'true');
+    else internship.removeAttribute('aria-hidden');
     if (i === index) steps[i].setAttribute('aria-current', 'true');
     else steps[i].removeAttribute('aria-current');
   });
@@ -95,8 +96,8 @@ function render(force = false) {
     root.style.setProperty('--hero-shift', `${reducedMotion.matches ? 0 : -Math.min(scrollY, innerHeight) * .2}px`);
     root.style.setProperty('--hero-opacity', reducedMotion.matches ? 1 : 1 - clamp(progress * 1.5));
     const entering = reducedMotion.matches ? 0 : clamp((scrollY - trackTop) / (innerHeight * .4));
-    projectStage.style.setProperty('--stage-bleed', `${entering * (smallScreen ? 20 : 40)}px`);
-    projectStage.style.setProperty('--stage-radius', `${24 * (1 - entering)}px`);
+    internshipStage.style.setProperty('--stage-bleed', `${entering * (smallScreen ? 20 : 40)}px`);
+    internshipStage.style.setProperty('--stage-radius', `${24 * (1 - entering)}px`);
     for (const text of textReveals) {
       const progress = clamp((innerHeight * .88 - text.getBoundingClientRect().top) / (innerHeight * .2));
       text.style.setProperty('--text-progress', (1 - (1 - progress) ** 3).toFixed(4));
@@ -116,8 +117,8 @@ function render(force = false) {
     scan.element.style.setProperty('--wash-progress', scan.progress.toFixed(4));
     scan.element.toggleAttribute('data-painted', scan.progress > 0);
   }
-  const index = Math.min(projects.length - 1, Math.floor(clamp((scrollY - trackTop) / trackTravel) * projects.length));
-  selectProject(index);
+  const index = Math.min(internships.length - 1, Math.floor(clamp((scrollY - trackTop) / trackTravel) * internships.length));
+  selectInternship(index);
   const selectedFile = Math.min(files.length - 1, Math.floor(clamp((scrollY - innerHeight * .67) / (workspace.offsetHeight - innerHeight * 1.67)) * files.length));
   files.forEach((file, i) => file.classList.toggle('is-selected', scrollY > innerHeight * .75 && i === selectedFile));
 }
@@ -127,9 +128,13 @@ function queueRender() {
 function scrollToTarget(hash, behavior = 'instant') {
   if (!hash || reducedMotion.matches) return false;
   if (dirty) measure();
-  const index = projects.findIndex(project => `#${project.id}` === hash);
-  if (index < 0 && hash !== '#works') return false;
-  const top = hash === '#works' ? innerHeight * .67 : trackTop + trackTravel * (index + .12) / projects.length;
+  const index = internships.findIndex(internship => `#${internship.id}` === hash);
+  const project = projects.find(project => `#${project.id}` === hash);
+  if (index < 0 && !project && !['#works', '#project-details', '#internship'].includes(hash)) return false;
+  const top = hash === '#works' ? innerHeight * .67
+    : index >= 0 ? trackTop + trackTravel * (index + .12) / internships.length
+    : hash === '#internship' ? trackTop
+    : scrollY + document.querySelector(hash).getBoundingClientRect().top - 100;
   scrollTo({ top, behavior });
   return true;
 }
@@ -159,7 +164,7 @@ function applyMotionPreference() {
   motionButton.textContent = paused || reducedMotion.matches ? 'Motion off　▷' : 'Motion on　Ⅱ';
   motionButton.disabled = reducedMotion.matches;
   motionButton.title = reducedMotion.matches ? '端末の設定に合わせて動きを抑えています' : '';
-  activeProject = -1;
+  activeInternship = -1;
   dirty = true;
   render();
 }

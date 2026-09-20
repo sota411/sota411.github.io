@@ -5,6 +5,7 @@ async page => {
   const errors = [];
   const onError = error => errors.push(error.message);
   const menu = async () => { await page.locator('.menu-toggle').click(); };
+  await page.route('**/*', route => route.continue());
   page.on('pageerror', onError);
   try {
     await page.emulateMedia({ reducedMotion: 'no-preference' });
@@ -16,6 +17,15 @@ async page => {
     await page.locator('.menu-toggle').focus();
     await page.keyboard.press('Enter');
     check(await page.locator('#site-menu').isVisible(), 'Keyboard opens the native menu.');
+    check(await page.locator('#site-menu a[href="#project-details"]').count() === 1, 'The hamburger menu links directly to Projects.');
+    await page.locator('#site-menu a[href="#project-details"]').focus();
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => {
+      const top = document.querySelector('#project-details').getBoundingClientRect().top;
+      return top >= 0 && top < innerHeight * .6;
+    });
+    check(await page.locator('.project').evaluateAll(els => els.every(el => !el.inert && getComputedStyle(el).visibility === 'visible')), 'Project details remain in normal reading order.');
+    await menu();
     await page.keyboard.press('Escape');
     check(await page.locator('.menu-toggle').evaluate(el => el === document.activeElement), 'Escape restores focus to the menu button.');
     await menu();
@@ -29,17 +39,32 @@ async page => {
     await page.keyboard.press('Escape');
     await page.locator('.file-link[href="#project-mac"]').focus();
     await page.keyboard.press('Enter');
-    await page.waitForFunction(() => document.querySelector('#project-mac').classList.contains('is-active'));
+    await page.waitForFunction(() => Math.abs(document.querySelector('#project-mac').getBoundingClientRect().top - 100) < 2);
     await page.waitForTimeout(700);
     check(await page.locator('#project-mac .project-destination').getAttribute('href') === 'https://github.com/sota411/denpaninngenn_adb', 'Preserve the project destination.');
     await page.keyboard.press('Tab');
     check(await page.evaluate(() => !!document.activeElement.closest('#project-mac')), 'After opening a project, keyboard navigation continues in that project.');
+    await menu();
+    await page.locator('#site-menu a[href="#internship"]').focus();
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => Math.abs(document.querySelector('.internship-stage').getBoundingClientRect().top) < 2);
+    check(await page.locator('.internship').count() === 6, 'Include qia and the five new internship destinations.');
+    await page.locator('.internship-steps a[href="#internship-base"]').focus();
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => document.querySelector('#internship-base').classList.contains('is-active'));
+    await page.keyboard.press('Tab');
+    check(await page.evaluate(() => !!document.activeElement.closest('#internship-base')), 'Company selection continues keyboard navigation inside that internship.');
 
     await menu();
     const height = await page.evaluate(() => document.documentElement.scrollHeight);
     await page.locator('#motion-toggle').click();
     check(await page.evaluate(() => document.documentElement.dataset.motion === 'off'), 'Pause motion.');
     check(await page.evaluate(() => document.documentElement.scrollHeight) === height, 'Pause preserves page height.');
+    await page.keyboard.press('Escape');
+    await page.locator('.internship-steps a[href="#internship-smarthr"]').click();
+    await page.waitForFunction(() => document.querySelector('#internship-smarthr').classList.contains('is-active'));
+    check(await page.locator('#internship-smarthr .internship-logo img').evaluate(el => el.complete && el.naturalWidth > 0), 'Company selection and logo loading still work while paused.');
+    await menu();
     await page.locator('#site-menu a[href="#articles"]').click();
     const total = await page.locator('.article-card').count();
     check(await page.locator('.article-card:visible').count() === 3, 'Initially show three notes.');
@@ -64,6 +89,7 @@ async page => {
     await page.reload();
     check(await page.locator('#motion-toggle').isDisabled(), 'Respect reduced motion.');
     check(await page.locator('.project').evaluateAll(els => els.every(el => !el.inert && getComputedStyle(el).visibility === 'visible')), 'All projects remain accessible with reduced motion.');
+    check(await page.locator('.internship').evaluateAll(els => els.every(el => !el.inert && getComputedStyle(el).visibility === 'visible')), 'All internships remain accessible with reduced motion.');
     check(await page.locator('.sig-color').evaluateAll(els => els.every(el => getComputedStyle(el).visibility === 'hidden')), 'Reduced motion retains ink-only artwork.');
     const staticContext = await page.context().browser().newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
     try {
@@ -71,6 +97,7 @@ async page => {
       await staticPage.goto(base);
       check(await staticPage.locator('.article-card:visible').count() === total, 'All notes are available without JavaScript.');
       check(await staticPage.locator('.project:visible').count() === 4, 'All projects are available without JavaScript.');
+      check(await staticPage.locator('.internship:visible').count() === 6, 'All internships are available without JavaScript.');
       check(await staticPage.locator('#motion-toggle').isHidden(), 'Hide the inactive motion control.');
       await staticPage.locator('.menu-toggle').click();
       check(await staticPage.locator('#site-menu').isVisible(), 'Native menu works without JavaScript.');
