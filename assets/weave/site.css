@@ -127,7 +127,7 @@ html[data-motion='on'] .text-reveal > span { opacity: var(--text-progress, 1); t
 .skills-grid p { color: var(--muted); font-size: 1rem; line-height: 1.9; }
 
 /* Published sota411.me Works: sticky image cards followed by a hover-preview list. */
-.project-track { position: relative; isolation: isolate; padding-block: 0 100px; background: #f0ece6; color: #141414; font-family: 'Noto Serif JP', 'Yu Mincho', '游明朝', serif; }
+.project-track { position: relative; isolation: isolate; padding-block: 0 100px; background: #f0ece6; color: #141414; }
 .project-track::after { content: ''; position: absolute; inset: 0; z-index: 5; pointer-events: none; opacity: .28; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' seed='5' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E") repeat; background-size: 200px 200px; filter: contrast(1.15); }
 /* The original heading sits above the paper texture used by the project content. */
 .project-section-heading { position: relative; z-index: 6; margin: 0; padding: 40px 40px 45px; background: var(--paper); color: var(--ink); font: 500 3rem/1.8 var(--sans); letter-spacing: -.045em; }
