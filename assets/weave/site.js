@@ -9,6 +9,8 @@ const projectStage = document.querySelector('.project-stage');
 const projects = [...document.querySelectorAll('.project')];
 const steps = [...document.querySelectorAll('.project-steps a')];
 const files = [...document.querySelectorAll('.file-link')];
+const textReveals = [...document.querySelectorAll('.text-reveal, .article-text-reveal')];
+const footer = document.querySelector('.site-footer');
 const clamp = n => Math.max(0, Math.min(1, n));
 let paused = false;
 let frame = 0;
@@ -95,6 +97,14 @@ function render(force = false) {
     const entering = reducedMotion.matches ? 0 : clamp((scrollY - trackTop) / (innerHeight * .4));
     projectStage.style.setProperty('--stage-bleed', `${entering * (smallScreen ? 20 : 40)}px`);
     projectStage.style.setProperty('--stage-radius', `${24 * (1 - entering)}px`);
+    for (const text of textReveals) {
+      const progress = clamp((innerHeight * .88 - text.getBoundingClientRect().top) / (innerHeight * .2));
+      text.style.setProperty('--text-progress', (1 - (1 - progress) ** 3).toFixed(4));
+    }
+    const footerBounds = footer.getBoundingClientRect();
+    const footerTravel = Math.min(footerBounds.height, innerHeight);
+    const footerProgress = clamp((innerHeight - footerBounds.top) / footerTravel);
+    footer.style.setProperty('--footer-y', `${-footerTravel * (1 - footerProgress)}px`);
     for (const scan of scans) {
       const bounds = scan.element.getBoundingClientRect();
       scan.progress = reducedMotion.matches ? 0 : scan.hero ? clamp(scrollY / (innerHeight * .8)) : clamp((innerHeight * .45 - bounds.top) / (innerHeight * .35));

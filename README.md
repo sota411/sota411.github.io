@@ -37,6 +37,8 @@ python3 -m http.server 8765 --bind 127.0.0.1
 
 記事は初めに3件を表示し、ボタンで全件の表示と折り畳みを切り替えます。JavaScript が無効でも全件を閲覧できます。作品のリンク先、プロフィールの事実、記事の生成用領域は引き継いでいます。
 
+About の見出しは、スクロールに合わせて上の行から順に現れます。Notes の見出しと記事の文字も、画面に入る位置で少しずつ表示します。ページ末尾ではフッターが本文の奥から現れ、逆スクロールで元の位置へ戻ります。いずれも既存のスクロール処理と CSS で実装しています。「Motion off」、端末の動きの軽減設定、JavaScript 無効時には通常表示になり、キーボードで選んだ記事やフッターのリンクもすぐに表示します。
+
 レイアウトと動きは、このサイトの HTML・CSS・JavaScript で実装しています。画像には既存の作品素材と線画を使い、新しい実行時依存は追加していません。彩色は SVG のマスク、画面の変形は CSS transform を使い、スクロールの更新を requestAnimationFrame にまとめています。
 
 Playwright CLI を使える環境では、プレビューを起動した後に操作と表示を確認できます。
@@ -46,10 +48,13 @@ playwright-cli -s=weave open http://127.0.0.1:8765
 playwright-cli -s=weave run-code --filename=site-test/weave-browser-check.js
 playwright-cli -s=weave run-code --filename=site-test/weave-design-check.js
 playwright-cli -s=weave run-code --filename=site-test/weave-scroll-check.js
+playwright-cli -s=weave run-code --filename=site-test/weave-text-footer-check.js
 playwright-cli -s=weave close
 ```
 
 メニューと作品のキーボード操作、記事の展開、動きの停止、逆スクロール、動きの軽減、JavaScript 無効時の閲覧を検査します。表示検証では冒頭とウィンドウの位置・大きさ、幅320〜1536pxでの横はみ出し、短い画面での作品の収まりを確認します。画面画像は `output/playwright/space-local/` に保存します。実機でのタッチ操作は別途確認が必要です。
+
+テキストとフッターの検証では、行ごとの表示、逆スクロール、キーボード操作、動きの停止を確認し、PC・スマートフォン幅での画面画像を `output/playwright/text-footer/` に保存します。見せ方は [Motion Primitives の Text Effect](https://motion-primitives.com/docs/text-effect) と [Osmo の Footer Parallax Effect](https://www.osmo.supply/collection) を参考にしています。
 
 SHIG の [52](https://www.sociomedia.co.jp/9519) を下端に見えるウィンドウの手がかりに、[64](https://www.sociomedia.co.jp/9711) を逆スクロールで元に戻る動きに反映しています。
 

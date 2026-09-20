@@ -110,6 +110,9 @@ html[data-scroll-scene] .workspace-caption { position: absolute; top: calc(var(-
 .about-section { padding-block: 230px 120px; }
 .about-statement { display: grid; grid-template-columns: 1.45fr .65fr; gap: 10%; align-items: start; }
 .about-statement h2 { font-size: clamp(28px, 3.5vw, 50px); line-height: 1.55; letter-spacing: -.035em; font-weight: 500; }
+.text-reveal { display: block; overflow: clip; }
+.text-reveal > span { display: block; }
+html[data-motion='on'] .text-reveal > span { opacity: var(--text-progress, 1); transform: translateY(calc((1 - var(--text-progress, 1)) * 105%)); }
 .about-side .wash-art { width: 155px; margin-bottom: 25px; }
 .about-side p { font-size: 14px; color: var(--muted); line-height: 1.9; }
 .profile-facts { margin-top: 26px; font-size: 12px; color: var(--muted); }
@@ -172,6 +175,8 @@ html[data-scroll-scene] .project-steps { display: flex; position: absolute; left
 .article-card__desc { font-size: 12px; line-height: 1.9; color: var(--muted); margin-top: 14px; }
 .article-card__arrow { font-size: 22px; }
 .article-card:hover .article-card__title { text-decoration: underline; text-underline-offset: 4px; }
+html[data-motion='on'] .article-text-reveal > * { opacity: var(--text-progress, 1); transform: translateY(calc((1 - var(--text-progress, 1)) * 24px)); }
+html[data-motion='on'] .article-text-reveal:focus-within > * { opacity: 1; transform: none; }
 .more-notes { margin-top: 24px; }
 .contact-section { padding-bottom: 100px; }
 .contact-panel { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 640px; padding: 80px 20px; background: var(--ink); color: white; border-radius: 24px; text-align: center; }
@@ -179,6 +184,9 @@ html[data-scroll-scene] .project-steps { display: flex; position: absolute; left
 .contact-panel h2 { font-size: 48px; margin-top: 38px; letter-spacing: -.04em; }
 .contact-panel p { color: #a3a3a3; font-size: 14px; margin: 18px 0 30px; }
 .site-footer { border-top: 1px solid var(--line); overflow: clip; }
+.footer-inner { display: flow-root; }
+html[data-motion='on'] .footer-inner { transform: translateY(var(--footer-y, 0px)); }
+html[data-motion='on'] .site-footer:focus-within .footer-inner { transform: none; }
 .footer-top { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 10%; padding-block: 65px; }
 .footer-name { font-size: 24px; font-weight: 500; }
 .footer-top p { color: var(--muted); font-size: 13px; margin-top: 12px; }
