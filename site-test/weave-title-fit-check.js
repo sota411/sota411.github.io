@@ -11,23 +11,29 @@ async page => {
     await page.setViewportSize({width,height});
     await page.waitForTimeout(150);
     const titles = await page.locator('.project-copy h3').evaluateAll(els => els.map(el => {
-      const range=document.createRange();range.selectNodeContents(el.querySelector('.project-title-text'));
-      return {text:el.textContent,lines:range.getClientRects().length,width:range.getBoundingClientRect().width,available:el.clientWidth};
+      const walker=document.createTreeWalker(el,NodeFilter.SHOW_TEXT),boxes=[];
+      while(walker.nextNode()) {
+        const range=document.createRange();range.selectNodeContents(walker.currentNode);
+        boxes.push(...range.getClientRects());
+      }
+      return {text:el.textContent,oneLine:boxes.every((box,i)=>!i||box.left>=boxes[i-1].right-.5),width:boxes.at(-1).right-boxes[0].left,available:el.clientWidth};
     }));
-    check(titles.every(title => title.lines===1&&title.width<=title.available+.5), 'Every project title must fit on one line: ' + JSON.stringify({width,titles}));
+    check(titles.every(title => title.oneLine&&title.width<=title.available+.5), 'Every project title must fit on one line: ' + JSON.stringify({width,titles}));
     const baselines = await page.locator('.project-copy h3').evaluateAll(els => els.map(el => {
       const walker=document.createTreeWalker(el,NodeFilter.SHOW_TEXT), bottoms=[];
       while(walker.nextNode()) for(let i=0;i<walker.currentNode.length;i++) {
-        if(!/[A-Za-z]/.test(walker.currentNode.textContent[i])) continue;
         const range=document.createRange();range.setStart(walker.currentNode,i);range.setEnd(walker.currentNode,i+1);
         bottoms.push(range.getBoundingClientRect().bottom);
       }
-      return Math.max(...bottoms)-Math.min(...bottoms);
+      return Math.max(...[...el.textContent.matchAll(/[A-Za-z& ]+/g)].map(match=>{
+        const word=bottoms.slice(match.index,match.index+match[0].length);
+        return Math.max(...word)-Math.min(...word);
+      }));
     }));
-    check(baselines.every(spread=>spread<.1), 'Preserve the natural baseline within each title: '+JSON.stringify(baselines));
+    check(baselines.every(spread=>spread<.1), 'Preserve the natural baseline throughout each Latin run: '+JSON.stringify(baselines));
     check(await page.evaluate(() => document.documentElement.scrollWidth === innerWidth), 'No horizontal overflow at '+width);
     if (width === 390) loadedTypography = await page.locator('.project-copy h3').evaluateAll(els => els.map(el => ({
-      size:parseFloat(getComputedStyle(el).fontSize), padding:getComputedStyle(el).paddingBottom
+      size:parseFloat(getComputedStyle(el).fontSize), padding:[...el.querySelectorAll('.project-title-run')].map(run=>getComputedStyle(run).paddingBottom)
     })));
     for (const id of ['project-pad','project-valorant','project-mac','project-vscode']) {
       const card = page.locator('#'+id);
@@ -47,29 +53,38 @@ async page => {
       const clip = await card.evaluate(el=>{
         const title=el.querySelector('h3').getBoundingClientRect(), bottom=el.getBoundingClientRect().bottom;
         const y=Math.floor(title.top);
-        return {x:Math.floor(title.left),y,width:Math.floor(title.width),height:Math.ceil(bottom+32)-y,edge:bottom-y};
+        const walker=document.createTreeWalker(el.querySelector('h3'),NodeFilter.SHOW_TEXT),words=[];
+        const pattern=el.id==='project-pad'?/P&D|軽減率|bot/g:/\S(?:.*\S)?/g;
+        while(walker.nextNode()) for(const match of walker.currentNode.textContent.matchAll(pattern)) {
+          const range=document.createRange();range.setStart(walker.currentNode,match.index);range.setEnd(walker.currentNode,match.index+match[0].length);
+          const bounds=range.getBoundingClientRect();
+          words.push({text:match[0],left:bounds.left-Math.floor(title.left),right:bounds.right-Math.floor(title.left)});
+        }
+        return {x:Math.floor(title.left),y,width:Math.floor(title.width),height:Math.ceil(bottom+32)-y,edge:bottom-y,words};
       });
       let png;
       try {
-        const {edge,...area}=clip;
+        const {edge,words,...area}=clip;
         png=await page.screenshot({clip:area,scale:'css',path:'output/playwright/ink-'+id+'-'+width+'.png'});
       } finally { await probe.evaluate(el=>el.remove()); }
-      const gap = await page.evaluate(async ({png,edge}) => {
+      const gaps = await page.evaluate(async ({png,edge,words}) => {
         const bytes=Uint8Array.from(atob(png),char=>char.charCodeAt(0));
         const bitmap=await createImageBitmap(new Blob([bytes],{type:'image/png'}));
         const canvas=document.createElement('canvas'); canvas.width=bitmap.width;canvas.height=bitmap.height;
         const ctx=canvas.getContext('2d');ctx.drawImage(bitmap,0,0);bitmap.close();
         const pixels=ctx.getImageData(0,0,canvas.width,canvas.height).data;
-        for (let y=canvas.height-1;y>=0;y--) {
-          for (let x=0;x<canvas.width;x++) {
-            const i=(y*canvas.width+x)*4;
-            if(pixels[i]>64&&pixels[i+1]>64&&pixels[i+2]>64) return edge-y-1;
+        return words.map(word=>{
+          for (let y=canvas.height-1;y>=0;y--) {
+            for (let x=Math.max(0,Math.ceil(word.left));x<Math.min(canvas.width,Math.floor(word.right));x++) {
+              const i=(y*canvas.width+x)*4;
+              if(pixels[i]>64&&pixels[i+1]>64&&pixels[i+2]>64) return {text:word.text,gap:edge-y-1};
+            }
           }
-        }
-        return null;
-      },{png:png.toString('base64'),edge:clip.edge});
+          return {text:word.text,gap:null};
+        });
+      },{png:png.toString('base64'),edge:clip.edge,words:clip.words});
       // One reserved CSS pixel plus antialiasing and fractional edge rasterization.
-      check(gap!==null&&gap>=0&&gap<=3, 'Title ink stays inside the image and meets its edge: '+JSON.stringify({width,id,gap}));
+      check(gaps.every(({gap})=>gap!==null&&gap>=0&&gap<=3), 'Each Latin and Japanese run meets the image edge without clipping: '+JSON.stringify({width,id,gaps}));
       const heading = card.getByRole('heading', {level:3});
       check(await card.getByRole('heading',{level:3,name:await heading.textContent(),exact:true}).count()===1, 'Preserve the full accessible title.');
     }
@@ -88,8 +103,8 @@ async page => {
     await late.evaluate(()=>document.fonts.ready);
     await late.waitForFunction(expected=>[...document.querySelectorAll('.project-copy h3')].every((el,i)=>
       Math.abs(parseFloat(getComputedStyle(el).fontSize)-expected[i].size)<.1 &&
-      getComputedStyle(el).paddingBottom===expected[i].padding
+      [...el.querySelectorAll('.project-title-run')].every((run,j)=>getComputedStyle(run).paddingBottom===expected[i].padding[j])
     ),loadedTypography);
   } finally { releaseFonts();await context.close(); }
-  return 'PASS: one-line titles, natural baselines, no ink below image edges, full accessible names, 1440/390/320px and late font loading.';
+  return 'PASS: one-line titles, natural Latin baselines, Latin and Japanese ink edges without clipping, full accessible names, 1440/390/320px and late font loading.';
 }

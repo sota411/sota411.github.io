@@ -20,9 +20,16 @@ const projectTitles = projects.map(project => {
   const text = title.textContent;
   const line = document.createElement('span');
   line.className = 'project-title-text';
-  line.textContent = text;
+  const runs = text.split(/(\p{Script=Han}+)/u).filter(Boolean).map(text => {
+    const run = document.createElement('span');
+    run.className = 'project-title-run';
+    run.textContent = text;
+    line.append(run);
+    return run;
+  });
+  title.setAttribute('aria-label', text);
   title.replaceChildren(line);
-  return { title, line, text };
+  return { title, line, runs };
 });
 
 function fitProjectTitles() {
@@ -32,12 +39,14 @@ function fitProjectTitles() {
     return size * Math.min(1, title.clientWidth / line.getBoundingClientRect().width);
   });
   projectTitles.forEach(({ title }, i) => { title.style.fontSize = `${sizes[i]}px`; });
-  projectTitles.forEach(({ title, text }) => {
+  projectTitles.forEach(({ title, runs }) => {
     const style = getComputedStyle(title);
     titleMetrics.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
-    // CSS trims to the baseline; reserve the full ink below it, including CJK and g/p.
-    const descent = titleMetrics.measureText(text).actualBoundingBoxDescent;
-    title.style.setProperty('--title-descent', `${Math.ceil(Math.max(0, descent)) + 1}px`);
+    // Align script runs by their ink, preserving the baseline throughout each run.
+    runs.forEach(run => {
+      const descent = titleMetrics.measureText(run.textContent).actualBoundingBoxDescent;
+      run.style.setProperty('--title-descent', `${Math.ceil(Math.max(0, descent)) + 1}px`);
+    });
   });
 }
 let paused = false;

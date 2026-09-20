@@ -149,9 +149,9 @@ html .project-stage:has(.project:focus-within) .project { position: relative; to
 .project-label { font-size: .875rem; line-height: 1.4; }
 .project-copy .project-label { padding-right: 4rem; }
 .project-copy h3 { margin-top: 24px; font-size: clamp(3.25rem, 8vw, 9rem); font-weight: 700; line-height: 1; letter-spacing: -.055em; overflow-wrap: anywhere; }
-.project-title-text { white-space: nowrap; }
+.project-title-text { display: flex; align-items: flex-end; width: max-content; white-space: pre; }
 @supports (text-box: trim-end cap alphabetic) {
-  .project-copy h3 { text-box: trim-end cap alphabetic; padding-bottom: var(--title-descent, .25em); }
+  .project-title-run { text-box: trim-end cap alphabetic; padding-bottom: var(--title-descent, .25em); }
 }
 .project-kind { margin-top: 6px; font-size: 1rem; line-height: 1.6; }
 .project-year { position: absolute; right: 0; top: 0; font-size: .875rem; }
