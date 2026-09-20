@@ -34,7 +34,7 @@ python3 -m http.server 8765 --bind 127.0.0.1
 
 Projectsには、公開中の [sota411.me](https://sota411.me/) の「制作物」を移しています。番号付きの画像がスクロールで重なり、その下にはホバーとキーボードフォーカスで画像が現れる作品一覧があります。作品の順序と画像の質感を引き継ぎ、一覧は白背景にしています。書体はほかのセクションと同じ Google Sans / Noto Sans JP に統一し、本文は16px以上に保っています。画像の重なりにはCSSの `position: sticky` を使い、動きを止めた場合や短い画面では通常の縦並びに戻します。メニューの「Projects」は `#project-details` へ直接移動し、「Workspace」は冒頭のウィンドウへ移動します。「Internship」は `#internship` に対応します。
 
-画像上の作品名は、横幅に合わせて文字サイズを調整し、1行で表示します。漢字を含めた各文字の描画下端を画像の下端に揃えるため、標準の [TextMetrics](https://developer.mozilla.org/en-US/docs/Web/API/TextMetrics/actualBoundingBoxDescent) と実際の表示位置を測定します。フォントの読み込み後や画面幅の変更時に再計算し、読み上げ用の見出しには作品名全体を残します。JavaScriptが無効な場合も作品名を通常のテキストで読めます。
+画像上の作品名は、横幅に合わせて文字サイズを調整し、1行で表示します。文字の自然な並びを保ったまま、CSSの [text-box](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/text-box) で行末の余白を詰め、漢字やg・pが基準線より下に伸びる分を [TextMetrics](https://developer.mozilla.org/en-US/docs/Web/API/TextMetrics/actualBoundingBoxDescent) で測って確保します。字形が画像の外へ欠けないよう、描画用に1pxの余裕を設けています。フォントの読み込み後や画面幅の変更時に再計算します。作品名は通常の見出しテキストとして読み上げられ、JavaScriptが無効な場合も読めます。text-box未対応のブラウザでは余白を詰めずに表示します。
 
 黒背景の画像・文章の切り替えはインターンシップ欄で使います。qia、hopscotch、CARTA、BASE、SmartHR、朝日信用金庫の6社をスクロールで順に表示し、下部の社名からも選べます。ロゴは白い面に元の色・形で表示します。qiaの期間と本文は既存の内容を保持しています。追加5社は正式名称と参加プログラムを掲載し、担当内容はキャリア設計の正本、プログラムの説明は公式情報を根拠にしています。詳細は [出典記録](img/companies/SOURCES.md) を参照してください。
 

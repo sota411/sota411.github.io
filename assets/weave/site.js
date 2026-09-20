@@ -20,20 +20,9 @@ const projectTitles = projects.map(project => {
   const text = title.textContent;
   const line = document.createElement('span');
   line.className = 'project-title-text';
-  line.setAttribute('aria-hidden', 'true');
-  const glyphs = Array.from(text, character => {
-    const glyph = document.createElement('span');
-    glyph.className = 'project-title-glyph';
-    glyph.append(character);
-    const baseline = document.createElement('span');
-    baseline.className = 'project-title-baseline';
-    glyph.append(baseline);
-    line.append(glyph);
-    return { character, glyph, baseline };
-  });
-  title.setAttribute('aria-label', text);
+  line.textContent = text;
   title.replaceChildren(line);
-  return { title, line, glyphs };
+  return { title, line, text };
 });
 
 function fitProjectTitles() {
@@ -43,17 +32,13 @@ function fitProjectTitles() {
     return size * Math.min(1, title.clientWidth / line.getBoundingClientRect().width);
   });
   projectTitles.forEach(({ title }, i) => { title.style.fontSize = `${sizes[i]}px`; });
-  const shifts = projectTitles.flatMap(({ title, glyphs }) => {
+  projectTitles.forEach(({ title, text }) => {
     const style = getComputedStyle(title);
     titleMetrics.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
-    return glyphs.map(({ character, glyph, baseline }) => ({
-      glyph,
-      // Measure ink, not the line box: CJK strokes and Latin descenders differ.
-      shift: glyph.getBoundingClientRect().bottom - baseline.getBoundingClientRect().bottom
-        - titleMetrics.measureText(character).actualBoundingBoxDescent,
-    }));
+    // CSS trims to the baseline; reserve the full ink below it, including CJK and g/p.
+    const descent = titleMetrics.measureText(text).actualBoundingBoxDescent;
+    title.style.setProperty('--title-descent', `${Math.ceil(Math.max(0, descent)) + 1}px`);
   });
-  shifts.forEach(({ glyph, shift }) => { glyph.style.translate = `0 ${shift}px`; });
 }
 let paused = false;
 let frame = 0;
