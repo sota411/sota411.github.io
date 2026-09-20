@@ -127,25 +127,30 @@ html[data-motion='on'] .text-reveal > span { opacity: var(--text-progress, 1); t
 .skills-grid h4 { font-size: 34px; letter-spacing: -.035em; }
 .skills-grid p { color: var(--muted); font-size: 14px; line-height: 1.9; }
 
-.project-track { position: relative; padding: 40px; }
-.project-stage { position: relative; background: var(--ink); color: white; border-radius: 24px; overflow: clip; }
-.project { display: grid; grid-template-columns: .8fr 1.4fr; align-items: center; gap: 7%; padding: 120px 7%; min-height: 80svh; scroll-margin-top: 100px; }
-.project-copy h2 { font: 500 clamp(25px, 2.5vw, 38px)/1.2 var(--sans); letter-spacing: -.04em; }
-.project-kind { margin-top: 20px; color: #a3a3a3; font-size: 15px; }
-.project-year { color: #888; font-size: 12px; margin-bottom: 15px; }
-.project-copy .button { margin-top: 28px; }
+.project-track { padding: 100px 40px 140px; background: var(--ink); color: white; scroll-margin-top: 80px; }
+.project-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 24px; max-width: 1360px; margin: 0 auto 65px; }
+.project-heading h2 { font: 500 clamp(80px, 13vw, 180px)/.95 var(--sans); letter-spacing: -.07em; }
+.project-heading p { color: #a3a3a3; font-size: 12px; }
+.project-stage { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); align-items: start; gap: 110px 32px; max-width: 1360px; margin: auto; }
+.project { grid-column: 1/-1; min-width: 0; scroll-margin-top: 100px; }
+.project:nth-child(2) { grid-column: 1/8; }
+.project:nth-child(3) { grid-column: 9/-1; margin-top: 180px; }
+.project:nth-child(4) { grid-column: 3/12; }
+.project-copy { padding-top: 24px; }
+.project-copy h3 { max-width: 780px; font: 500 clamp(25px, 2.6vw, 38px)/1.2 var(--sans); letter-spacing: -.04em; }
+.project:first-child .project-copy h3 { font-size: clamp(28px, 3.4vw, 48px); }
+.project-kind { margin-top: 12px; color: #a3a3a3; font-size: 13px; }
+.project-year { color: #a3a3a3; font-size: 11px; margin-bottom: 10px; }
+.project-copy .button { margin-top: 18px; padding: 0; border: 0; border-bottom: 1px solid #666; border-radius: 0; background: transparent; color: white; }
+.project-copy .button:hover { border-color: white; }
 .project-source { display: inline-block; margin: 18px 0 0 16px; font-size: 12px; text-decoration: underline; text-underline-offset: 4px; color: #aaa; }
-.project-image { display: block; min-width: 0; border-radius: 16px; overflow: hidden; box-shadow: 0 25px 60px #0006; }
-.project-image img { width: 100%; aspect-ratio: 1.6; object-fit: cover; }
-.project-steps { display: none; }
-html[data-scroll-scene] .project-track { height: 480svh; padding-block: 0; }
-html[data-scroll-scene] .project-stage { position: sticky; top: 0; height: 100svh; margin-inline: calc(-1 * var(--stage-bleed, 0px)); border-radius: var(--stage-radius, 24px); }
-html[data-scroll-scene] .project { position: absolute; inset: 0; min-height: 0; opacity: 0; visibility: hidden; transform: translateY(25px); transition: opacity .35s, transform .5s; }
-html[data-scroll-scene] .project.is-active { visibility: visible; opacity: 1; transform: none; }
-html[data-scroll-scene] .project-steps { display: flex; position: absolute; left: 42%; right: 7%; bottom: 21%; gap: 8px; }
-.project-steps a { display: flex; align-items: center; flex: 1; height: 44px; }
-.project-steps a::before { content: ''; height: 3px; width: 100%; background: #333; border-radius: 4px; }
-.project-steps a[aria-current]::before { background: #bbb; }
+.project-image { display: block; overflow: clip; background: #171717; }
+.project-image img { width: 100%; }
+html[data-motion='on'] .project-image { clip-path: inset(calc((1 - var(--image-progress, 1)) * 8%) calc((1 - var(--image-progress, 1)) * 5%) 0); }
+html[data-motion='on'] .project-image img { transform: scale(calc(1.055 - var(--image-progress, 1) * .055)); }
+html[data-motion='on'] .project:focus-within .project-image { clip-path: none; }
+html[data-motion='on'] .project:focus-within .project-image img { transform: none; }
+.project-image:focus-visible { outline-offset: 6px; }
 
 .reading-width { width: min(1200px, calc(100% - 80px)); margin: 0 auto; }
 .experience-section { padding: 150px 0 120px; }
@@ -207,7 +212,8 @@ html[data-motion='off'] *, html[data-motion='off'] *::before { transition: none 
   .about-statement h2 { font-size: 32px; }
   .skills-grid > div { grid-template-columns: 1fr 1fr; gap: 6%; }
   .skills-grid h4 { font-size: 28px; }
-  .project { gap: 5%; padding-inline: 5%; }
+  .project-stage { gap: 80px 24px; }
+  .project:nth-child(3) { grid-column: 8/-1; margin-top: 140px; }
   .experience-layout { padding: 35px; }
 }
 @media (max-width: 700px) {
@@ -254,18 +260,16 @@ html[data-motion='off'] *, html[data-motion='off'] *::before { transition: none 
   .skills-grid > div { display: block; padding-block: 26px; }
   .skills-grid h4 { font-size: 25px; margin-bottom: 12px; }
   .skills-grid p { font-size: 13px; }
-  .project-track { padding-inline: 20px; }
-  html[data-scroll-scene] .project-track { height: 440svh; }
-  .project-stage { border-radius: 20px; }
-  .project { display: flex; flex-direction: column-reverse; justify-content: center; align-items: stretch; gap: 30px; padding: 95px 20px 75px; }
-  .project-image { flex: none; border-radius: 10px; }
-  .project-image img { aspect-ratio: 1.65; }
-  .project-copy h2 { font-size: 25px; }
-  .project-kind { font-size: 12px; margin-top: 12px; }
-  .project-year { font-size: 11px; margin-bottom: 10px; }
-  .project-copy .button { min-height: 42px; margin-top: 20px; padding-inline: 20px; font-size: 12px; }
+  .project-track { padding: 65px 20px 80px; }
+  .project-heading { display: block; margin-bottom: 38px; }
+  .project-heading p { margin-top: 22px; font-size: 11px; }
+  .project-stage { display: block; }
+  .project + .project { margin-top: 70px; }
+  .project-copy { padding-top: 20px; }
+  .project-copy h3 { font-size: 25px; }
+  .project-kind { font-size: 12px; }
+  .project-copy .button { font-size: 12px; }
   .project-source { margin: 14px 0 0 12px; font-size: 11px; }
-  html[data-scroll-scene] .project-steps { left: 20px; right: 20px; bottom: 12px; }
   .reading-width { width: calc(100% - 40px); }
   .experience-section { padding: 90px 0 40px; }
   .section-heading { margin-bottom: 40px; }

@@ -141,7 +141,7 @@ describe('トップページの表示性能契約', () => {
       expect(matchingPictures).toHaveLength(3);
       expect(matchingPictures[0]).toContain('sizes="24vw"');
       expect(matchingPictures[1]).toContain('sizes="100px"');
-      expect(matchingPictures[2]).toContain('sizes="(max-width: 700px) 90vw, 54vw"');
+      expect(matchingPictures[2]).toContain('sizes="(max-width: 700px) calc(100vw - 40px),');
     },
   );
 

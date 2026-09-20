@@ -4,20 +4,14 @@ const motionButton = document.querySelector('#motion-toggle');
 const menu = document.querySelector('#site-menu');
 const nav = document.querySelector('.site-nav');
 const workspace = document.querySelector('.workspace-track');
-const projectTrack = document.querySelector('.project-track');
-const projectStage = document.querySelector('.project-stage');
 const projects = [...document.querySelectorAll('.project')];
-const steps = [...document.querySelectorAll('.project-steps a')];
+const projectImages = [...document.querySelectorAll('.project-image')];
 const files = [...document.querySelectorAll('.file-link')];
 const textReveals = [...document.querySelectorAll('.text-reveal, .article-text-reveal')];
 const footer = document.querySelector('.site-footer');
 const clamp = n => Math.max(0, Math.min(1, n));
 let paused = false;
 let frame = 0;
-let activeProject = -1;
-let trackTop = 0;
-let trackTravel = 1;
-let dirty = true;
 if (!reducedMotion.matches) root.dataset.scrollScene = '';
 const svgNS = 'http://www.w3.org/2000/svg';
 function svgElement(name, attributes = {}) {
@@ -62,27 +56,9 @@ const scans = [...document.querySelectorAll('[data-sig]')].map(element => {
   });
   return scan;
 });
-function measure() {
-  trackTop = scrollY + projectTrack.getBoundingClientRect().top;
-  trackTravel = Math.max(1, projectTrack.offsetHeight - projectStage.offsetHeight);
-  dirty = false;
-}
-function selectProject(index) {
-  if (index === activeProject) return;
-  activeProject = index;
-  projects.forEach((project, i) => {
-    project.classList.toggle('is-active', i === index);
-    project.inert = !reducedMotion.matches && i !== index;
-    if (!reducedMotion.matches && i !== index) project.setAttribute('aria-hidden', 'true');
-    else project.removeAttribute('aria-hidden');
-    if (i === index) steps[i].setAttribute('aria-current', 'true');
-    else steps[i].removeAttribute('aria-current');
-  });
-}
 function render(force = false) {
   frame = 0;
   if (document.hidden) return;
-  if (dirty) measure();
   nav.classList.toggle('is-scrolled', scrollY > 100);
   if (!paused || reducedMotion.matches || force === true) {
     const progress = reducedMotion.matches ? 1 : clamp(scrollY / (innerHeight * .67));
@@ -94,9 +70,10 @@ function render(force = false) {
     workspace.style.setProperty('--preview-opacity', 1 - progress);
     root.style.setProperty('--hero-shift', `${reducedMotion.matches ? 0 : -Math.min(scrollY, innerHeight) * .2}px`);
     root.style.setProperty('--hero-opacity', reducedMotion.matches ? 1 : 1 - clamp(progress * 1.5));
-    const entering = reducedMotion.matches ? 0 : clamp((scrollY - trackTop) / (innerHeight * .4));
-    projectStage.style.setProperty('--stage-bleed', `${entering * (smallScreen ? 20 : 40)}px`);
-    projectStage.style.setProperty('--stage-radius', `${24 * (1 - entering)}px`);
+    for (const image of projectImages) {
+      const progress = clamp((innerHeight * .94 - image.getBoundingClientRect().top) / (innerHeight * .65));
+      image.style.setProperty('--image-progress', progress.toFixed(4));
+    }
     for (const text of textReveals) {
       const progress = clamp((innerHeight * .88 - text.getBoundingClientRect().top) / (innerHeight * .2));
       text.style.setProperty('--text-progress', (1 - (1 - progress) ** 3).toFixed(4));
@@ -116,8 +93,6 @@ function render(force = false) {
     scan.element.style.setProperty('--wash-progress', scan.progress.toFixed(4));
     scan.element.toggleAttribute('data-painted', scan.progress > 0);
   }
-  const index = Math.min(projects.length - 1, Math.floor(clamp((scrollY - trackTop) / trackTravel) * projects.length));
-  selectProject(index);
   const selectedFile = Math.min(files.length - 1, Math.floor(clamp((scrollY - innerHeight * .67) / (workspace.offsetHeight - innerHeight * 1.67)) * files.length));
   files.forEach((file, i) => file.classList.toggle('is-selected', scrollY > innerHeight * .75 && i === selectedFile));
 }
@@ -126,10 +101,9 @@ function queueRender() {
 }
 function scrollToTarget(hash, behavior = 'instant') {
   if (!hash || reducedMotion.matches) return false;
-  if (dirty) measure();
-  const index = projects.findIndex(project => `#${project.id}` === hash);
-  if (index < 0 && hash !== '#works') return false;
-  const top = hash === '#works' ? innerHeight * .67 : trackTop + trackTravel * (index + .12) / projects.length;
+  const project = projects.find(project => `#${project.id}` === hash);
+  if (!project && hash !== '#works') return false;
+  const top = hash === '#works' ? innerHeight * .67 : scrollY + project.getBoundingClientRect().top - 100;
   scrollTo({ top, behavior });
   return true;
 }
@@ -159,17 +133,15 @@ function applyMotionPreference() {
   motionButton.textContent = paused || reducedMotion.matches ? 'Motion off　▷' : 'Motion on　Ⅱ';
   motionButton.disabled = reducedMotion.matches;
   motionButton.title = reducedMotion.matches ? '端末の設定に合わせて動きを抑えています' : '';
-  activeProject = -1;
-  dirty = true;
   render();
 }
 motionButton.hidden = false;
 motionButton.addEventListener('click', () => { paused = !paused; applyMotionPreference(); });
 reducedMotion.addEventListener('change', applyMotionPreference);
 addEventListener('scroll', queueRender, { passive: true });
-addEventListener('resize', () => { dirty = true; queueRender(); }, { passive: true });
+addEventListener('resize', queueRender, { passive: true });
 document.addEventListener('visibilitychange', queueRender);
-new ResizeObserver(() => { dirty = true; queueRender(); }).observe(document.querySelector('#main'));
+new ResizeObserver(queueRender).observe(document.querySelector('#main'));
 const notes = [...document.querySelectorAll('.article-card')];
 const moreNotes = document.querySelector('.more-notes');
 if (notes.length > 3) {
@@ -181,7 +153,7 @@ if (notes.length > 3) {
     moreNotes.setAttribute('aria-expanded', String(expanded));
     moreNotes.textContent = expanded ? '記事を閉じる −' : 'すべての記事を表示 ＋';
     if (!expanded) document.querySelector('#articles-list').scrollIntoView({ behavior: 'instant' });
-    dirty = true; queueRender();
+    queueRender();
   });
 }
 applyMotionPreference();

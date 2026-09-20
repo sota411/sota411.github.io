@@ -5,7 +5,7 @@ sota411 の静的サイト用リポジトリです。ルートの `index.html` �
 ## 構成
 
 - `index.html`: ポートフォリオの本文です。作品、プロフィール、経歴は静的 HTML で配信し、記事一覧を `publish.py` で更新します。
-- `assets/weave/site.css`、`site.js`: レイアウト、ウィンドウの拡大、作品の切り替え、線画の彩色を扱います。
+- `assets/weave/site.css`、`site.js`: レイアウト、ウィンドウの拡大、作品画像の表示、線画の彩色を扱います。
 - `img/sig-weave.png`、`img/sig-11.png`、`img/sig-19.png`、`img/sig-20.png`: 選定した線画です。冒頭の画像群、About、Notes に配置しています。
 - `_astro/`: 記事ページなどが使用する既存の配信資産です。
 - `articles/`: 記事の Markdown、生成済み HTML、テンプレートを置きます。詳しくは `articles/README.md` を参照してください。
@@ -31,9 +31,11 @@ python3 -m http.server 8765 --bind 127.0.0.1
 
 `http://127.0.0.1:8765/` で確認できます。[Space](https://spacefs.com/) の配置とスクロールの流れを参考に、既存のプロフィールと作品で画面を構成しています。白い冒頭に名前と傾けた作品画像を置き、下端の小さなウィンドウがスクロールに合わせて拡大します。ウィンドウ内のフォルダーは各章へ、作品のアイコンは黒背景の詳細紹介へ移動します。
 
-作品紹介では4作品を順に切り替え、下の4本のバーでも作品を選べます。その後に経歴・資格、記事一覧、黒い Contact パネルが続きます。幅700px以下では冒頭の画像群を隠し、ウィンドウと作品紹介を縦画面に合わせます。フォントは Google Sans と Noto Sans JP、背景は白と黒、補助面は薄いグレーです。
+作品紹介は [Pell Mell](https://pellmell.fr/) と[制作チームの解説](https://tympanus.net/codrops/2026/03/27/pell-mell-crafting-a-visual-exploration-platform-with-editorial-rhythm/)を参考に、画像を大きく見せる構成にしています。先頭の横幅いっぱいの画像、左右の位置と大きさを変えた2作品、内側に寄せた最後の画像が続きます。画像の下に作品名・制作年・リンクを置き、スクロールに合わせて画像の切り抜きを広げ、拡大率を元に戻します。逆スクロールでは同じ位置の見え方に戻ります。
 
-中央のメニューはブラウザ標準の [Popover API](https://developer.mozilla.org/en-US/docs/Web/API/Popover_API) を使います。「Motion on」を押すと、ウィンドウの拡大と彩色をその位置で止めます。停止中も作品の選択と各章への移動は使えます。端末が動きの軽減を指定している場合と JavaScript が無効な場合は、4作品を通常の縦並びで表示します。線画は無彩色を保ちます。
+作品紹介の後には経歴・資格、記事一覧、黒い Contact パネルが続きます。幅700px以下では冒頭の画像群を隠し、作品紹介を1列に並べます。フォントは Google Sans と Noto Sans JP、背景は白と黒、補助面は薄いグレーです。
+
+中央のメニューはブラウザ標準の [Popover API](https://developer.mozilla.org/en-US/docs/Web/API/Popover_API) を使います。「Motion on」を押すと、ウィンドウの拡大と彩色をその位置で止め、作品画像は全体を表示します。停止中も作品と各章への移動は使えます。端末が動きの軽減を指定している場合と JavaScript が無効な場合も、すべての作品を通常のスクロールで閲覧でき、線画は無彩色を保ちます。作品にキーボードのフォーカスがある間も、その画像の全体を表示します。
 
 記事は初めに3件を表示し、ボタンで全件の表示と折り畳みを切り替えます。JavaScript が無効でも全件を閲覧できます。作品のリンク先、プロフィールの事実、記事の生成用領域は引き継いでいます。
 
@@ -52,11 +54,11 @@ playwright-cli -s=weave run-code --filename=site-test/weave-text-footer-check.js
 playwright-cli -s=weave close
 ```
 
-メニューと作品のキーボード操作、記事の展開、動きの停止、逆スクロール、動きの軽減、JavaScript 無効時の閲覧を検査します。表示検証では冒頭とウィンドウの位置・大きさ、幅320〜1536pxでの横はみ出し、短い画面での作品の収まりを確認します。画面画像は `output/playwright/space-local/` に保存します。実機でのタッチ操作は別途確認が必要です。
+メニューと作品のキーボード操作、記事の展開、動きの停止、逆スクロール、動きの軽減、JavaScript 無効時の閲覧を検査します。表示検証では冒頭とウィンドウの位置・大きさ、作品画像の大小と配置、画像下の説明、幅320〜1536pxでの横はみ出しを確認します。作品画像については、スクロールに連動する切り抜きと拡大率、逆スクロール、停止・フォーカス時の全体表示も検証します。画面画像は `output/playwright/space-local/` に保存します。実機でのタッチ操作は別途確認が必要です。
 
 テキストとフッターの検証では、行ごとの表示、逆スクロール、キーボード操作、動きの停止を確認し、PC・スマートフォン幅での画面画像を `output/playwright/text-footer/` に保存します。見せ方は [Motion Primitives の Text Effect](https://motion-primitives.com/docs/text-effect) と [Osmo の Footer Parallax Effect](https://www.osmo.supply/collection) を参考にしています。
 
-SHIG の [52](https://www.sociomedia.co.jp/9519) を下端に見えるウィンドウの手がかりに、[64](https://www.sociomedia.co.jp/9711) を逆スクロールで元に戻る動きに反映しています。
+SHIG の [52](https://www.sociomedia.co.jp/9519) を下端に見えるウィンドウの手がかりに、[64](https://www.sociomedia.co.jp/9711) を逆スクロールで元に戻る動きに、[85](https://www.sociomedia.co.jp/9816) を作品画像と説明の整列に反映しています。
 
 Cloudflare Worker の開発と deploy は次の npm script を使います。
 

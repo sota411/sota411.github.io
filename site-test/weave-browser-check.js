@@ -29,7 +29,7 @@ async page => {
     await page.keyboard.press('Escape');
     await page.locator('.file-link[href="#project-mac"]').focus();
     await page.keyboard.press('Enter');
-    await page.waitForFunction(() => document.querySelector('#project-mac').classList.contains('is-active'));
+    await page.waitForFunction(() => Math.abs(document.querySelector('#project-mac').getBoundingClientRect().top - 100) < 2);
     await page.waitForTimeout(700);
     check(await page.locator('#project-mac .project-destination').getAttribute('href') === 'https://github.com/sota411/denpaninngenn_adb', 'Preserve the project destination.');
     await page.keyboard.press('Tab');
@@ -64,6 +64,7 @@ async page => {
     await page.reload();
     check(await page.locator('#motion-toggle').isDisabled(), 'Respect reduced motion.');
     check(await page.locator('.project').evaluateAll(els => els.every(el => !el.inert && getComputedStyle(el).visibility === 'visible')), 'All projects remain accessible with reduced motion.');
+    check(await page.locator('.project-image').evaluateAll(els => els.every(el => getComputedStyle(el).clipPath === 'none' && getComputedStyle(el.querySelector('img')).transform === 'none')), 'Reduced motion shows full-size uncropped project images.');
     check(await page.locator('.sig-color').evaluateAll(els => els.every(el => getComputedStyle(el).visibility === 'hidden')), 'Reduced motion retains ink-only artwork.');
     const staticContext = await page.context().browser().newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
     try {
@@ -71,6 +72,7 @@ async page => {
       await staticPage.goto(base);
       check(await staticPage.locator('.article-card:visible').count() === total, 'All notes are available without JavaScript.');
       check(await staticPage.locator('.project:visible').count() === 4, 'All projects are available without JavaScript.');
+      check(await staticPage.locator('.project-image').evaluateAll(els => els.every(el => getComputedStyle(el).clipPath === 'none' && getComputedStyle(el.querySelector('img')).transform === 'none')), 'Project images need no JavaScript to be viewed.');
       check(await staticPage.locator('#motion-toggle').isHidden(), 'Hide the inactive motion control.');
       await staticPage.locator('.menu-toggle').click();
       check(await staticPage.locator('#site-menu').isVisible(), 'Native menu works without JavaScript.');
