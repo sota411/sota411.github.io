@@ -12,4 +12,16 @@
 
 qiaのロゴは既存の `img/qia.png` とWebP派生画像を継続使用しています。
 
-参加した事実はユーザーから提供された情報です。追加5社の参加時期・業務内容は提供されていないため掲載していません。hopscotchの参加先は、ユーザーから提示された公式URL（https://www.hopscotch.co.jp/）で確認済みです。
+## 社名と紹介文の根拠
+
+正式名称と公式情報は2026年9月20日に確認しました。
+
+| 参加先の正式名称 | 公式情報 | 掲載内容の根拠 |
+| --- | --- | --- |
+| ホップスコッチ株式会社 | [会社概要](https://www.hopscotch.co.jp/)、[採用情報](https://www.hopscotch.co.jp/recruit) | 参加先URL・長期インターンは本人から提供。LINE業務支援の担当範囲はキャリア設計の正本に基づきます。 |
+| 株式会社CARTA HOLDINGS | [企業情報](https://cartaholdings.co.jp/company/)、[Sunrise](https://techblog.cartaholdings.co.jp/sunrise) | 2026年3月・5日間、計測に基づく優先順位の整理、DB接続管理とCI/CDの担当は正本に基づきます。 |
+| BASE株式会社 | [会社概要](https://binc.jp/about/profile) | 「CTO直下型非公開インターン」は本人から提供。2026年7月・1週間、CLIの開発工程は正本に基づきます。社内システムの詳細は掲載していません。 |
+| 株式会社SmartHR | [会社情報](https://smarthr.co.jp/about/)、[28卒プロダクトエンジニア募集](https://recruit.smarthr.co.jp/newgrads/product-engineer/) | 参加プログラムは本人から提供。スクラム形式でWebアプリケーションを開発する5日間という説明は公式募集情報に基づきます。 |
+| 朝日信用金庫 | [公式サイト](https://www.asahi-shinkin.co.jp/)、[DXの取り組みとインターン紹介](https://www.asahi-shinkin.co.jp/saiyo/torikumi/torikumi3/) | 「DX体験1week」への参加は本人から提供。地域金融機関のDXを学ぶという説明は公式紹介に基づきます。 |
+
+キャリア設計では `type: canonical`・`status: active` の職歴と経験ノートを参照しました。個人の担当とプログラム全体の説明を分け、原資料や非公開の設計資料は複製していません。SmartHRと朝日信用金庫の参加回・制作物は未確認のため掲載していません。BASEの非公開プログラムと、朝日信用金庫の「DX体験1week」に対応する募集要項全文は公開情報から確認できていません。

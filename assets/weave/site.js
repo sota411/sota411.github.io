@@ -18,6 +18,7 @@ let frame = 0;
 let activeInternship = -1;
 let trackTop = 0;
 let trackTravel = 1;
+let internshipPinned = false;
 let dirty = true;
 if (!reducedMotion.matches) root.dataset.scrollScene = '';
 const svgNS = 'http://www.w3.org/2000/svg';
@@ -64,6 +65,9 @@ const scans = [...document.querySelectorAll('[data-sig]')].map(element => {
   return scan;
 });
 function measure() {
+  const pinned = getComputedStyle(internshipStage).position === 'sticky';
+  if (pinned !== internshipPinned) activeInternship = -1;
+  internshipPinned = pinned;
   trackTop = scrollY + internshipTrack.getBoundingClientRect().top;
   trackTravel = Math.max(1, internshipTrack.offsetHeight - internshipStage.offsetHeight);
   dirty = false;
@@ -73,8 +77,8 @@ function selectInternship(index) {
   activeInternship = index;
   internships.forEach((internship, i) => {
     internship.classList.toggle('is-active', i === index);
-    internship.inert = !reducedMotion.matches && i !== index;
-    if (!reducedMotion.matches && i !== index) internship.setAttribute('aria-hidden', 'true');
+    internship.inert = internshipPinned && i !== index;
+    if (internshipPinned && i !== index) internship.setAttribute('aria-hidden', 'true');
     else internship.removeAttribute('aria-hidden');
     if (i === index) steps[i].setAttribute('aria-current', 'true');
     else steps[i].removeAttribute('aria-current');
@@ -95,7 +99,7 @@ function render(force = false) {
     workspace.style.setProperty('--preview-opacity', 1 - progress);
     root.style.setProperty('--hero-shift', `${reducedMotion.matches ? 0 : -Math.min(scrollY, innerHeight) * .2}px`);
     root.style.setProperty('--hero-opacity', reducedMotion.matches ? 1 : 1 - clamp(progress * 1.5));
-    const entering = reducedMotion.matches ? 0 : clamp((scrollY - trackTop) / (innerHeight * .4));
+    const entering = internshipPinned ? clamp((scrollY - trackTop) / (innerHeight * .4)) : 0;
     internshipStage.style.setProperty('--stage-bleed', `${entering * (smallScreen ? 20 : 40)}px`);
     internshipStage.style.setProperty('--stage-radius', `${24 * (1 - entering)}px`);
     for (const text of textReveals) {
@@ -132,7 +136,7 @@ function scrollToTarget(hash, behavior = 'instant') {
   const project = projects.find(project => `#${project.id}` === hash);
   if (index < 0 && !project && !['#works', '#project-details', '#internship'].includes(hash)) return false;
   const top = hash === '#works' ? innerHeight * .67
-    : index >= 0 ? trackTop + trackTravel * (index + .12) / internships.length
+    : index >= 0 && internshipPinned ? trackTop + trackTravel * (index + .12) / internships.length
     : hash === '#internship' ? trackTop
     : scrollY + document.querySelector(hash).getBoundingClientRect().top - 100;
   scrollTo({ top, behavior });

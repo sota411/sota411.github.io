@@ -25,6 +25,15 @@ async page => {
       check(await page.evaluate(() => document.documentElement.scrollWidth === innerWidth), 'Page overflow at ' + width);
       await page.screenshot({ path: 'output/playwright/space-local/' + width + '-' + height + '-' + id + '.png' });
     }
+    if (height <= 640) {
+      check(await page.locator('.internship').evaluateAll(els => els.every(el => !el.inert && !el.hasAttribute('aria-hidden') && getComputedStyle(el).visibility === 'visible')), 'Short viewports expose all internships for normal reading.');
+      for (const id of ['qia', 'hopscotch', 'carta', 'base', 'smarthr', 'asahi']) {
+        await page.locator('#internship-' + id).scrollIntoViewIfNeeded();
+        check(await page.locator('#internship-' + id + ' .internship-logo img').evaluate(el => el.complete && el.naturalWidth > 0), 'Load logo in the normal reading layout.');
+        await page.screenshot({path: 'output/playwright/internship/' + width + '-' + height + '-' + id + '.png'});
+      }
+      continue;
+    }
     const travel = await page.locator('.internship-track').evaluate(el => ({ top: scrollY + el.getBoundingClientRect().top, distance: el.offsetHeight - el.querySelector('.internship-stage').offsetHeight }));
     for (let i = 0; i < 6; i++) {
       await page.evaluate(top => scrollTo({ top, behavior: 'instant' }), travel.top + travel.distance * (i + .15) / 6);

@@ -30,7 +30,8 @@ async page => {
   await move(noteTop - 780);
   const noteOpacity = (await opacity('.article-card__body'))[0];
   check(noteOpacity > 0 && noteOpacity < 1, 'Notes reveal gradually.');
-  await page.locator('.article-card').first().focus();
+  // Check focus visibility without starting a smooth focus scroll during later measurements.
+  await page.locator('.article-card').first().evaluate(el => el.focus({ preventScroll: true }));
   check((await opacity('.article-card__body'))[0] === 1, 'Keyboard focus reveals the complete note.');
   await page.locator('.article-card').first().evaluate(el => el.blur());
 
@@ -48,7 +49,7 @@ async page => {
     await page.screenshot({ path: 'output/playwright/text-footer/footer-full-' + width + '.png' });
     await move(halfway);
     check(Math.abs(await footerShift() - shift) < 1, 'Reverse scroll restores the footer at ' + width);
-    await page.locator('.footer-name').focus();
+    await page.locator('.footer-name').evaluate(el => el.focus({ preventScroll: true }));
     check(await footerShift() === 0, 'Keyboard focus reveals footer links.');
     await page.locator('.footer-name').evaluate(el => el.blur());
   }
