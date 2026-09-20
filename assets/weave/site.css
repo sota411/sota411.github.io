@@ -136,7 +136,7 @@ html[data-motion='on'] .text-reveal > span { opacity: var(--text-progress, 1); t
 html[data-motion='on'] .project { position: sticky; top: calc(var(--project-index) * max(2.89352vw, 2rem)); }
 /* Keep every focused card visible when navigating through the stack with Tab. */
 html .project-stage:has(.project:focus-within) .project { position: relative; top: auto; }
-.project-destination { position: relative; display: grid; align-items: end; min-height: max(40.625vw, 28rem); padding: 80px 4.16667vw 8.85417vw; background: #333; color: white; }
+.project-destination { position: relative; display: grid; align-items: end; min-height: max(40.625vw, 28rem); padding: 80px 4.16667vw 20px; background: #333; color: white; }
 .project-number { position: absolute; z-index: 2; top: 1rem; left: 4.16667vw; display: flex; align-items: center; gap: 10px; font-size: .875rem; line-height: 1; }
 .project-image { position: absolute; inset: 0; overflow: clip; }
 .project-image::after { content: ''; position: absolute; inset: 0; background: #0009; pointer-events: none; }
@@ -145,11 +145,12 @@ html .project-stage:has(.project:focus-within) .project { position: relative; to
 .project-image img { transition: transform .6s; }
 .project-destination:is(:hover, :focus-visible) .project-image img { transform: scale(1.05); }
 .project-destination:focus-visible { outline-offset: -6px; }
-.project-copy { position: relative; z-index: 1; padding-right: 5rem; }
+.project-copy { position: relative; z-index: 1; }
 .project-label { font-size: .875rem; line-height: 1.4; }
-.project-copy h3 { margin-top: 8px; font-size: clamp(1.5rem, 1.85185vw, 2.5rem); font-weight: 700; line-height: 1.4; letter-spacing: .04em; overflow-wrap: anywhere; }
-.project-kind { margin-top: 1.1vw; font-size: 1rem; line-height: 1.6; }
-.project-year { position: absolute; right: 0; bottom: 0; font-size: .875rem; }
+.project-copy .project-label { padding-right: 4rem; }
+.project-copy h3 { margin-top: 24px; font-size: clamp(3.25rem, 8vw, 9rem); font-weight: 700; line-height: 1; letter-spacing: -.055em; text-wrap: balance; overflow-wrap: anywhere; }
+.project-kind { margin-top: 6px; font-size: 1rem; line-height: 1.6; }
+.project-year { position: absolute; right: 0; top: 0; font-size: .875rem; }
 .project-list { position: relative; margin: 0; padding: 0; list-style: none; }
 .project-row { position: relative; border-bottom: 1px solid #ccc; }
 .project-row-link { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.25fr) .4fr 1.5rem; align-items: center; gap: 2rem; padding: 1.44676vw 4.16667vw; transition: background .4s; }
@@ -166,11 +167,11 @@ html .project-stage:has(.project:focus-within) .project { position: relative; to
 .project-row-link:is(:hover, :focus-visible) .project-preview { opacity: 1; scale: 1; clip-path: inset(0); }
 @media (max-width: 1024px) {
   html[data-motion='on'] .project { top: calc(var(--project-index) * max(9.16031vw, 2rem)); }
-  .project-destination { min-height: max(80svh, 30rem); padding-bottom: min(22.53521svh, 48.85496vw); }
-  .project-copy { position: static; padding-right: 0; }
+  .project-destination { min-height: max(80svh, 30rem); padding-bottom: 16px; }
+  .project-copy { position: static; }
   .project-copy > :not(.project-year) { position: relative; }
-  .project-copy h3 { font-size: 1.5rem; letter-spacing: .08em; }
-  .project-kind { margin-top: 4.07125vw; }
+  .project-copy .project-label { padding-right: 0; }
+  .project-copy h3 { margin-top: 20px; font-size: clamp(2.75rem, 12vw, 5.5rem); }
   .project-year { top: 1rem; right: 4.16667vw; bottom: auto; line-height: 1; }
   .project-row-link { grid-template-columns: minmax(0, 1fr) 1.5rem; gap: 12px; padding: 20px 4.16667vw; }
   .project-row-heading, .project-row-tools, .project-row-year { grid-column: 1; }
