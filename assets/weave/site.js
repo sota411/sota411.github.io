@@ -126,7 +126,8 @@ function render(force = false) {
   if (document.hidden) return;
   if (dirty) measure();
   nav.classList.toggle('is-scrolled', scrollY > 100);
-  if (!paused || reducedMotion.matches || force === true) {
+  const updateMotion = !paused || reducedMotion.matches || force === true;
+  if (updateMotion) {
     const progress = reducedMotion.matches ? 1 : clamp(scrollY / (innerHeight * .67));
     const smallScreen = innerWidth <= 700;
     const scale = smallScreen ? 1 : .27 + .73 * progress;
@@ -139,6 +140,10 @@ function render(force = false) {
     const entering = internshipPinned ? clamp((scrollY - trackTop) / (innerHeight * .4)) : 0;
     internshipStage.style.setProperty('--stage-bleed', `${entering * (smallScreen ? 20 : 40)}px`);
     internshipStage.style.setProperty('--stage-radius', `${24 * (1 - entering)}px`);
+  }
+  // Update window geometry before measuring the content revealed inside it.
+  renderFinderDemo(force);
+  if (updateMotion) {
     for (const text of textReveals) {
       const progress = clamp((innerHeight * .88 - text.getBoundingClientRect().top) / (innerHeight * .2));
       text.style.setProperty('--text-progress', (1 - (1 - progress) ** 3).toFixed(4));
@@ -155,7 +160,6 @@ function render(force = false) {
       scan.progress = reducedMotion.matches ? 0 : scan.hero ? clamp(scrollY / (innerHeight * .8)) : clamp((innerHeight * .45 - top) / (innerHeight * .35));
     }
   }
-  renderFinderDemo(force);
   for (const scan of scans) {
     if (!scan.ready) continue;
     scan.path.setAttribute('d', wavePath(scan.progress, scan.x, scan.y));
@@ -169,33 +173,37 @@ function queueRender() {
   if (!frame) frame = requestAnimationFrame(render);
 }
 function scrollToTarget(hash, behavior = 'instant') {
-  if (!hash || reducedMotion.matches) return false;
+  const target = document.getElementById(hash.slice(1));
+  if (!target) return false;
+  if (hash === '#about') directAboutNavigation = true;
   if (dirty) measure();
   const index = internships.findIndex(internship => `#${internship.id}` === hash);
   const project = projects.find(project => `#${project.id}` === hash);
-  if (index < 0 && !project && !['#works', '#project-details', '#internship'].includes(hash)) return false;
+  // Anchor positions must not follow the opening window's temporary transform.
+  let layoutTop = 0;
+  for (let element = target; element; element = element.offsetParent) layoutTop += element.offsetTop;
   // Sticky cards report their pinned position; navigation needs their original position.
   const projectTop = project ? scrollY + project.parentElement.getBoundingClientRect().top
     + projects.slice(0, projects.indexOf(project)).reduce((height, item) => height + item.offsetHeight, 0) : 0;
-  const top = hash === '#works' ? innerHeight * .67
+  const top = reducedMotion.matches ? layoutTop - 100
+    : hash === '#works' ? innerHeight * .67
     : index >= 0 && internshipPinned ? trackTop + trackTravel * (index + .12) / internships.length
     : hash === '#internship' ? trackTop
     : project ? projectTop - 100
-    : scrollY + document.querySelector(hash).getBoundingClientRect().top - 100;
-  scrollTo({ top, behavior });
+    : layoutTop - 100;
+  scrollTo({ top, behavior: reducedMotion.matches ? 'instant' : behavior });
   return true;
 }
 document.addEventListener('click', event => {
   if (event.defaultPrevented) return;
   const link = event.target.closest('a[href^="#"]');
   if (!link || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-  if (link.hash === '#about') directAboutNavigation = true;
   if (menu.matches(':popover-open')) menu.hidePopover();
   // Explicit navigation reveals the destination even when scroll motion is paused.
   if (paused) requestAnimationFrame(() => render(true));
   if (scrollToTarget(link.hash, paused || event.detail === 0 ? 'instant' : 'smooth')) {
     event.preventDefault();
-    history.pushState(null, '', link.hash);
+    if (location.hash !== link.hash) history.pushState(null, '', link.hash);
     if (event.detail === 0) {
       render();
       const target = document.querySelector(link.hash);

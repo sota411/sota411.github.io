@@ -8,6 +8,7 @@ sota411 の静的サイト用リポジトリです。ルートの `index.html` �
 - `assets/weave/site.css`、`site.js`: レイアウト、ウィンドウの拡大、インターンシップの切り替え、線画の彩色を扱います。
 - `img/companies/`: 参加先企業の公式ロゴを置きます。取得元は [SOURCES.md](img/companies/SOURCES.md) に記録しています。
 - `img/sig-19.png`、`img/sig-20.png`: 選定した線画です。Notes と About に配置しています。
+- `img/sig-11.png`: Contactに配置する横たわったシグの線画です。暗い背景に合わせてCSSで白い線にしています。
 - `img/discord-translate.svg`、`img/discord-translate-architecture.svg`: 翻訳Botの紹介用ビジュアルと、資料として保管している構成図です。[出典と表示例の説明](img/discord-translate-SOURCES.md)を参照してください。
 - `img/linkzip.png`、`img/linkzip-mobile.png`: 公開中のLinkZip StreamのPC・スマホ画面です。[出典](img/linkzip-SOURCES.md)を記録しています。
 - `_astro/`: 記事ページなどが使用する既存の配信資産です。
@@ -37,6 +38,8 @@ python3 -m http.server 8765 --bind 127.0.0.1
 ウィンドウが広がった後は、スクロールに合わせて描画用のカーソルがAboutフォルダーへ移動します。フォルダーの選択、濃いグレーのメニュー、Openのハイライトと押下を順に見せ、フォルダーの位置からAboutのウィンドウを開きます。内容を不透明なまま拡大し、タイトルバー・角丸の枠・影を持つウィンドウから、通常のAbout画面へつなぎます。About本文は複製せず、CSSのtransformとclip-pathで表示を変えています。スクロールを止めれば演出も止まり、戻せば逆再生します。自動スクロールは行いません。SHIG [63「画面の変化をアニメーションで表す」](https://www.sociomedia.co.jp/9675)と[64「トランジションは両方向につける」](https://www.sociomedia.co.jp/9711)に沿って、フォルダーと移動先をつないでいます。
 
 AboutとSkillsは独立したセクションです。About・Skills・資格・Notes・Contactには最低1画面分の高さを設け、Aboutの冒頭ではSkillsが同じ画面に入らない配置にしています。内容が多い場合はセクションの高さが伸び、通常のページスクロールで読み進められます。Skillsにはメインメニューとウィンドウのサイドバーからも移動できます。
+
+トップページと記事のメニューは、本文と同じWorkspace、About、Skills、Projects、Internship、Qualifications、Notes、Contactの順です。SHIG [59「ウェイファインディング」](https://www.sociomedia.co.jp/9623)に沿って、メニューからページ内の順番を把握できるようにしています。移動先は変形前のレイアウト位置を基準に計算し、Finderが開く途中でも同じ位置に移動します。ウィンドウの形を更新してから、その中の文字の表示状態を計算します。
 
 演出用のメニューとカーソルは読み上げ・操作の対象から外し、実際にフォルダーを操作すると演出を隠します。Motion off、動きを減らす端末設定、JavaScript無効時には演出を省き、通常のリンクで各セクションへ移動できます。
 
@@ -76,6 +79,7 @@ Playwright CLI を使える環境では、プレビューを起動した後に�
 playwright-cli -s=weave open http://127.0.0.1:8765
 playwright-cli -s=weave run-code --filename=site-test/weave-finder-check.js
 playwright-cli -s=weave run-code --filename=site-test/weave-finder-scene-check.js
+playwright-cli -s=weave run-code --filename=site-test/weave-menu-check.js
 playwright-cli -s=weave run-code --filename=site-test/weave-section-check.js
 playwright-cli -s=weave run-code --filename=site-test/weave-readability-check.js
 playwright-cli -s=weave run-code --filename=site-test/weave-projects-check.js

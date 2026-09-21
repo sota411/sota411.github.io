@@ -32,6 +32,15 @@ describe('Spaceを参考にしたポートフォリオ', () => {
     expect(html).toContain('popovertargetaction="hide"');
     for (const id of ['works', 'about', 'internship', 'articles', 'contact']) expect(html).toContain('href="#' + id + '"');
   });
+  it('トップと記事のメニューを実際のセクション順に揃える', () => {
+    const sections = ['works', 'about', 'skills', 'project-details', 'internship', 'certifications', 'articles', 'contact'];
+    const positions = sections.map(id => html.indexOf('id="' + id + '"'));
+    expect(positions).toEqual([...positions].sort((a, b) => a - b));
+    for (const source of [html, readFileSync(new URL('articles/_template.html', root), 'utf8')]) {
+      const menu = source.match(/<nav id="site-menu"[\s\S]*?<\/nav>/)[0];
+      expect([...menu.matchAll(/<a href="[^"#]*#([^"]+)"/g)].map(match => match[1])).toEqual(sections);
+    }
+  });
   it('静的HTMLから6作品に到達できる', () => {
     for (const id of ['project-vscode', 'project-valorant', 'project-mac', 'project-pad', 'project-discord-translate', 'project-linkzip']) {
       expect(html).toContain('id="' + id + '"');
