@@ -2,9 +2,18 @@
 async page => {
   const failures = [];
   const check = (condition, message) => { if (!condition) failures.push(message); };
-  const base = 'http://127.0.0.1:8765/';
+  const base = await page.evaluate(() => new URL('/', location.href).href);
+  const inkPosition = async target => {
+    await target.locator('[data-sig="20"]').evaluate(el => scrollTo({top:scrollY+el.getBoundingClientRect().top-innerHeight*.6,behavior:'instant'}));
+    await target.waitForTimeout(150);
+  };
+  const toggleMotion = async () => {
+    await page.locator('.menu-toggle').click();
+    await page.locator('#motion-toggle').click();
+    await page.keyboard.press('Escape');
+  };
   const coloredPixels = async (target, label) => {
-    const png = await target.locator('[data-sig="17"]').screenshot({ path: `output/playwright/initial-ink/${label}.png` });
+    const png = await target.locator('[data-sig="20"]').screenshot({ path: `output/playwright/initial-ink/${label}.png` });
     // Inspect rendered pixels, including the original ink image, not just mask state.
     return target.evaluate(async data => {
       const image = new Image();
@@ -24,45 +33,49 @@ async page => {
   };
   const noColor = async (target, label) => {
     const count = await coloredPixels(target, label);
-    check(count === 0, `${label}: found ${count} blue/red pixels before scrolling`);
+    check(count === 0, `${label}: found ${count} blue/red pixels before entering the artwork`);
   };
   await page.route('**/*', route => route.continue());
   await page.setViewportSize({ width: 1440, height: 960 });
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto(base);
-  await page.locator('[data-sig="17"][data-scan="ready"]').waitFor();
+  await page.locator('[data-sig="20"][data-scan="ready"]').waitFor();
+  await inkPosition(page);
   await noColor(page, 'initial');
   await page.waitForTimeout(1500);
   await noColor(page, 'idle');
   await page.mouse.wheel(0, 400);
   await page.waitForTimeout(300);
   check(await coloredPixels(page, 'after-wheel') > 100, 'Scrolling must reveal color');
-  const progress = await page.locator('[data-sig="17"]').evaluate(el => el.style.getPropertyValue('--wash-progress'));
-  await page.locator('#motion-toggle').click();
-  check(await page.locator('[data-sig="17"]').evaluate(el => el.style.getPropertyValue('--wash-progress')) === progress, 'Pause must retain the current wash, not complete it');
-  await page.locator('#motion-toggle').click();
-  await page.mouse.wheel(0, -1000);
+  const progress = await page.locator('[data-sig="20"]').evaluate(el => el.style.getPropertyValue('--wash-progress'));
+  await toggleMotion();
+  check(await page.locator('[data-sig="20"]').evaluate(el => el.style.getPropertyValue('--wash-progress')) === progress, 'Pause must retain the current wash, not complete it');
+  await toggleMotion();
+  await inkPosition(page);
   await page.waitForTimeout(300);
   await noColor(page, 'reverse');
   await page.reload();
-  await page.locator('[data-sig="17"][data-scan="ready"]').waitFor();
+  await page.locator('[data-sig="20"][data-scan="ready"]').waitFor();
+  await inkPosition(page);
   await noColor(page, 'reload-at-top');
-  await page.locator('#motion-toggle').click();
+  await toggleMotion();
   await noColor(page, 'paused-at-top');
 
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.reload();
-  await page.locator('[data-sig="17"][data-scan="ready"]').waitFor();
+  await page.locator('[data-sig="20"][data-scan="ready"]').waitFor();
+  await inkPosition(page);
   await noColor(page, 'reduced-motion');
   check(await page.evaluate(() => document.getAnimations().every(animation => animation.playState !== 'running')), 'Reduced motion must remain static');
   const staticContext = await page.context().browser().newContext({ javaScriptEnabled: false, viewport: { width: 1440, height: 960 } });
   try {
     const staticPage = await staticContext.newPage();
     await staticPage.goto(base);
-    await staticPage.locator('.sig-ink').first().evaluate(image => image.decode());
+    await inkPosition(staticPage);
+    await staticPage.locator('[data-sig="20"] .sig-ink').evaluate(image => image.decode());
     await noColor(staticPage, 'no-javascript');
   } finally { await staticContext.close(); }
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   if (failures.length) throw new Error(failures.join('\n'));
-  return 'PASS: actual initial pixels are monochrome in normal, paused, reduced-motion and no-JS views; scrolling adds color and reverse removes it.';
+  return 'PASS: About artwork pixels before entering the section are monochrome in normal, paused, reduced-motion and no-JS views; scrolling adds color and reverse removes it.';
 }

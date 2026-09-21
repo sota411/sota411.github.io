@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900" role="img" aria-labelledby="title desc">
+<title id="title">Discord Translate — 音声と字幕による会話の翻訳</title>
+<desc id="desc">字幕カードの実装をもとに制作した紹介用ビジュアル。日本語から英語、英語から韓国語への挨拶を表示例として使っています。実際の会話や画面キャプチャではありません。</desc>
+<rect width="1600" height="900" fill="#5865f2"/>
+<g fill="#fff" transform="translate(90 64) scale(2.8)"><path d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z"/></g>
+<g font-family="Google Sans, Noto Sans JP, Noto Sans KR, sans-serif">
+<text x="180" y="112" fill="#fff" font-size="36" font-weight="600">Discord Translate</text>
+<text x="1490" y="108" fill="#e2e5ff" font-size="25" text-anchor="end">字幕の表示例</text>
+<g transform="translate(160 202)">
+<rect x="8" y="18" width="870" height="440" rx="24" fill="#172050" opacity=".22"/>
+<rect width="870" height="440" rx="24" fill="#202127"/>
+<circle cx="57" cy="54" r="20" fill="#8791ff"/>
+<text x="98" y="64" fill="#f4f4f7" font-size="28" font-weight="600">話者 A</text>
+<text x="235" y="62" fill="#abaebd" font-size="23">JA → EN</text>
+<text x="44" y="135" fill="#abaebd" font-size="20">JA</text>
+<text x="44" y="203" fill="#f4f4f7" font-size="52" font-weight="500">こんにちは。</text>
+<path d="M44 242H824" stroke="#44454f"/>
+<text x="44" y="288" fill="#abaebd" font-size="20">EN</text>
+<text x="44" y="365" fill="#fff" font-size="68" font-weight="600">Hello.</text>
+<text x="44" y="410" fill="#a6a9b8" font-size="20">✓ 再生完了</text>
+</g>
+<g transform="translate(854 410)">
+<rect x="8" y="18" width="588" height="346" rx="24" fill="#172050" opacity=".22"/>
+<rect width="588" height="346" rx="24" fill="#2b2d35" stroke="#4f515e"/>
+<circle cx="48" cy="47" r="16" fill="#b8dfd4"/>
+<text x="82" y="56" fill="#f4f4f7" font-size="25" font-weight="600">話者 B</text>
+<text x="210" y="54" fill="#b7bac9" font-size="21">EN → KO</text>
+<text x="34" y="119" fill="#b7bac9" font-size="19">EN</text>
+<text x="34" y="170" fill="#fff" font-size="45" font-weight="500">Hello.</text>
+<path d="M34 200H554" stroke="#4f515e"/>
+<text x="34" y="241" fill="#b7bac9" font-size="19">KO</text>
+<text x="34" y="301" fill="#fff" font-size="47" font-weight="500">안녕하세요.</text>
+</g>
+<g stroke="#fff" stroke-width="8" stroke-linecap="round" opacity=".8">
+<path d="M1198 262v16m22-42v68m22-93v118m22-93v68m22-51v34m22-65v96m22-129v162m22-122v82m22-55v28"/>
+</g>
+<text x="160" y="821" fill="#fff" font-size="30" font-weight="500">日本語 / 한국어 / English</text>
+</g>
+</svg>

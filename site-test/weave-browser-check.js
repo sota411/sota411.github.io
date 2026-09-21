@@ -11,9 +11,9 @@ async page => {
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await page.setViewportSize({ width: 1440, height: 960 });
     await page.goto(base);
-    await page.locator('[data-sig="17"][data-scan="ready"]').waitFor();
+    await page.locator('[data-sig="20"][data-scan="ready"]').waitFor();
     await page.waitForTimeout(700);
-    check(await page.locator('[data-sig="17"]').evaluate(el => +el.style.getPropertyValue('--wash-progress')) === 0, 'The opening stays in ink without scrolling.');
+    check(await page.locator('[data-sig="20"]').evaluate(el => +el.style.getPropertyValue('--wash-progress')) === 0, 'About stays in ink before entering the section.');
     await page.locator('.menu-toggle').focus();
     await page.keyboard.press('Enter');
     check(await page.locator('#site-menu').isVisible(), 'Keyboard opens the native menu.');
@@ -96,7 +96,7 @@ async page => {
       const staticPage = await staticContext.newPage();
       await staticPage.goto(base);
       check(await staticPage.locator('.article-card:visible').count() === total, 'All notes are available without JavaScript.');
-      check(await staticPage.locator('.project:visible').count() === 4, 'All projects are available without JavaScript.');
+      check(await staticPage.locator('.project:visible').count() === 5, 'All projects are available without JavaScript.');
       check(await staticPage.locator('.internship:visible').count() === 6, 'All internships are available without JavaScript.');
       check(await staticPage.locator('#motion-toggle').isHidden(), 'Hide the inactive motion control.');
       await staticPage.locator('.menu-toggle').click();

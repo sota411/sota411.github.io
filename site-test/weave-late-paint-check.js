@@ -15,7 +15,7 @@ async page => {
         await route.continue();
       });
       await target.goto('http://127.0.0.1:8765/', {waitUntil:'domcontentloaded'});
-      await target.locator('[data-sig="17"][data-scan="ready"]').waitFor();
+      await target.locator('html[data-motion]').waitFor();
       const move = async (selector, phase = 0) => {
         await target.locator(selector).evaluate((el, phase) => {
           const track = el.querySelector('[data-color-scene]') || el;

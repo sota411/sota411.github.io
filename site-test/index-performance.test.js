@@ -146,15 +146,16 @@ describe('トップページの表示性能契約', () => {
     },
   );
 
-  it('最初に見えるシグを優先し、残りの画像は遅延・非同期読み込みする', () => {
+  it('ヒーローの新作画像を優先し、残りの画像は遅延・非同期読み込みする', () => {
     const imageTags = [...html.matchAll(/<img\b[^>]+src="img\/[^"]+"[^>]*>/g)].map(
       ([tag]) => tag,
     );
 
     expect(imageTags.length).toBeGreaterThan(0);
+    expect(imageTags.filter(tag => tag.includes('fetchpriority="high"'))).toHaveLength(1);
     for (const tag of imageTags) {
-      if (tag.includes('src="img/sig-weave.png"') || tag.includes('src="img/sig-17-color.webp"')) {
-        expect(tag).toContain('fetchpriority="high"');
+      if (tag.includes('fetchpriority="high"')) {
+        expect(tag).toContain('src="img/discord-translate.svg"');
         expect(tag).not.toContain('loading="lazy"');
       } else {
         expect(tag).toContain('loading="lazy"');

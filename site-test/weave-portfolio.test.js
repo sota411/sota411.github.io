@@ -8,15 +8,23 @@ describe('Spaceを参考にしたポートフォリオ', () => {
     expect(html).not.toMatch(/spacefs\.com|fbq\(|fbevents|gatsby|webpack-runtime/);
     for (const name of ['hero-orbit', 'workspace-panel', 'project-stage']) expect(html).toContain('class="' + name + '"');
   });
-  it('選定済みの4つのシグと彩色を残す', () => {
-    for (const id of ['17', '11', '19', '20']) {
+  it('AboutとNotesのシグと彩色を残す', () => {
+    for (const id of ['19', '20']) {
       const file = 'img/sig-' + id + '-color.webp';
       expect(html).toContain('data-sig="' + id + '"');
       expect(html).toContain('src="' + file + '"');
       expect(existsSync(new URL(file, root))).toBe(true);
     }
-    expect(html.match(/class="sig-ink"/g)).toHaveLength(4);
-    expect(html.match(/class="sig-color"/g)).toHaveLength(4);
+    expect(html.match(/class="sig-ink"/g)).toHaveLength(2);
+    expect(html.match(/class="sig-color"/g)).toHaveLength(2);
+  });
+  it('ヒーローのイラストをDiscord Translateの作品画像に置き換える', () => {
+    const hero = html.match(/<div class="hero-orbit"[\s\S]*?<\/section>/)[0];
+    expect(hero).not.toContain('data-sig');
+    for (const file of ['img/discord-translate.svg', 'img/discord-translate-architecture.svg']) {
+      expect(hero).toContain('src="' + file + '"');
+      expect(existsSync(new URL(file, root))).toBe(true);
+    }
   });
   it('標準のPopoverで各章へ移動できる', () => {
     expect(html).toContain('popovertarget="site-menu"');
@@ -24,13 +32,17 @@ describe('Spaceを参考にしたポートフォリオ', () => {
     expect(html).toContain('popovertargetaction="hide"');
     for (const id of ['works', 'about', 'internship', 'articles', 'contact']) expect(html).toContain('href="#' + id + '"');
   });
-  it('静的HTMLから4作品に到達できる', () => {
-    for (const id of ['project-vscode', 'project-valorant', 'project-mac', 'project-pad']) {
+  it('静的HTMLから5作品に到達できる', () => {
+    for (const id of ['project-vscode', 'project-valorant', 'project-mac', 'project-pad', 'project-discord-translate']) {
       expect(html).toContain('id="' + id + '"');
       expect(html).toContain('href="#' + id + '"');
     }
-    expect(html.match(/class="project"/g)).toHaveLength(4);
-    expect(html.match(/class="file-link"/g)).toHaveLength(4);
+    expect(html.match(/class="project"/g)).toHaveLength(5);
+    expect(html.match(/class="file-link"/g)).toHaveLength(5);
+    expect(html.match(/5 projects/g)).toHaveLength(2);
+    const project = html.match(/<article class="project" id="project-discord-translate"[\s\S]*?<\/article>/)[0];
+    expect(project).toContain('href="https://github.com/sota411/discord-translate"');
+    expect(project).toContain('日・韓・英');
   });
   it('動きを停止でき、記事は生成用マーカーから公開する', () => {
     expect(html).toContain('id="motion-toggle"');

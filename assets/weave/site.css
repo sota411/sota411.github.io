@@ -70,8 +70,6 @@ h1, h2, h3, h4 { font-weight: 500; }
 .wash-art .sig-ink { position: relative; z-index: 2; }
 .wash-art .sig-color { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: inherit; z-index: 1; }
 .wash-art[data-painted] .sig-color { visibility: visible; }
-.orbit-art .wash-art { width: 100%; height: 100%; }
-.orbit-art .wash-art img { width: 100%; height: 100%; object-fit: contain; }
 .scan-definitions { position: absolute; width: 0; height: 0; }
 
 /* Without motion enhancement this remains a normal, usable project directory. */
@@ -148,6 +146,7 @@ html .project-stage:has(.project:focus-within) .project { position: relative; to
 .project-number { position: absolute; z-index: 2; top: 1rem; left: 4.16667vw; display: flex; align-items: center; gap: 10px; font-size: .875rem; line-height: 1; }
 .project-image { position: absolute; inset: 0; overflow: clip; }
 .project-image::after { content: ''; position: absolute; inset: 0; background: #0009; pointer-events: none; }
+#project-discord-translate .project-image::after { background: linear-gradient(180deg, #0000 15%, #000b 100%); }
 .project-image picture, .project-image img, .project-preview picture, .project-preview img { display: block; width: 100%; height: 100%; }
 .project-image img, .project-preview img { object-fit: cover; }
 .project-image img { transition: transform .6s; }
@@ -162,6 +161,7 @@ html .project-stage:has(.project:focus-within) .project { position: relative; to
   .project-title-run { text-box: trim-end cap alphabetic; padding-bottom: var(--title-descent, .25em); }
 }
 .project-kind { margin-top: 6px; font-size: 1rem; line-height: 1.6; }
+.project-summary { margin-block: 12px; font-size: 1rem; line-height: 1.6; }
 .project-year { position: absolute; right: 0; top: 0; font-size: .875rem; }
 .project-list { position: relative; margin: 0; padding: 0; list-style: none; }
 .project-row { position: relative; border-bottom: 1px solid #ccc; }
@@ -178,6 +178,7 @@ html .project-stage:has(.project:focus-within) .project { position: relative; to
 .project-preview { position: absolute; z-index: 3; top: -2.31481vw; left: 51.44676vw; width: 23.15vw; aspect-ratio: 400 / 247; opacity: 0; scale: .75; clip-path: inset(100% 0 0); pointer-events: none; transition: opacity .6s, scale .8s, clip-path .6s; }
 .project-row-link:is(:hover, :focus-visible) .project-preview { opacity: 1; scale: 1; clip-path: inset(0); }
 @media (max-width: 1024px) {
+  #project-discord-translate .project-image img { object-position: 7% center; }
   html[data-motion='on'] .project { top: calc(var(--project-index) * max(9.16031vw, 2rem)); }
   .project-destination { min-height: max(80svh, 30rem); }
   .project-copy { position: static; }
