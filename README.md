@@ -32,7 +32,9 @@ npm run questions:check
 python3 -m http.server 8765 --bind 127.0.0.1
 ```
 
-`http://127.0.0.1:8765/` で確認できます。[Space](https://spacefs.com/) の配置とスクロールの流れを参考に、既存のプロフィールと作品で画面を構成しています。白い冒頭に名前と傾けた作品画像を置き、下端の小さなウィンドウがスクロールに合わせて拡大します。ウィンドウ内のフォルダーは各章へ、作品のアイコンはその作品の詳細紹介へ移動します。
+`http://127.0.0.1:8765/` で確認できます。[Space](https://spacefs.com/) の配置とスクロールの流れを参考に、既存のプロフィールと作品で画面を構成しています。白い冒頭に名前と傾けた作品画像を置き、下端の小さなウィンドウがスクロールに合わせて拡大します。
+
+ウィンドウにはAbout・Projects・Notes・Contactの4フォルダーを表示します。Projectsを開くと、同じウィンドウ内に6作品が並び、左上の戻るボタンでフォルダー一覧へ戻れます。フォルダーや作品を右クリックすると「Open」が現れ、Aboutなどは該当セクションへ、作品はその詳細紹介へ移動します。通常のクリック・タップ・Enterでも開けます。Shift+F10またはメニューキーで操作メニューを開き、Escapeで閉じると元の項目へフォーカスが戻ります。メニューには標準の[Popover API](https://developer.mozilla.org/en-US/docs/Web/API/Popover_API/Using)を使い、右ボタンを離したときに閉じないよう表示状態を制御しています。外側のクリックやスクロールでも閉じます。JavaScriptが無効な場合は、Projectsフォルダーから作品セクションへ直接移動します。SHIG [26「名詞→動詞 の操作順序」](https://www.sociomedia.co.jp/9275)と[59「ウェイファインディング」](https://www.sociomedia.co.jp/9623)に沿って、選んだ対象の操作と現在の階層を示しています。
 
 Projectsには、公開中の [sota411.me](https://sota411.me/) の「制作物」を移しています。番号付きの画像がスクロールで重なり、その下にはホバーとキーボードフォーカスで画像が現れる作品一覧があります。既存4作品の順序と画像の質感を引き継ぎ、末尾にDiscord TranslateとLinkZipを追加しています。一覧は白背景です。書体はほかのセクションと同じ Google Sans / Noto Sans JP に統一し、本文は16px以上に保っています。画像の重なりにはCSSの `position: sticky` を使い、動きを止めた場合や短い画面では通常の縦並びに戻します。メニューの「Projects」は `#project-details` へ直接移動し、「Workspace」は冒頭のウィンドウへ移動します。「Internship」は `#internship` に対応します。
 
@@ -62,6 +64,7 @@ Playwright CLI を使える環境では、プレビューを起動した後に�
 
 ```bash
 playwright-cli -s=weave open http://127.0.0.1:8765
+playwright-cli -s=weave run-code --filename=site-test/weave-finder-check.js
 playwright-cli -s=weave run-code --filename=site-test/weave-readability-check.js
 playwright-cli -s=weave run-code --filename=site-test/weave-projects-check.js
 playwright-cli -s=weave run-code --filename=site-test/weave-title-fit-check.js

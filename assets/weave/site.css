@@ -81,12 +81,14 @@ html[data-scroll-scene] .workspace-track { height: 340svh; margin-top: -100svh; 
 html[data-scroll-scene] .workspace-stage { position: sticky; top: 0; height: 100svh; padding-top: 96px; }
 html[data-scroll-scene] .workspace-panel { pointer-events: auto; transform-origin: center top; transform: translateY(var(--window-y, 0px)) scale(var(--window-scale, 1)); }
 html[data-scroll-scene] .workspace-caption { position: absolute; top: calc(var(--preview-top, 95svh) - 46px); left: 0; right: 0; opacity: var(--preview-opacity, 1); }
-.finder { position: absolute; inset: 11.5% 11.2% 21%; display: grid; grid-template: 58px 1fr 32px / 20% 1fr; border: 1px solid var(--line); border-radius: 20px; overflow: hidden; background: #fdfdfd; box-shadow: 0 18px 50px #00000016, 0 3px 7px #00000008; }
+.finder { position: absolute; inset: 11.5% 11.2% 21%; display: grid; grid-template: minmax(58px, auto) minmax(0, 1fr) minmax(32px, auto) / 20% 1fr; border: 1px solid var(--line); border-radius: 20px; overflow: hidden; background: #fdfdfd; box-shadow: 0 18px 50px #00000016, 0 3px 7px #00000008; }
 .finder-toolbar { grid-column: 1/-1; display: flex; align-items: center; gap: 24px; padding: 0 18px; border-bottom: 1px solid #eee; }
 .window-dots { display: flex; gap: 8px; }
 .window-dots i { width: 12px; height: 12px; border-radius: 50%; background: #d6d6d8; }
-.toolbar-arrows { font-size: 1.5625rem; color: #aaa; }
-.finder-toolbar strong { font-size: 0.9375rem; font-weight: 600; }
+.finder-back { flex: none; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 7px; background: transparent; font-size: 1.5625rem; line-height: 1; }
+.finder-back:disabled { color: #bbb; }
+.finder-back:hover:not(:disabled) { background: #e8e8eb; }
+.finder-toolbar strong { font-size: 0.9375rem; font-weight: 600; line-height: 1.3; }
 .toolbar-count { margin-left: auto; color: #999; font-size: 0.875rem; }
 .finder-sidebar { padding: 10px 8px; background: #f7f7f9; border-right: 1px solid #e9e9eb; font-size: 0.875rem; }
 .finder-sidebar > span { display: block; margin: 10px 8px 5px; color: #929292; font-size: 0.875rem; font-weight: 500; }
@@ -94,14 +96,17 @@ html[data-scroll-scene] .workspace-caption { position: absolute; top: calc(var(-
 .finder-sidebar a:hover, .sidebar-current { background: #e8e8eb; }
 .file-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: minmax(155px, max-content); gap: 8px; align-content: start; padding: 20px; overflow: auto; }
 .file-link, .folder-link { display: flex; flex-direction: column; align-items: center; justify-content: start; gap: 8px; padding: 10px 4px; border: 1px solid transparent; border-radius: 9px; text-align: center; font-size: 0.875rem; line-height: 1.5; overflow-wrap: anywhere; }
-.file-link:hover, .file-link:focus-visible, .file-link.is-selected { border-color: #bad2ff; background: #e3ecff; }
+:is(.file-link, .folder-link):is(:hover, :focus-visible, .is-context-target) { border-color: #bad2ff; background: #e3ecff; }
 .file-link picture { width: 76px; height: 62px; }
 .file-link img { width: 100%; height: 100%; object-fit: cover; border-radius: 5px; }
 .file-link small { color: #aaa; font-size: 0.875rem; }
 .folder-link { gap: 12px; }
 .folder-icon { position: relative; width: 64px; height: 45px; margin-top: 12px; border-radius: 4px; background: linear-gradient(#92d1fa, #399ce3); box-shadow: inset 0 1px #b6e1fd; }
 .folder-icon::before { content: ''; position: absolute; top: -6px; left: 0; width: 27px; height: 9px; background: #89cafa; border-radius: 5px 6px 0 0; }
-.finder-status { display: flex; align-items: center; justify-content: space-between; grid-column: 1/-1; padding: 0 18px; border-top: 1px solid #eee; font-size: 0.875rem; color: #999; }
+.finder-status { display: flex; align-items: center; justify-content: space-between; gap: 12px; grid-column: 1/-1; padding: 0 18px; border-top: 1px solid #eee; font-size: 0.875rem; line-height: 1.4; color: #999; }
+#finder-context-menu { position: fixed; inset: auto; margin: 0; width: min(180px, calc(100vw - 16px)); max-height: calc(100svh - 16px); padding: 5px; border: 1px solid #d8d8dc; border-radius: 9px; background: #fdfdfd; box-shadow: 0 8px 28px #0002; }
+#finder-context-menu button { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 40px; padding: 6px 12px; border: 0; border-radius: 5px; background: transparent; font-size: 1rem; text-align: left; }
+#finder-context-menu button:is(:hover, :focus-visible) { background: var(--blue); color: white; outline: none; }
 .scroll-cue { position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; min-height: 34px; padding: 0 16px; border-radius: 40px; background: #8b8b8b; color: white; font-size: 0.875rem; }
 
 .about-section { padding-block: 230px 120px; }
@@ -271,7 +276,6 @@ html[data-motion='off'] *, html[data-motion='off'] *::before { transition: none 
   .finder { inset-inline: 6%; }
   .file-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 14px; }
   .finder-toolbar { gap: 15px; }
-  .toolbar-arrows { display: none; }
   .about-statement { gap: 7%; grid-template-columns: 1.2fr .8fr; }
   .about-statement h2 { font-size: 2rem; }
   .skills-grid > div { grid-template-columns: 1fr 1fr; gap: 6%; }
@@ -297,7 +301,7 @@ html[data-motion='off'] *, html[data-motion='off'] *::before { transition: none 
   html[data-scroll-scene] .workspace-stage { padding-top: 96px; }
   .workspace-panel { min-height: 430px; }
   .workspace-caption { font-size: 0.875rem; }
-  .finder { inset: 9% 4% 16%; grid-template: 48px 1fr 30px / 1fr; border-radius: 12px; }
+  .finder { inset: 9% 4% 16%; grid-template: minmax(48px, auto) minmax(0, 1fr) minmax(30px, auto) / 1fr; border-radius: 12px; }
   .finder-sidebar { display: none; }
   .finder-toolbar { padding-inline: 12px; gap: 10px; }
   .window-dots { gap: 4px; }
@@ -305,6 +309,7 @@ html[data-motion='off'] *, html[data-motion='off'] *::before { transition: none 
   .finder-toolbar strong { font-size: 0.875rem; }
   .toolbar-count { display: none; }
   .file-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; grid-auto-rows: minmax(155px, max-content); padding: 12px 6px; }
+  #finder-home { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .file-link, .folder-link { font-size: 0.875rem; }
   .file-link picture { width: 55px; height: 48px; }
   .folder-icon { width: 48px; height: 35px; margin-top: 10px; }

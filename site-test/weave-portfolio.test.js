@@ -39,7 +39,7 @@ describe('Spaceを参考にしたポートフォリオ', () => {
     }
     expect(html.match(/class="project"/g)).toHaveLength(6);
     expect(html.match(/class="file-link"/g)).toHaveLength(6);
-    expect(html.match(/6 projects/g)).toHaveLength(2);
+    expect(html.match(/4 folders/g)).toHaveLength(2);
     const project = html.match(/<article class="project" id="project-discord-translate"[\s\S]*?<\/article>/)[0];
     expect(project).toContain('href="https://github.com/sota411/discord-translate"');
     expect(project).toContain('日・韓・英');

@@ -37,6 +37,7 @@ async page => {
     await menu();
     await page.locator('#motion-toggle').click();
     await page.keyboard.press('Escape');
+    await page.locator('.folder-link[data-finder-open]').click();
     await page.locator('.file-link[href="#project-mac"]').focus();
     await page.keyboard.press('Enter');
     await page.waitForFunction(() => Math.abs(document.querySelector('#project-mac').getBoundingClientRect().top - 100) < 2);

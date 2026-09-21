@@ -160,8 +160,6 @@ function render(force = false) {
   }
   const index = Math.min(internships.length - 1, Math.floor(clamp((scrollY - trackTop) / trackTravel) * internships.length));
   selectInternship(index);
-  const selectedFile = Math.min(files.length - 1, Math.floor(clamp((scrollY - innerHeight * .67) / (workspace.offsetHeight - innerHeight * 1.67)) * files.length));
-  files.forEach((file, i) => file.classList.toggle('is-selected', scrollY > innerHeight * .75 && i === selectedFile));
 }
 function queueRender() {
   if (!frame) frame = requestAnimationFrame(render);
@@ -184,6 +182,7 @@ function scrollToTarget(hash, behavior = 'instant') {
   return true;
 }
 document.addEventListener('click', event => {
+  if (event.defaultPrevented) return;
   const link = event.target.closest('a[href^="#"]');
   if (!link || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
   if (menu.matches(':popover-open')) menu.hidePopover();
@@ -201,6 +200,95 @@ document.addEventListener('click', event => {
   }
 });
 addEventListener('hashchange', () => scrollToTarget(location.hash));
+
+const finder = document.querySelector('.finder');
+const finderHome = document.querySelector('#finder-home');
+const finderProjects = document.querySelector('#finder-projects');
+const finderBack = document.querySelector('.finder-back');
+const finderProjectLinks = [...finder.querySelectorAll('[data-finder-open]')];
+const finderMenu = document.querySelector('#finder-context-menu');
+const finderOpen = finderMenu.querySelector('button');
+let contextTarget;
+function showFinderProjects(open) {
+  finderHome.hidden = open;
+  finderProjects.hidden = !open;
+  finderBack.disabled = !open;
+  finder.querySelector('.finder-title').textContent = `Sota411 — ${open ? 'Projects' : 'Portfolio'}`;
+  finder.querySelectorAll('[data-finder-count]').forEach(el => {
+    el.textContent = open ? `${files.length} projects` : `${finderHome.children.length} folders`;
+  });
+  finder.querySelector('[data-finder-path]').textContent = open ? 'Sota411 › Projects' : 'Sota411';
+  finderProjectLinks.forEach(link => link.setAttribute('aria-expanded', String(open)));
+  finder.querySelector('.finder-sidebar [data-finder-open]').classList.toggle('sidebar-current', open);
+  (open ? finderProjects : finderHome).scrollTop = 0;
+  (open ? files[0] : finderHome.querySelector('[data-finder-open]')).focus({preventScroll:true});
+}
+finderProjectLinks.forEach(link => {
+  link.setAttribute('aria-controls', 'finder-projects');
+  link.setAttribute('aria-expanded', 'false');
+  link.addEventListener('click', event => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    showFinderProjects(true);
+  });
+});
+finderBack.hidden = false;
+finderBack.addEventListener('click', () => showFinderProjects(false));
+function openFinderMenu(target, x, y) {
+  if (menu.matches(':popover-open')) menu.hidePopover();
+  contextTarget?.classList.remove('is-context-target');
+  contextTarget = target;
+  target.focus({preventScroll:true});
+  target.classList.add('is-context-target');
+  finderMenu.setAttribute('aria-label', `${target.textContent.trim()}の操作`);
+  finderMenu.showPopover({source:target});
+  const bounds = finderMenu.getBoundingClientRect();
+  finderMenu.style.left = `${Math.max(8, Math.min(x, innerWidth - bounds.width - 8))}px`;
+  finderMenu.style.top = `${Math.max(8, Math.min(y, innerHeight - bounds.height - 8))}px`;
+  finderOpen.focus({preventScroll:true});
+}
+finder.addEventListener('contextmenu', event => {
+  const target = event.target.closest('.folder-link, .file-link');
+  if (!target) return;
+  event.preventDefault();
+  openFinderMenu(target, event.clientX, event.clientY);
+});
+finder.addEventListener('keydown', event => {
+  const target = event.target.closest('.folder-link, .file-link');
+  if (!target || !(event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10'))) return;
+  event.preventDefault();
+  const bounds = target.getBoundingClientRect();
+  openFinderMenu(target, bounds.left + 16, bounds.top + 48);
+});
+finderMenu.addEventListener('beforetoggle', event => {
+  if (event.newState === 'closed') contextTarget?.classList.remove('is-context-target');
+});
+finderMenu.addEventListener('keydown', event => {
+  if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) event.preventDefault();
+  if (event.key === 'Escape' || event.key === 'Tab') {
+    if (event.key === 'Escape') event.preventDefault();
+    finderMenu.hidePopover();
+    contextTarget.focus({preventScroll:true});
+  }
+});
+finderOpen.addEventListener('click', () => {
+  finderMenu.hidePopover();
+  contextTarget.click();
+  if (!contextTarget.hasAttribute('data-finder-open')) {
+    const target = document.querySelector(contextTarget.hash);
+    target.tabIndex = -1;
+    target.focus({preventScroll:true});
+  }
+});
+const closeFinderMenu = () => {
+  if (finderMenu.matches(':popover-open')) finderMenu.hidePopover();
+};
+// Auto popovers can dismiss on the pointerup of the right-click that opened them.
+document.addEventListener('pointerdown', event => {
+  if (!finderMenu.contains(event.target)) closeFinderMenu();
+});
+addEventListener('scroll', closeFinderMenu, {capture:true,passive:true});
+addEventListener('resize', closeFinderMenu, {passive:true});
 function applyMotionPreference() {
   if (reducedMotion.matches) delete root.dataset.scrollScene;
   else root.dataset.scrollScene = '';
