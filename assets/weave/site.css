@@ -252,9 +252,8 @@ html[data-scroll-scene] .internship.is-active { visibility: visible; opacity: 1;
 html[data-scroll-scene] .internship-copy { max-height: 100%; overflow-y: auto; padding-right: 10px; scrollbar-width: thin; }
 html[data-scroll-scene] .internship-steps { grid-area: 3 / 1; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
 .internship-steps a { min-width: 0; overflow-wrap: anywhere; display: flex; flex-direction: column; justify-content: center; min-height: 50px; gap: 10px; color: #aaa; font-size: 0.875rem; text-align: center; }
-.internship-steps a::before { content: ''; height: 3px; width: 100%; background: #333; border-radius: 4px; }
+.internship-steps a::before { content: ''; height: 3px; width: 100%; background: linear-gradient(to right, #f7f7f5 var(--step-progress, 0%), #68686e 0); border-radius: 4px; }
 .internship-steps a[aria-current] { color: white; }
-.internship-steps a[aria-current]::before { background: white; }
 
 .reading-width { width: min(1200px, calc(100% - 80px)); margin: 0 auto; }
 .experience-section { padding: 0 0 120px; }

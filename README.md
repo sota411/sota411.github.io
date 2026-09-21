@@ -55,6 +55,8 @@ Discord Translateは、日・韓・英の会話を音声と字幕で翻訳する
 
 その後に資格、記事一覧、黒い Contact パネルが続きます。幅700px以下では冒頭の画像群を隠し、インターンシップ欄のロゴと文章を上下に並べます。文字が大きい場合は本文領域をスクロールして読めます。高さ640px以下の画面では、インターン欄を通常の縦並びにしてページ全体で読み進められます。フォントは Google Sans と Noto Sans JP、背景は白と黒、補助面は薄いグレーです。
 
+インターンシップの社名の上にあるバーは、各社の表示区間をスクロールした割合に合わせて左から白く伸びます。通過した会社は全幅、まだ表示していない会社はグレーで表示し、逆スクロールではバーも戻ります。会社を直接選んだ場合やMotion offでも、現在位置とバーの表示を揃えます。
+
 Aboutのシグは右側の最大520pxの縦長枠に配置し、横長の元画像に含まれる透明な余白をCSSで枠の外へ出しています。線画と彩色は同じ範囲を表示し、元画像は保持しています。見出しとプロフィールは左側にまとめ、スマホでは見出し・シグ・プロフィールの順に並べます。NotesのシグはPCで最大600px、スマホで画面幅を使って最大440pxで表示します。配置はSHIG [85「整然とレイアウトする」](https://www.sociomedia.co.jp/9816)に沿って、本文と絵の領域を分けています。Skills・作品・インターン欄の技術一覧にはロゴを使い、技術名を画像の代替テキストとマウスを重ねたときの説明に残しています。MySQL・Office365・ADB・Cobra・GoReleaserもアイコンで表示し、CI/CDには工程のつながりを表すアイコンを使います。アイコンは必要なものだけをローカルに保存し、新しいライブラリは追加していません。[技術ロゴの出典](img/tech/SOURCES.md)に取得元とライセンスを記録しています。 Skills & toolsは、リポジトリの実装から確認した技術を追加し、Languages、Frameworks & runtimes、Cloud & Infrastructure、Data & ML、Toolsの5分類で表示しています。追加根拠も同じ出典ファイルに記録しています。
 
 Aboutの右側にあった重複する説明文は削除しました。見出しはPCで最大約64px、スマホで32px、プロフィールはPCで22.5px、スマホで20pxに拡大しています。Skillsのアイコン枠はPCで84px、スマホで72pxとし、収まらない場合は折り返します。これらは通常の文字サイズ設定での値で、ブラウザの文字拡大にも追従します。
@@ -80,6 +82,7 @@ playwright-cli -s=weave open http://127.0.0.1:8765
 playwright-cli -s=weave run-code --filename=site-test/weave-finder-check.js
 playwright-cli -s=weave run-code --filename=site-test/weave-finder-scene-check.js
 playwright-cli -s=weave run-code --filename=site-test/weave-menu-check.js
+playwright-cli -s=weave run-code --filename=site-test/weave-internship-progress-check.js
 playwright-cli -s=weave run-code --filename=site-test/weave-section-check.js
 playwright-cli -s=weave run-code --filename=site-test/weave-readability-check.js
 playwright-cli -s=weave run-code --filename=site-test/weave-projects-check.js

@@ -166,8 +166,11 @@ function render(force = false) {
     scan.element.style.setProperty('--wash-progress', scan.progress.toFixed(4));
     scan.element.toggleAttribute('data-painted', scan.progress > 0);
   }
-  const index = Math.min(internships.length - 1, Math.floor(clamp((scrollY - trackTop) / trackTravel) * internships.length));
-  selectInternship(index);
+  const internshipPosition = clamp((scrollY - trackTop) / trackTravel) * internships.length;
+  steps.forEach((step, index) => {
+    step.style.setProperty('--step-progress', `${(clamp(internshipPosition - index) * 100).toFixed(2)}%`);
+  });
+  selectInternship(Math.min(internships.length - 1, Math.floor(internshipPosition)));
 }
 function queueRender() {
   if (!frame) frame = requestAnimationFrame(render);
