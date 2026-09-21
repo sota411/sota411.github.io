@@ -8,7 +8,8 @@ async page => {
   await page.goto(base);
   await page.evaluate(() => document.fonts.ready);
   const title = await page.locator('h1').boundingBox();
-  check(title.x >= 140 && title.x <= 170 && title.y >= 280 && title.y <= 335, 'Match the reference hero position.');
+  const actions = await page.locator('.hero-actions').boundingBox();
+  check(title.x >= 140 && title.x <= 170 && Math.abs(title.y - (960 - actions.y - actions.height)) < 2, 'Keep the hero copy at its horizontal position and vertically centered.');
   check(await page.locator('.hero-orbit .orbit-card').count() === 6, 'Retain the reference composition of tilted images.');
   const initial = await page.locator('.workspace-panel').boundingBox();
   await page.screenshot({ path: 'output/playwright/space-local/desktop-top.png' });

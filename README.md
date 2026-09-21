@@ -33,7 +33,7 @@ npm run questions:check
 python3 -m http.server 8765 --bind 127.0.0.1
 ```
 
-`http://127.0.0.1:8765/` で確認できます。[Space](https://spacefs.com/) の配置とスクロールの流れを参考に、既存のプロフィールと作品で画面を構成しています。白い冒頭に名前と傾けた作品画像を置き、下端の小さなウィンドウがスクロールに合わせて拡大します。
+`http://127.0.0.1:8765/` で確認できます。[Space](https://spacefs.com/) の配置とスクロールの流れを参考に、既存のプロフィールと作品で画面を構成しています。冒頭は1画面を使い、名前・説明・ボタンのまとまりを上下中央に配置します。高さが足りない画面では内容に合わせて伸ばします。次のセクションは最初の画面の外に置き、スクロールするとウィンドウが現れて拡大します。
 
 ウィンドウが広がった後は、スクロールに合わせて描画用のカーソルがAboutフォルダーへ移動します。フォルダーの選択、濃いグレーのメニュー、Openのハイライトと押下を順に見せ、フォルダーの位置からAboutのウィンドウを開きます。内容を不透明なまま拡大し、タイトルバー・角丸の枠・影を持つウィンドウから、通常のAbout画面へつなぎます。About本文は複製せず、CSSのtransformとclip-pathで表示を変えています。スクロールを止めれば演出も止まり、戻せば逆再生します。自動スクロールは行いません。SHIG [63「画面の変化をアニメーションで表す」](https://www.sociomedia.co.jp/9675)と[64「トランジションは両方向につける」](https://www.sociomedia.co.jp/9711)に沿って、フォルダーと移動先をつないでいます。
 
@@ -71,7 +71,9 @@ Aboutの右側にあった重複する説明文は削除しました。見出し
 
 記事は初めに3件を表示し、ボタンで全件の表示と折り畳みを切り替えます。JavaScript が無効でも全件を閲覧できます。作品のリンク先、プロフィールの事実、記事の生成用領域は引き継いでいます。
 
-About の見出しは、スクロールに合わせて上の行から順に現れます。Notes の見出しと記事の文字も、画面に入る位置で少しずつ表示します。ページ末尾ではフッターが本文の奥から現れ、逆スクロールで元の位置へ戻ります。いずれも既存のスクロール処理と CSS で実装しています。「Motion off」、端末の動きの軽減設定、JavaScript 無効時には通常表示になり、キーボードで選んだ記事やフッターのリンクもすぐに表示します。
+Contactの見出しには、[ObsidianUIのText Fill Animation](https://www.obsidianui.dev/docs/text-fill-animation)を参考にした動きを取り入れています。スクロールに合わせて文字が一文字ずつグレーから青を通り、白へ変わります。逆スクロールすると元の色へ戻ります。文字の分割にはブラウザ標準のIntl.Segmenterを使い、見出しは読み上げ時に一続きの単語として伝えます。フォントや文字サイズは引き継いでいます。
+
+Aboutの見出しは上の行から順に現れ、Notesの見出しと記事の文字も画面に入る位置で少しずつ表示します。ページ末尾ではフッターが本文の奥から現れ、逆スクロールで元の位置へ戻ります。これらの動きは既存のスクロール処理とCSSで実装しています。「Motion off」、端末の動きの軽減設定、JavaScript無効時には文字が通常色で表示され、キーボードで選んだ記事やフッターのリンクもすぐに表示します。
 
 レイアウトと動きは、このサイトの HTML・CSS・JavaScript で実装しています。画像には既存の作品素材と線画を使い、新しい実行時依存は追加していません。彩色は SVG のマスク、画面の変形は CSS transform を使い、スクロールの更新を requestAnimationFrame にまとめています。
 
@@ -99,9 +101,9 @@ playwright-cli -s=weave close
 
 メニューからProjects・Internshipへの移動、作品と企業のキーボード操作、記事の展開、動きの停止、逆スクロール、動きの軽減、JavaScript 無効時の閲覧を検査します。表示検証では冒頭とウィンドウの位置・大きさ、幅320〜1536pxでの横はみ出し、6社のロゴ読み込み、短い画面でのロゴと文章領域の収まりを確認します。画面画像は `output/playwright/space-local/` と `output/playwright/internship/` に保存します。実機でのタッチ操作は別途確認が必要です。
 
-テキストとフッターの検証では、行ごとの表示、逆スクロール、キーボード操作、動きの停止を確認し、PC・スマートフォン幅での画面画像を `output/playwright/text-footer/` に保存します。見せ方は [Motion Primitives の Text Effect](https://motion-primitives.com/docs/text-effect) と [Osmo の Footer Parallax Effect](https://www.osmo.supply/collection) を参考にしています。
+テキストとフッターの検証では、文字ごとの色の変化、見出しの読み上げ名、逆スクロール、キーボード操作、動きの停止を確認し、PC・スマートフォン幅での画面画像を `output/playwright/text-footer/` に保存します。フッターは [OsmoのFooter Parallax Effect](https://www.osmo.supply/collection) を参考にしています。冒頭の中央揃えと次のセクションが見えないことは、`weave-scroll-check.js`で幅320〜2048pxと横長の画面を確認します。
 
-SHIG の [52](https://www.sociomedia.co.jp/9519) を下端に見えるウィンドウの手がかりに、[64](https://www.sociomedia.co.jp/9711) を逆スクロールで元に戻る動きに、[33](https://www.sociomedia.co.jp/9323) と [94](https://www.sociomedia.co.jp/9894) を移動先と企業名が分かるナビゲーションに反映しています。
+SHIGの[85「整然とレイアウトする」](https://www.sociomedia.co.jp/9816)を冒頭の中央揃えに、[64](https://www.sociomedia.co.jp/9711)を逆スクロールで元に戻る動きに、[33](https://www.sociomedia.co.jp/9323)と[94](https://www.sociomedia.co.jp/9894)を移動先と企業名が分かるナビゲーションに反映しています。
 
 Cloudflare Worker の開発と deploy は次の npm script を使います。
 

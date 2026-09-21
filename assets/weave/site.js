@@ -13,6 +13,19 @@ const files = [...document.querySelectorAll('.file-link')];
 const textReveals = [...document.querySelectorAll('.text-reveal, .article-text-reveal')];
 const footer = document.querySelector('.site-footer');
 const clamp = n => Math.max(0, Math.min(1, n));
+const graphemes = new Intl.Segmenter('ja', { granularity: 'grapheme' });
+const textFills = [...document.querySelectorAll('[data-text-fill]')].map(element => {
+  element.setAttribute('aria-label', element.textContent);
+  const characters = Array.from(graphemes.segment(element.textContent), ({ segment }) => {
+    const character = document.createElement('span');
+    character.className = 'text-fill-char';
+    character.textContent = segment;
+    character.setAttribute('aria-hidden', 'true');
+    return character;
+  });
+  element.replaceChildren(...characters);
+  return { element, characters };
+});
 const titleMetrics = document.createElement('canvas').getContext('2d');
 if (!titleMetrics) throw new Error('Project title measurement requires a 2D context.');
 const projectTitles = projects.map(project => {
@@ -131,9 +144,10 @@ function render(force = false) {
     const progress = reducedMotion.matches ? 1 : clamp(scrollY / (innerHeight * .67));
     const smallScreen = innerWidth <= 700;
     const scale = smallScreen ? 1 : .27 + .73 * progress;
+    const previewTop = 96 + (innerHeight + 72 - 96) * (1 - progress);
     workspace.style.setProperty('--window-scale', scale);
-    workspace.style.setProperty('--window-y', `${(innerHeight * .95 - 96) * (1 - progress)}px`);
-    workspace.style.setProperty('--preview-top', `${innerHeight * .95}px`);
+    workspace.style.setProperty('--window-y', `${previewTop - 96}px`);
+    workspace.style.setProperty('--preview-top', `${previewTop}px`);
     workspace.style.setProperty('--preview-opacity', 1 - progress);
     root.style.setProperty('--hero-shift', `${reducedMotion.matches ? 0 : -Math.min(scrollY, innerHeight) * .2}px`);
     root.style.setProperty('--hero-opacity', reducedMotion.matches ? 1 : 1 - clamp(progress * 1.5));
@@ -144,6 +158,11 @@ function render(force = false) {
   // Update window geometry before measuring the content revealed inside it.
   renderFinderDemo(force);
   if (updateMotion) {
+    for (const { element, characters } of textFills) {
+      const top = layoutTop(element) - scrollY;
+      const progress = clamp((innerHeight * .88 - top) / (innerHeight * .35 + element.offsetHeight));
+      characters.forEach((character, index) => character.classList.toggle('is-filled', index < progress * characters.length));
+    }
     for (const text of textReveals) {
       const progress = clamp((innerHeight * .88 - text.getBoundingClientRect().top) / (innerHeight * .2));
       text.style.setProperty('--text-progress', (1 - (1 - progress) ** 3).toFixed(4));
@@ -175,6 +194,11 @@ function render(force = false) {
 function queueRender() {
   if (!frame) frame = requestAnimationFrame(render);
 }
+function layoutTop(element) {
+  let top = 0;
+  for (; element; element = element.offsetParent) top += element.offsetTop;
+  return top;
+}
 function scrollToTarget(hash, behavior = 'instant') {
   const target = document.getElementById(hash.slice(1));
   if (!target) return false;
@@ -183,17 +207,16 @@ function scrollToTarget(hash, behavior = 'instant') {
   const index = internships.findIndex(internship => `#${internship.id}` === hash);
   const project = projects.find(project => `#${project.id}` === hash);
   // Anchor positions must not follow the opening window's temporary transform.
-  let layoutTop = 0;
-  for (let element = target; element; element = element.offsetParent) layoutTop += element.offsetTop;
+  const targetTop = layoutTop(target);
   // Sticky cards report their pinned position; navigation needs their original position.
   const projectTop = project ? scrollY + project.parentElement.getBoundingClientRect().top
     + projects.slice(0, projects.indexOf(project)).reduce((height, item) => height + item.offsetHeight, 0) : 0;
-  const top = reducedMotion.matches ? layoutTop - 100
+  const top = reducedMotion.matches ? targetTop - 100
     : hash === '#works' ? innerHeight * .67
     : index >= 0 && internshipPinned ? trackTop + trackTravel * (index + .12) / internships.length
     : hash === '#internship' ? trackTop
     : project ? projectTop - 100
-    : layoutTop - 100;
+    : targetTop - 100;
   scrollTo({ top, behavior: reducedMotion.matches ? 'instant' : behavior });
   return true;
 }

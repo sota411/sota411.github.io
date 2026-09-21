@@ -48,8 +48,8 @@ h1, h2, h3, h4 { font-weight: 500; }
 .menu-caption { padding-bottom: 12px; color: var(--muted); font-size: 0.875rem; text-transform: uppercase; }
 #motion-toggle { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 44px; margin-top: 16px; padding: 10px; border: 0; border-top: 1px solid var(--line); background: none; font-size: 0.875rem; color: var(--muted); }
 
-.space-hero { position: relative; height: 100svh; min-height: 620px; overflow: clip; isolation: isolate; }
-.hero-copy { position: relative; z-index: 2; width: max-content; max-width: 64%; margin-left: max(calc((100vw - 1136px) / 2), 10.55vw); padding-top: max(calc(50svh - 242px), 160px); }
+.space-hero { position: relative; display: flex; align-items: center; min-height: 100svh; padding-block: 100px; overflow: clip; isolation: isolate; }
+.hero-copy { position: relative; z-index: 2; width: max-content; max-width: 64%; margin-left: max(calc((100vw - 1136px) / 2), 10.55vw); }
 #hero-title { font: 500 clamp(38px, 4.8vw, 68px)/1.06 var(--sans); letter-spacing: -.045em; white-space: nowrap; }
 #hero-title > span { display: block; color: var(--muted); font-weight: 400; }
 .hero-description { max-width: 460px; margin-top: 28px; color: var(--muted); font-size: 1rem; line-height: 1.8; }
@@ -80,7 +80,7 @@ html[data-scroll-scene] .workspace-track { z-index: 1; height: 340svh; margin-to
 html[data-scroll-scene] .workspace-stage { position: sticky; top: 0; height: 100svh; padding-top: 96px; }
 html[data-scroll-scene] .workspace-panel { pointer-events: auto; transform-origin: center top; transform: translateY(var(--window-y, 0px)) scale(var(--window-scale, 1)); }
 html[data-scroll-scene] .workspace-panel.is-exited { visibility: hidden; pointer-events: none; }
-html[data-scroll-scene] .workspace-caption { position: absolute; top: calc(var(--preview-top, 95svh) - 46px); left: 0; right: 0; opacity: var(--preview-opacity, 1); }
+html[data-scroll-scene] .workspace-caption { position: absolute; top: calc(var(--preview-top, calc(100svh + 72px)) - 46px); left: 0; right: 0; opacity: var(--preview-opacity, 1); }
 .finder { position: absolute; inset: 11.5% 11.2% 21%; display: grid; grid-template: minmax(58px, auto) minmax(0, 1fr) minmax(32px, auto) / 20% 1fr; border: 1px solid var(--line); border-radius: 20px; overflow: hidden; background: #fdfdfd; box-shadow: 0 18px 50px #00000016, 0 3px 7px #00000008; }
 .finder-toolbar { grid-column: 1/-1; display: flex; align-items: center; gap: 24px; padding: 0 18px; border-bottom: 1px solid #eee; }
 .window-dots { display: flex; gap: 8px; }
@@ -141,6 +141,14 @@ html[data-motion='off'] .finder-demo { display: none; }
 .text-reveal { display: block; overflow: clip; }
 .text-reveal > span { display: block; }
 html[data-motion='on'] .text-reveal > span { opacity: var(--text-progress, 1); transform: translateY(calc((1 - var(--text-progress, 1)) * 105%)); }
+[data-text-fill] { --fill-color: #fff; --fill-dim: #aaa; }
+html[data-motion='on'] .text-fill-char { color: var(--fill-dim); transition: color .3s; }
+html[data-motion='on'] .text-fill-char.is-filled { color: var(--fill-color); animation: text-fill-sweep .5s ease-out; }
+@keyframes text-fill-sweep {
+  0% { color: var(--fill-dim); }
+  30% { color: var(--blue); }
+  100% { color: var(--fill-color); }
+}
 .about-art { grid-area: art; align-self: center; justify-self: center; width: 100%; max-width: 520px; aspect-ratio: 4 / 5; }
 /* The portrait fills roughly one third of the transparent source canvas. */
 .about-art :is(.sig-ink, .sig-color) { height: 100%; object-fit: cover; object-position: 21% center; }
@@ -316,9 +324,7 @@ html[data-motion='off'] *, html[data-motion='off'] *::before { transition: none 
   .menu-toggle { left: min(50%, calc(100% - 6rem - 40px)); min-width: 52px; width: 52px; }
   .menu-toggle > span:last-child { display: none; }
   .nav-contact { min-height: 42px; padding-inline: 18px; font-size: 0.875rem; }
-  .space-hero { min-height: 620px; }
-  .hero-copy { max-width: none; width: auto; margin: 0 20px; padding-top: max(calc(50svh - 220px), 145px); }
-  .hero-badge { margin-bottom: 30px; }
+  .hero-copy { max-width: none; width: auto; margin: 0 20px; }
   #hero-title { font-size: clamp(30px, 9vw, 38px); letter-spacing: -.04em; }
   .hero-description { margin-top: 30px; font-size: 1rem; line-height: 1.8; max-width: 350px; }
   .desktop-break { display: none; }

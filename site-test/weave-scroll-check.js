@@ -2,6 +2,30 @@
 async page => {
   const check = (ok, message) => { if (!ok) throw new Error(message); };
   const base = await page.evaluate(() => new URL('/', location.href).href);
+  for (const [width, height] of [[2048, 1100], [1440, 960], [390, 844], [320, 568], [844, 390]]) {
+    await page.setViewportSize({ width, height });
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.goto(base);
+    await page.reload();
+    await page.locator('link[rel="stylesheet"][href*="fonts.googleapis.com"]').waitFor({ state: 'attached' });
+    await page.evaluate(() => document.fonts.ready);
+    await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
+    await page.waitForTimeout(100);
+    const hero = await page.evaluate(() => {
+      const bounds = selector => document.querySelector(selector).getBoundingClientRect();
+      return {
+        height: bounds('.space-hero').height,
+        top: bounds('#hero-title').top,
+        bottom: bounds('.hero-actions').bottom,
+        caption: bounds('.workspace-caption').top,
+        panel: bounds('.workspace-panel').top
+      };
+    });
+    check(Math.abs(hero.top - (hero.height - hero.bottom)) < 2, 'Center the complete hero copy vertically at ' + width);
+    check(hero.top >= 96 && hero.height >= height, 'Keep the hero below navigation and at least one viewport tall.');
+    check(hero.caption >= height && hero.panel >= height, 'The next section stays outside the initial viewport.');
+    await page.screenshot({ path: `output/playwright/hero-${width}-${height}.png` });
+  }
   await page.setViewportSize({ width: 1440, height: 960 });
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto(base);

@@ -7,13 +7,18 @@ async page => {
     await page.waitForTimeout(100);
   };
   const opacity = selector => page.locator(selector).evaluateAll(els => els.map(el => +getComputedStyle(el).opacity));
+  const colors = () => page.locator('#contact-title .text-fill-char').evaluateAll(els => els.map(el => getComputedStyle(el).color));
+  const solidHeadings = () => page.locator('[data-text-fill]').evaluateAll(headings => headings.every(heading => [...heading.querySelectorAll('.text-fill-char')].every(char => getComputedStyle(char).color === getComputedStyle(heading).color)));
   const footerShift = () => page.locator('.footer-inner').evaluate(el => new DOMMatrixReadOnly(getComputedStyle(el).transform).m42);
   await page.route('**/*', route => route.continue());
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.setViewportSize({ width: 1440, height: 960 });
   await page.goto(base);
+  await page.reload();
   await page.waitForFunction(() => !!document.querySelector('link[rel="stylesheet"][href*="fonts.googleapis.com"]'));
   await page.evaluate(() => document.fonts.ready);
+  check(await page.locator('[data-text-fill]').count() === 1 && await page.locator('#contact-title[data-text-fill]').count() === 1, 'Apply the new color fill only to Contact.');
+  check(await page.getByRole('heading', { name: 'Contact', exact: true }).count() === 1, 'Read Contact as one complete heading.');
   check(await page.locator('#about-title .text-reveal > span').count() === 3, 'Reveal the three About lines separately.');
   const titleTop = await page.locator('#about-title').evaluate(el => scrollY + el.getBoundingClientRect().top);
   await move(titleTop - 780);
@@ -37,6 +42,22 @@ async page => {
 
   for (const [width, height] of [[1440, 960], [390, 844], [320, 568]]) {
     await page.setViewportSize({ width, height });
+    const contactTop = await page.locator('#contact-title').evaluate(el => scrollY + el.getBoundingClientRect().top);
+    const partialScroll = contactTop - height * .75;
+    await move(contactTop - height);
+    await page.waitForTimeout(350);
+    await move(partialScroll);
+    await page.waitForFunction(() => [...document.querySelectorAll('#contact-title .text-fill-char')].some(el => {const rgb=getComputedStyle(el).color.match(/\d+/g).map(Number);return rgb[2]>rgb[0]+20;}));
+    await page.screenshot({ path: 'output/playwright/text-footer/contact-blue-' + width + '.png' });
+    await page.waitForTimeout(600);
+    const partial = await colors();
+    check(partial.includes('rgb(255, 255, 255)') && partial.includes('rgb(170, 170, 170)'), 'Fill Contact one character at a time: ' + width);
+    await move(contactTop - height * .4);
+    await page.waitForTimeout(600);
+    check((await colors()).every(color => color === 'rgb(255, 255, 255)'), 'Contact ends in its normal white color: ' + width);
+    await move(partialScroll);
+    await page.waitForTimeout(400);
+    check(JSON.stringify(await colors()) === JSON.stringify(partial), 'Reverse scroll restores the Contact fill: ' + width);
     const footer = await page.locator('.site-footer').evaluate(el => ({ top: scrollY + el.getBoundingClientRect().top, height: el.offsetHeight }));
     const halfway = footer.top - height + Math.min(footer.height, height) * .5;
     await move(halfway);
@@ -57,20 +78,20 @@ async page => {
   const height = await page.evaluate(() => document.documentElement.scrollHeight);
   await page.locator('#motion-toggle').click();
   check(await footerShift() === 0, 'Paused motion uses a normal footer.');
-  check((await opacity('.text-reveal > span, .article-card__body')).every(n => n === 1), 'Paused motion exposes all text.');
+  check(await solidHeadings() && (await opacity('.text-reveal > span, .article-card__body')).every(n => n === 1), 'Paused motion exposes all text in its normal color.');
   check(await page.evaluate(() => document.documentElement.scrollHeight) === height, 'Pausing does not change page height.');
   await page.keyboard.press('Escape');
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.reload();
   check(await footerShift() === 0, 'Reduced motion uses a normal footer.');
-  check((await opacity('.text-reveal > span, .article-card__body')).every(n => n === 1), 'Reduced motion keeps all text readable.');
+  check(await solidHeadings() && (await opacity('.text-reveal > span, .article-card__body')).every(n => n === 1), 'Reduced motion keeps all text readable.');
   const context = await page.context().browser().newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
   try {
     const plain = await context.newPage();
     await plain.goto(base);
-    check(await plain.locator('.text-reveal > span, .article-card__body').evaluateAll(els => els.every(el => getComputedStyle(el).opacity === '1' && getComputedStyle(el).transform === 'none')), 'Text needs no JavaScript to be read.');
+    check(await plain.locator('[data-text-fill], .text-reveal > span, .article-card__body').evaluateAll(els => els.every(el => el.textContent.trim() && getComputedStyle(el).opacity === '1' && getComputedStyle(el).transform === 'none')), 'Text needs no JavaScript to be read.');
     check(await plain.locator('.footer-inner').evaluate(el => getComputedStyle(el).transform === 'none'), 'No-JavaScript footer stays in normal flow.');
   } finally { await context.close(); }
   await page.emulateMedia({ reducedMotion: 'no-preference' });
-  return 'PASS: staggered text, reversible footer, keyboard, pause, reduced motion, no JavaScript and three viewport sizes.';
+  return 'PASS: Contact color sweep, original heading animations, reverse scroll, footer, pause, reduced motion, no JavaScript and three widths.';
 }

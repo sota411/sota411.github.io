@@ -37,7 +37,7 @@ async page => {
     await navigate('#about',true);
     check(await page.locator('#about').evaluate(el=>el===document.activeElement),'Keyboard focus follows the destination.');
     for(const hash of ['#contact','#articles','#internship','#project-details','#skills','#certifications','#about']) await navigate(hash);
-    check(await page.locator('#about-title .text-reveal > span').evaluateAll(els=>els.every(el=>getComputedStyle(el).opacity==='1')),'About text is revealed after reverse navigation.');
+    check(await page.locator('#about-title .text-reveal > span').evaluateAll(els=>els.length>0&&els.every(el=>getComputedStyle(el).opacity==='1')),'About text is readable after reverse navigation.');
     await navigate('#contact',true);
     await page.goBack();
     await page.waitForFunction(()=>Math.abs(document.querySelector('#about').getBoundingClientRect().top-100)<2);
