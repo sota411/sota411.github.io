@@ -18,10 +18,10 @@ describe('Spaceを参考にしたポートフォリオ', () => {
     expect(html.match(/class="sig-ink"/g)).toHaveLength(2);
     expect(html.match(/class="sig-color"/g)).toHaveLength(2);
   });
-  it('ヒーローのイラストをDiscord Translateの作品画像に置き換える', () => {
+  it('ヒーローにDiscord TranslateとLinkZipの作品画像を載せる', () => {
     const hero = html.match(/<div class="hero-orbit"[\s\S]*?<\/section>/)[0];
     expect(hero).not.toContain('data-sig');
-    for (const file of ['img/discord-translate.svg', 'img/discord-translate-architecture.svg']) {
+    for (const file of ['img/discord-translate.svg', 'img/linkzip.png']) {
       expect(hero).toContain('src="' + file + '"');
       expect(existsSync(new URL(file, root))).toBe(true);
     }
@@ -32,17 +32,26 @@ describe('Spaceを参考にしたポートフォリオ', () => {
     expect(html).toContain('popovertargetaction="hide"');
     for (const id of ['works', 'about', 'internship', 'articles', 'contact']) expect(html).toContain('href="#' + id + '"');
   });
-  it('静的HTMLから5作品に到達できる', () => {
-    for (const id of ['project-vscode', 'project-valorant', 'project-mac', 'project-pad', 'project-discord-translate']) {
+  it('静的HTMLから6作品に到達できる', () => {
+    for (const id of ['project-vscode', 'project-valorant', 'project-mac', 'project-pad', 'project-discord-translate', 'project-linkzip']) {
       expect(html).toContain('id="' + id + '"');
       expect(html).toContain('href="#' + id + '"');
     }
-    expect(html.match(/class="project"/g)).toHaveLength(5);
-    expect(html.match(/class="file-link"/g)).toHaveLength(5);
-    expect(html.match(/5 projects/g)).toHaveLength(2);
+    expect(html.match(/class="project"/g)).toHaveLength(6);
+    expect(html.match(/class="file-link"/g)).toHaveLength(6);
+    expect(html.match(/6 projects/g)).toHaveLength(2);
     const project = html.match(/<article class="project" id="project-discord-translate"[\s\S]*?<\/article>/)[0];
     expect(project).toContain('href="https://github.com/sota411/discord-translate"');
     expect(project).toContain('日・韓・英');
+    const linkzip = html.match(/<article class="project" id="project-linkzip"[\s\S]*?<\/article>/)[0];
+    expect(linkzip).toContain('href="https://stream.lz.sota411.me/"');
+  });
+  it('Aboutの重複説明を外し、残っていた技術名をアイコンで表示する', () => {
+    expect(html).not.toContain('インターンでの実務経験を通じて、設計と実装の両面を磨いています。');
+    for (const name of ['ADB', 'Cobra', 'CI/CD', 'GoReleaser']) {
+      expect(html).not.toContain('<span class="tech-text">' + name + '</span>');
+      expect(html).toContain('alt="' + name + '"');
+    }
   });
   it('動きを停止でき、記事は生成用マーカーから公開する', () => {
     expect(html).toContain('id="motion-toggle"');

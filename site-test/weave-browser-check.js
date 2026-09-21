@@ -96,7 +96,7 @@ async page => {
       const staticPage = await staticContext.newPage();
       await staticPage.goto(base);
       check(await staticPage.locator('.article-card:visible').count() === total, 'All notes are available without JavaScript.');
-      check(await staticPage.locator('.project:visible').count() === 5, 'All projects are available without JavaScript.');
+      check(await staticPage.locator('.project:visible').count() === 6, 'All projects are available without JavaScript.');
       check(await staticPage.locator('.internship:visible').count() === 6, 'All internships are available without JavaScript.');
       check(await staticPage.locator('#motion-toggle').isHidden(), 'Hide the inactive motion control.');
       await staticPage.locator('.menu-toggle').click();

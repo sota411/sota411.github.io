@@ -35,7 +35,7 @@ async page => {
     if (width === 390) loadedTypography = await page.locator('.project-copy h3').evaluateAll(els => els.map(el => ({
       size:parseFloat(getComputedStyle(el).fontSize), padding:[...el.querySelectorAll('.project-title-run')].map(run=>getComputedStyle(run).paddingBottom)
     })));
-    for (const id of ['project-pad','project-valorant','project-mac','project-vscode','project-discord-translate']) {
+    for (const id of ['project-pad','project-valorant','project-mac','project-vscode','project-discord-translate','project-linkzip']) {
       const card = page.locator('#'+id);
       await card.evaluate(el => { el.tabIndex=-1; el.focus({preventScroll:true}); });
       await card.scrollIntoViewIfNeeded();

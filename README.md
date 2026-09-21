@@ -8,7 +8,8 @@ sota411 の静的サイト用リポジトリです。ルートの `index.html` �
 - `assets/weave/site.css`、`site.js`: レイアウト、ウィンドウの拡大、インターンシップの切り替え、線画の彩色を扱います。
 - `img/companies/`: 参加先企業の公式ロゴを置きます。取得元は [SOURCES.md](img/companies/SOURCES.md) に記録しています。
 - `img/sig-19.png`、`img/sig-20.png`: 選定した線画です。Notes と About に配置しています。
-- `img/discord-translate.svg`、`img/discord-translate-architecture.svg`: 翻訳Botの紹介用ビジュアルと、公開リポジトリの構成図です。[出典と表示例の説明](img/discord-translate-SOURCES.md)を参照してください。
+- `img/discord-translate.svg`、`img/discord-translate-architecture.svg`: 翻訳Botの紹介用ビジュアルと、資料として保管している構成図です。[出典と表示例の説明](img/discord-translate-SOURCES.md)を参照してください。
+- `img/linkzip.png`、`img/linkzip-mobile.png`: 公開中のLinkZip StreamのPC・スマホ画面です。[出典](img/linkzip-SOURCES.md)を記録しています。
 - `_astro/`: 記事ページなどが使用する既存の配信資産です。
 - `articles/`: 記事の Markdown、生成済み HTML、テンプレートを置きます。詳しくは `articles/README.md` を参照してください。
 - `capture-worker/`: Vault への URL・メモ保存、自己理解質問、学習ページを扱います。詳しくは `capture-worker/README.md` を参照してください。
@@ -33,9 +34,9 @@ python3 -m http.server 8765 --bind 127.0.0.1
 
 `http://127.0.0.1:8765/` で確認できます。[Space](https://spacefs.com/) の配置とスクロールの流れを参考に、既存のプロフィールと作品で画面を構成しています。白い冒頭に名前と傾けた作品画像を置き、下端の小さなウィンドウがスクロールに合わせて拡大します。ウィンドウ内のフォルダーは各章へ、作品のアイコンはその作品の詳細紹介へ移動します。
 
-Projectsには、公開中の [sota411.me](https://sota411.me/) の「制作物」を移しています。番号付きの画像がスクロールで重なり、その下にはホバーとキーボードフォーカスで画像が現れる作品一覧があります。既存4作品の順序と画像の質感を引き継ぎ、末尾にDiscord Translateを追加しています。一覧は白背景です。書体はほかのセクションと同じ Google Sans / Noto Sans JP に統一し、本文は16px以上に保っています。画像の重なりにはCSSの `position: sticky` を使い、動きを止めた場合や短い画面では通常の縦並びに戻します。メニューの「Projects」は `#project-details` へ直接移動し、「Workspace」は冒頭のウィンドウへ移動します。「Internship」は `#internship` に対応します。
+Projectsには、公開中の [sota411.me](https://sota411.me/) の「制作物」を移しています。番号付きの画像がスクロールで重なり、その下にはホバーとキーボードフォーカスで画像が現れる作品一覧があります。既存4作品の順序と画像の質感を引き継ぎ、末尾にDiscord TranslateとLinkZipを追加しています。一覧は白背景です。書体はほかのセクションと同じ Google Sans / Noto Sans JP に統一し、本文は16px以上に保っています。画像の重なりにはCSSの `position: sticky` を使い、動きを止めた場合や短い画面では通常の縦並びに戻します。メニューの「Projects」は `#project-details` へ直接移動し、「Workspace」は冒頭のウィンドウへ移動します。「Internship」は `#internship` に対応します。
 
-Discord Translateは、日・韓・英の会話を音声と字幕で翻訳するDiscord Botです。ヒーローの2枚のイラストを、この作品の字幕表示例と公開リポジトリの構成図へ差し替えています。冒頭のウィンドウにも追加し、全5作品へ移動できます。紹介用ビジュアルの挨拶は架空の例文で、実際の会話記録や画面キャプチャではありません。
+Discord Translateは、日・韓・英の会話を音声と字幕で翻訳するDiscord Botです。ヒーローには、この作品の字幕表示例とLinkZipの実画面を配置しています。冒頭のウィンドウからは全6作品へ移動できます。紹介用ビジュアルの挨拶は架空の例文で、実際の会話記録や画面キャプチャではありません。
 
 画像上の作品名は、横幅に合わせて文字サイズを調整し、1行で表示します。「P&D」「軽減率」「bot」のように、和文と欧文のまとまりごとに下端を揃えます。欧文の中では単語をまたいでも基準線を変えず、自然な並びを保ちます。CSSの [text-box](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/text-box) で下側の余白を詰め、漢字やg・pが基準線より下に伸びる分を [TextMetrics](https://developer.mozilla.org/en-US/docs/Web/API/TextMetrics/actualBoundingBoxDescent) で測って確保します。字形が画像の外へ欠けないよう、描画用に1pxの余裕を設けています。フォントの読み込み後や画面幅の変更時に再計算します。作品名は見出し全体として読み上げられ、JavaScriptが無効な場合も読めます。text-box未対応のブラウザでは余白を詰めずに表示します。
 
@@ -43,7 +44,9 @@ Discord Translateは、日・韓・英の会話を音声と字幕で翻訳する
 
 その後に資格、記事一覧、黒い Contact パネルが続きます。幅700px以下では冒頭の画像群を隠し、インターンシップ欄のロゴと文章を上下に並べます。文字が大きい場合は本文領域をスクロールして読めます。高さ640px以下の画面では、インターン欄を通常の縦並びにしてページ全体で読み進められます。フォントは Google Sans と Noto Sans JP、背景は白と黒、補助面は薄いグレーです。
 
-NotesのシグはPCで最大440px、スマホで最大340pxに拡大しています。Skills・作品・インターン欄の技術一覧にはロゴを使い、技術名を画像の代替テキストとマウスを重ねたときの説明に残しています。MySQLとOffice365もアイコンで表示し、ADBなどは短い文字を残します。SVGは必要なものだけをローカルに保存し、新しいライブラリは追加していません。[技術ロゴの出典](img/tech/SOURCES.md)に取得元とライセンスを記録しています。
+NotesのシグはPCで最大440px、スマホで最大340pxに拡大しています。Skills・作品・インターン欄の技術一覧にはロゴを使い、技術名を画像の代替テキストとマウスを重ねたときの説明に残しています。MySQL・Office365・ADB・Cobra・GoReleaserもアイコンで表示し、CI/CDには工程のつながりを表すアイコンを使います。アイコンは必要なものだけをローカルに保存し、新しいライブラリは追加していません。[技術ロゴの出典](img/tech/SOURCES.md)に取得元とライセンスを記録しています。
+
+Aboutの右側にあった重複する説明文は削除しました。見出しはPCで最大約64px、スマホで32px、プロフィールはPCで22.5px、スマホで20pxに拡大しています。Skillsのアイコン枠はPCで84px、スマホで72pxとし、収まらない場合は折り返します。これらは通常の文字サイズ設定での値で、ブラウザの文字拡大にも追従します。
 
 左上のブランドアイコンは外し、中央のメニューと右側のContactを残しています。本文はPCで18px、スマートフォンで16px、補足文字は14px以上を基準にし、相対単位で指定しています。SHIG [95「文字の拡大に対応する」](https://www.sociomedia.co.jp/9905) に沿って、200%の文字拡大でもインターンの見出し・本文・社名選択が重ならない配置にしています。16pxはこのサイトで採用した基準であり、SHIGの指定値ではありません。
 

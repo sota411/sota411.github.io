@@ -106,28 +106,27 @@ html[data-scroll-scene] .workspace-caption { position: absolute; top: calc(var(-
 
 .about-section { padding-block: 230px 120px; }
 .about-statement { display: grid; grid-template-columns: 1.45fr .65fr; gap: 10%; align-items: start; }
-.about-statement h2 { font-size: clamp(28px, 3.5vw, 50px); line-height: 1.55; letter-spacing: -.035em; font-weight: 500; }
+.about-statement h2 { font-size: clamp(2rem, 4.4vw, 3.5556rem); line-height: 1.55; letter-spacing: -.035em; font-weight: 500; word-break: keep-all; }
 .text-reveal { display: block; overflow: clip; }
 .text-reveal > span { display: block; }
 html[data-motion='on'] .text-reveal > span { opacity: var(--text-progress, 1); transform: translateY(calc((1 - var(--text-progress, 1)) * 105%)); }
-.about-side .wash-art { width: 155px; margin-bottom: 25px; }
-.about-side p { font-size: 1rem; color: var(--muted); line-height: 1.9; }
-.profile-facts { margin-top: 26px; font-size: 1rem; color: var(--muted); }
-.profile-facts > div { display: grid; grid-template-columns: 4rem 1fr; gap: 12px; padding: 7px 0; }
+.about-side .wash-art { width: min(240px, 100%); margin-bottom: 25px; }
+.profile-facts { margin-top: 26px; font-size: 1.25rem; color: var(--muted); }
+.profile-facts > div { display: grid; grid-template-columns: 4em minmax(0, 1fr); gap: 12px; padding: 7px 0; }
 .profile-facts dt { color: var(--ink); }
 .profile-facts dd { margin: 0; }
 .skills-block { padding-top: 160px; scroll-margin-top: 100px; }
 .section-intro h2 { font-size: 3.25rem; line-height: 1.05; letter-spacing: -.045em; }
 .section-intro p { margin: 24px 0 65px; color: var(--muted); }
-.skills-grid > div { display: grid; grid-template-columns: minmax(0, .75fr) minmax(0, 1fr); gap: 8%; align-items: center; padding: 40px 0; border-top: 1px solid var(--line); }
+.skills-grid > div { display: grid; grid-template-columns: minmax(0, .65fr) minmax(0, 1.35fr); gap: 6%; align-items: center; padding: 40px 0; border-top: 1px solid var(--line); }
 .skills-grid > div:last-child { border-bottom: 1px solid var(--line); }
-.skills-grid h4 { font-size: 2.125rem; letter-spacing: -.035em; }
+.skills-grid h4 { font-size: 2.375rem; letter-spacing: -.035em; }
 .skills-grid p { color: var(--muted); font-size: 1rem; line-height: 1.9; }
 .tech-list { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .tech-mark { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 8px; border-radius: 10px; background: #fff; }
 .tech-mark img { width: 100%; height: 100%; object-fit: contain; }
 .tech-text { font-size: 1rem; line-height: 1.5; }
-.skills-grid .tech-mark { width: 60px; height: 60px; padding: 8px; }
+.skills-grid .tech-mark { width: 84px; height: 84px; padding: 6px; }
 .internship-description .tech-list { margin-top: 20px; }
 .internship .tech-mark { padding: 4px; border-radius: 0; background: transparent; }
 .internship .tech-mark--mono img { filter: brightness(0) invert(1); }
@@ -146,7 +145,7 @@ html .project-stage:has(.project:focus-within) .project { position: relative; to
 .project-number { position: absolute; z-index: 2; top: 1rem; left: 4.16667vw; display: flex; align-items: center; gap: 10px; font-size: .875rem; line-height: 1; }
 .project-image { position: absolute; inset: 0; overflow: clip; }
 .project-image::after { content: ''; position: absolute; inset: 0; background: #0009; pointer-events: none; }
-#project-discord-translate .project-image::after { background: linear-gradient(180deg, #0000 15%, #000b 100%); }
+:is(#project-discord-translate, #project-linkzip) .project-image::after { background: linear-gradient(180deg, #0000 15%, #000b 100%); }
 .project-image picture, .project-image img, .project-preview picture, .project-preview img { display: block; width: 100%; height: 100%; }
 .project-image img, .project-preview img { object-fit: cover; }
 .project-image img { transition: transform .6s; }
@@ -312,16 +311,16 @@ html[data-motion='off'] *, html[data-motion='off'] *::before { transition: none 
   .finder-status { font-size: 0.875rem; padding-inline: 10px; }
   .about-section { padding-block: 100px 65px; }
   .about-statement { display: block; }
-  .about-statement h2 { font-size: 1.75rem; line-height: 1.6; }
+  .about-statement h2 { font-size: 2rem; line-height: 1.6; }
   .about-side { margin-top: 45px; }
-  .about-side .wash-art { width: 140px; float: right; margin: 0 0 15px 15px; }
-  .about-side > p { font-size: 1rem; }
+  .about-side .wash-art { width: min(190px, 100%); float: right; margin: 0 0 15px 15px; }
   .profile-facts { clear: both; padding-top: 20px; }
   .skills-block { padding-top: 75px; }
   .section-intro h2, .notes-heading h2 { font-size: 2.375rem; }
   .section-intro p { font-size: 1rem; margin-bottom: 38px; }
   .skills-grid > div { display: block; padding-block: 26px; }
-  .skills-grid h4 { font-size: 1.5625rem; margin-bottom: 12px; }
+  .skills-grid h4 { font-size: 1.75rem; margin-bottom: 18px; }
+  .skills-grid .tech-mark { width: 72px; height: 72px; }
   .skills-grid p { font-size: 1rem; }
   .project-section-heading { padding-inline: 20px; padding-bottom: 30px; font-size: 2.25rem; }
   .internship-track { padding-inline: 20px; }

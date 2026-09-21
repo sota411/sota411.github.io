@@ -1,8 +1,8 @@
 # 技術ロゴの出典
 
-取得日: 2026-09-21。必要なSVGだけを保存し、ページ表示時には外部配信元へ接続しません。
+取得日: 2026-09-21。必要な画像だけを保存し、ページ表示時には外部配信元へ接続しません。
 
-DeviconはMIT、Simple IconsはCC0です。ライセンス本文を同じディレクトリに保存しています。ロゴの商標権は各権利者に帰属します。使用技術を識別するために掲載しており、提携や推薦を示すものではありません。
+DeviconはMIT、Simple IconsはCC0、LucideはISCです。ライセンス本文を同じディレクトリに保存しています。ロゴの商標権は各権利者に帰属します。使用技術を識別するために掲載しており、提携や推薦を示すものではありません。
 
 | ファイル | 固定した出典 | 変更 |
 |---|---|---|
@@ -29,5 +29,13 @@ DeviconはMIT、Simple IconsはCC0です。ライセンス本文を同じディ�
 | `googlesheets.svg` | [Simple Icons](https://github.com/simple-icons/simple-icons/blob/b86d5c9a0bdd4f3f5c30898a63654dd32f39fd76/icons/googlesheets.svg) | メタデータの色 `#34A853` を指定 |
 | `mysql.svg` | [Devicon](https://github.com/devicons/devicon/blob/7330accdbc47e2dc0c19789a48533c4a3c50fe58/icons/mysql/mysql-original.svg) | 元データのまま |
 | `office365.svg` | [Microsoft配信のOfficeアイコン](https://res-1.cdn.office.net/files/fabric-cdn-prod_20230815.002/assets/brand-icons/product/svg/office_48x1.svg) | 元データのまま。Microsoftの商標・製品アイコンであり、DeviconやSimple Iconsのライセンス対象ではありません。 |
+| `cloudflare.svg` | [Devicon](https://github.com/devicons/devicon/blob/7330accdbc47e2dc0c19789a48533c4a3c50fe58/icons/cloudflare/cloudflare-original.svg) | 元データのまま |
+| `hono.svg` | [Simple Icons](https://github.com/simple-icons/simple-icons/blob/b86d5c9a0bdd4f3f5c30898a63654dd32f39fd76/icons/hono.svg) | 色 `#E36002` を指定 |
+| `adb.svg` | [Android Developers](https://developer.android.com/?hl=ja)の[ファビコン](https://www.gstatic.com/devrel-devsite/prod/v826fb839c0b38141980abf47020a61dc3ff340cbde624f57178f4c01d184ef87/android/images/favicon.svg) | 本人の指定によりADBの表示に使用。元データのまま |
+| `cobra.png` | [Cobra公式サイトのマスコット](https://cobra.dev/images/logos/cobra-mascot.png) | 元データのまま |
+| `goreleaser.svg` | [GoReleaser公式サイトのファビコン](https://goreleaser.com/favicon.svg) | 元データのまま |
+| `cicd.svg` | [Lucide Workflow](https://github.com/lucide-icons/lucide/blob/951813ce76a859d4d8b145366972cbb237147a4e/icons/workflow.svg) | 元データのまま。インターン欄ではCSSで白抜きに表示 |
 
-AWSロゴの代替テキストには、既存のSkills欄にあったサービス名も含めています。インターン欄では背景を付けず、AWSはCSSで白抜きにして表示します。SQLの表示は本人の指定によりMySQLへ変更し、Office365にもアイコンを使っています。ADB、CI/CD、Cobra、GoReleaserは短い文字で表示します。
+Android Developers・Cobra・GoReleaserの画像は各公式サイトから取得したブランド素材であり、Devicon・Simple Icons・Lucideのライセンス対象ではありません。
+
+AWSロゴの代替テキストには、既存のSkills欄にあったサービス名も含めています。インターン欄では背景を付けず、AWSはCSSで白抜きにして表示します。SQLの表示は本人の指定によりMySQLへ変更し、Office365にもアイコンを使っています。ADB・Cobra・GoReleaserにも画像を使い、CI/CDは特定製品のロゴではなく工程を表すWorkflowアイコンで表示します。名前は代替テキストとホバー時の説明に残しています。
