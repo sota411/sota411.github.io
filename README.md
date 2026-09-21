@@ -42,7 +42,7 @@ AboutとSkillsは独立したセクションです。About・Skills・資格・N
 
 ウィンドウにはAbout・Projects・Notes・Contactの4フォルダーを表示します。Projectsを開くと、同じウィンドウ内に6作品が並び、左上の戻るボタンでフォルダー一覧へ戻れます。フォルダーや作品を右クリックすると「Open」が現れ、Aboutなどは該当セクションへ、作品はその詳細紹介へ移動します。通常のクリック・タップ・Enterでも開けます。Shift+F10またはメニューキーで操作メニューを開き、Escapeで閉じると元の項目へフォーカスが戻ります。メニューには標準の[Popover API](https://developer.mozilla.org/en-US/docs/Web/API/Popover_API/Using)を使い、右ボタンを離したときに閉じないよう表示状態を制御しています。外側のクリックやスクロールでも閉じます。JavaScriptが無効な場合は、Projectsフォルダーから作品セクションへ直接移動します。SHIG [26「名詞→動詞 の操作順序」](https://www.sociomedia.co.jp/9275)と[59「ウェイファインディング」](https://www.sociomedia.co.jp/9623)に沿って、選んだ対象の操作と現在の階層を示しています。
 
-Projectsには、公開中の [sota411.me](https://sota411.me/) の「制作物」を移しています。番号付きの画像がスクロールで重なり、その下にはホバーとキーボードフォーカスで画像が現れる作品一覧があります。既存4作品の順序と画像の質感を引き継ぎ、末尾にDiscord TranslateとLinkZipを追加しています。一覧は白背景です。書体はほかのセクションと同じ Google Sans / Noto Sans JP に統一し、本文は16px以上に保っています。画像の重なりにはCSSの `position: sticky` を使い、動きを止めた場合や短い画面では通常の縦並びに戻します。メニューの「Projects」は `#project-details` へ直接移動し、「Workspace」は冒頭のウィンドウへ移動します。「Internship」は `#internship` に対応します。
+Projectsには、公開中の [sota411.me](https://sota411.me/) の「制作物」を移しています。番号付きの画像がスクロールで重なり、その下にはホバーとキーボードフォーカスで画像が現れる作品一覧があります。大きな画像はWorkspace Window Color Identifier、Discord Translate、LinkZipの3作品です。P&D 軽減率bot、Valorant DB、MAC Address Changerは、その下の一覧に掲載しています。6作品のアンカーは保持し、冒頭のウィンドウから画像または一覧の該当作品へ移動できます。一覧は白背景です。書体はほかのセクションと同じ Google Sans / Noto Sans JP に統一し、本文は16px以上に保っています。画像の重なりにはCSSの `position: sticky` を使い、動きを止めた場合や短い画面では通常の縦並びに戻します。メニューの「Projects」は `#project-details` へ直接移動し、「Workspace」は冒頭のウィンドウへ移動します。「Internship」は `#internship` に対応します。
 
 Discord Translateは、日・韓・英の会話を音声と字幕で翻訳するDiscord Botです。ヒーローには、この作品の字幕表示例とLinkZipの実画面を配置しています。冒頭のウィンドウからは全6作品へ移動できます。紹介用ビジュアルの挨拶は架空の例文で、実際の会話記録や画面キャプチャではありません。
 
@@ -60,6 +60,8 @@ Aboutの右側にあった重複する説明文は削除しました。見出し
 
 中央のメニューはブラウザ標準の [Popover API](https://developer.mozilla.org/en-US/docs/Web/API/Popover_API) を使います。「Motion on」を押すと、ウィンドウの拡大と彩色をその位置で止めます。停止中もインターンシップの選択と各章への移動は使えます。端末が動きの軽減を指定している場合と JavaScript が無効な場合は、6社を通常の縦並びで表示します。線画は無彩色を保ちます。
 
+記事詳細もトップページの `assets/weave/site.css` を読み込み、白背景、Google Sans / Noto Sans JP、中央のメニューとContactボタンを共用します。見出しは大きく、本文は最大760pxの幅で表示し、PCでは右側に目次を置きます。本文・コード・画像・埋め込みはMarkdownの内容をそのまま生成します。記事固有のスタイルと目次の現在位置表示は `_astro/articles-custom.css` と `articles-custom.js` に置いています。SHIG [6「一貫性」](https://www.sociomedia.co.jp/9055)に沿って画面間の見た目と操作を揃え、[95「文字の拡大に対応する」](https://www.sociomedia.co.jp/9905)に沿って相対単位で文字を指定しています。
+
 記事は初めに3件を表示し、ボタンで全件の表示と折り畳みを切り替えます。JavaScript が無効でも全件を閲覧できます。作品のリンク先、プロフィールの事実、記事の生成用領域は引き継いでいます。
 
 About の見出しは、スクロールに合わせて上の行から順に現れます。Notes の見出しと記事の文字も、画面に入る位置で少しずつ表示します。ページ末尾ではフッターが本文の奥から現れ、逆スクロールで元の位置へ戻ります。いずれも既存のスクロール処理と CSS で実装しています。「Motion off」、端末の動きの軽減設定、JavaScript 無効時には通常表示になり、キーボードで選んだ記事やフッターのリンクもすぐに表示します。
@@ -75,6 +77,7 @@ playwright-cli -s=weave run-code --filename=site-test/weave-finder-scene-check.j
 playwright-cli -s=weave run-code --filename=site-test/weave-section-check.js
 playwright-cli -s=weave run-code --filename=site-test/weave-readability-check.js
 playwright-cli -s=weave run-code --filename=site-test/weave-projects-check.js
+playwright-cli -s=weave run-code --filename=site-test/weave-article-check.js
 playwright-cli -s=weave run-code --filename=site-test/weave-title-fit-check.js
 playwright-cli -s=weave run-code --filename=site-test/weave-visual-info-check.js
 playwright-cli -s=weave run-code --filename=site-test/weave-browser-check.js

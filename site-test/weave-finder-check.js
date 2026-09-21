@@ -84,7 +84,7 @@ async page => {
     await staticPage.evaluate(()=>document.fonts.ready);
     await staticPage.locator('.folder-link[data-finder-open]').click();
     await staticPage.waitForURL('**/#project-details');
-    check(await staticPage.locator('.project:visible').count()===6,'Without JavaScript the Projects folder links to all six project details.');
+    check(await staticPage.locator('.project:visible, .project-row:visible').count()===6,'Without JavaScript the Projects folder links to all six project details.');
   } finally {await staticContext.close();}
   return 'PASS: folders, right-click Open, keyboard focus, Back, project links, dismissal, mobile, reduced motion and no JavaScript.';
 }

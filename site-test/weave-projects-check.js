@@ -9,9 +9,9 @@ async page => {
   await page.locator('html[data-motion]').waitFor();
   await page.locator('link[rel="stylesheet"][href*="fonts.googleapis.com"]').waitFor({state:'attached'});
   await page.evaluate(() => document.fonts.ready);
-  const ids = ['project-pad', 'project-valorant', 'project-mac', 'project-vscode', 'project-discord-translate', 'project-linkzip'];
-  check(JSON.stringify(await page.locator('.project').evaluateAll(els => els.map(el => el.id))) === JSON.stringify(ids), 'Match the published project order.');
-  check(await page.locator('.project-list .project-row').count() === 6, 'Include the six-row project list.');
+  const ids = ['project-vscode', 'project-discord-translate', 'project-linkzip'];
+  check(JSON.stringify(await page.locator('.project').evaluateAll(els => els.map(el => el.id))) === JSON.stringify(ids), 'Feature the three selected projects in order.');
+  check(JSON.stringify(await page.locator('.project-row').evaluateAll(els => els.map(el => el.id))) === JSON.stringify(['project-pad', 'project-valorant', 'project-mac']), 'Keep the other three projects in the list, with their original anchor IDs.');
   const first = page.locator('.project').first();
   const top = await first.evaluate(el => scrollY + el.getBoundingClientRect().top);
   const height = (await first.boundingBox()).height;
@@ -53,5 +53,5 @@ async page => {
   await page.reload();
   check(await page.locator('.project').evaluateAll(els => els.every(el => getComputedStyle(el).position !== 'sticky')), 'Reduced motion keeps projects in normal flow.');
   await page.emulateMedia({reducedMotion:'no-preference'});
-  return 'PASS: published order, stacking cards, six-row list, hover and keyboard previews, mobile and reduced motion.';
+  return 'PASS: three featured projects, three-row list, stacking cards, hover and keyboard previews, mobile and reduced motion.';
 }

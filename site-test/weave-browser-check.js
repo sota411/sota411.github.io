@@ -42,7 +42,7 @@ async page => {
     await page.keyboard.press('Enter');
     await page.waitForFunction(() => Math.abs(document.querySelector('#project-mac').getBoundingClientRect().top - 100) < 2);
     await page.waitForTimeout(700);
-    check(await page.locator('#project-mac .project-destination').getAttribute('href') === 'https://github.com/sota411/denpaninngenn_adb', 'Preserve the project destination.');
+    check(await page.locator('#project-mac .project-row-link').getAttribute('href') === 'https://github.com/sota411/denpaninngenn_adb', 'Preserve the project destination.');
     await page.keyboard.press('Tab');
     check(await page.evaluate(() => !!document.activeElement.closest('#project-mac')), 'After opening a project, keyboard navigation continues in that project.');
     await menu();
@@ -97,7 +97,7 @@ async page => {
       const staticPage = await staticContext.newPage();
       await staticPage.goto(base);
       check(await staticPage.locator('.article-card:visible').count() === total, 'All notes are available without JavaScript.');
-      check(await staticPage.locator('.project:visible').count() === 6, 'All projects are available without JavaScript.');
+      check(await staticPage.locator('.project:visible, .project-row:visible').count() === 6, 'All projects are available without JavaScript.');
       check(await staticPage.locator('.internship:visible').count() === 6, 'All internships are available without JavaScript.');
       check(await staticPage.locator('#motion-toggle').isHidden(), 'Hide the inactive motion control.');
       await staticPage.locator('.menu-toggle').click();

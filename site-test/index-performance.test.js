@@ -138,11 +138,10 @@ describe('トップページの表示性能契約', () => {
         picture.includes(`src="img/${fallback}"`),
       );
 
-      expect(matchingPictures).toHaveLength(4);
+      expect(matchingPictures).toHaveLength(3);
       expect(matchingPictures[0]).toContain('sizes="24vw"');
       expect(matchingPictures[1]).toContain('sizes="100px"');
-      expect(matchingPictures[2]).toContain('sizes="100vw"');
-      expect(matchingPictures[3]).toContain('sizes="23.15vw"');
+      expect(matchingPictures[2]).toContain(fallback === 'vscode-theme-changer.png' ? 'sizes="100vw"' : 'sizes="23.15vw"');
     },
   );
 

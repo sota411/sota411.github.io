@@ -37,7 +37,8 @@ describe('Spaceを参考にしたポートフォリオ', () => {
       expect(html).toContain('id="' + id + '"');
       expect(html).toContain('href="#' + id + '"');
     }
-    expect(html.match(/class="project"/g)).toHaveLength(6);
+    expect([...html.matchAll(/<article class="project" id="([^"]+)"/g)].map(match => match[1])).toEqual(['project-vscode', 'project-discord-translate', 'project-linkzip']);
+    expect([...html.matchAll(/<li class="project-row" id="([^"]+)"/g)].map(match => match[1])).toEqual(['project-pad', 'project-valorant', 'project-mac']);
     expect(html.match(/class="file-link"/g)).toHaveLength(6);
     expect(html.match(/4 folders/g)).toHaveLength(2);
     const project = html.match(/<article class="project" id="project-discord-translate"[\s\S]*?<\/article>/)[0];

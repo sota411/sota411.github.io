@@ -67,6 +67,10 @@ python3 publish.py
 2. 各記事のHTMLファイルを `articles/{slug}.html` に生成
 3. `index.html` の記事一覧セクションを日付降順で更新
 
+## 記事ページの見た目
+
+`_template.html` が `../assets/weave/site.css` を読み込み、トップページと書体・配色・メニューを共用します。本文の幅、コードブロック、目次などは `../_astro/articles-custom.css` で調整します。テンプレートを変更した後も `python3 publish.py` で全記事を再生成してください。
+
 ## 公開済みの記事を改稿する場合
 
 記事の本文と見出し・概要には `, ` と `. ` の句読点を使います. コードやログの表記は保持します.
