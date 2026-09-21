@@ -21,7 +21,7 @@ DeviconはMIT、Simple IconsはCC0、LucideはISCです。ライセンス本文�
 | `vscode.svg` | [Devicon](https://github.com/devicons/devicon/blob/7330accdbc47e2dc0c19789a48533c4a3c50fe58/icons/vscode/vscode-original.svg) | 元データのまま |
 | `firebase.svg` | [Devicon](https://github.com/devicons/devicon/blob/7330accdbc47e2dc0c19789a48533c4a3c50fe58/icons/firebase/firebase-original.svg) | 元データのまま |
 | `githubactions.svg` | [Devicon](https://github.com/devicons/devicon/blob/7330accdbc47e2dc0c19789a48533c4a3c50fe58/icons/githubactions/githubactions-original.svg) | 元データのまま |
-| `go.svg` | [Devicon](https://github.com/devicons/devicon/blob/7330accdbc47e2dc0c19789a48533c4a3c50fe58/icons/go/go-original.svg) | 元データのまま |
+| `go.svg` | [Devicon](https://github.com/devicons/devicon/blob/7330accdbc47e2dc0c19789a48533c4a3c50fe58/icons/go/go-original-wordmark.svg) | 元データのまま |
 | `aws.svg` | [Devicon](https://github.com/devicons/devicon/blob/7330accdbc47e2dc0c19789a48533c4a3c50fe58/icons/amazonwebservices/amazonwebservices-original-wordmark.svg) | 元データのまま |
 | `line.svg` | [Simple Icons](https://github.com/simple-icons/simple-icons/blob/b86d5c9a0bdd4f3f5c30898a63654dd32f39fd76/icons/line.svg) | メタデータの色 `#00C300` を指定 |
 | `discord.svg` | [Simple Icons](https://github.com/simple-icons/simple-icons/blob/b86d5c9a0bdd4f3f5c30898a63654dd32f39fd76/icons/discord.svg) | メタデータの色 `#5865F2` を指定 |
