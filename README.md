@@ -60,7 +60,9 @@ Aboutの右側にあった重複する説明文は削除しました。見出し
 
 中央のメニューはブラウザ標準の [Popover API](https://developer.mozilla.org/en-US/docs/Web/API/Popover_API) を使います。「Motion on」を押すと、ウィンドウの拡大と彩色をその位置で止めます。停止中もインターンシップの選択と各章への移動は使えます。端末が動きの軽減を指定している場合と JavaScript が無効な場合は、6社を通常の縦並びで表示します。線画は無彩色を保ちます。
 
-記事詳細もトップページの `assets/weave/site.css` を読み込み、白背景、Google Sans / Noto Sans JP、中央のメニューとContactボタンを共用します。見出しは大きく、本文は最大760pxの幅で表示し、PCでは右側に目次を置きます。本文・コード・画像・埋め込みはMarkdownの内容をそのまま生成します。記事固有のスタイルと目次の現在位置表示は `_astro/articles-custom.css` と `articles-custom.js` に置いています。SHIG [6「一貫性」](https://www.sociomedia.co.jp/9055)に沿って画面間の見た目と操作を揃え、[95「文字の拡大に対応する」](https://www.sociomedia.co.jp/9905)に沿って相対単位で文字を指定しています。
+記事詳細もトップページの `assets/weave/site.css` を読み込み、Google Sans / Noto Sans JP、中央のメニューとContactボタンを共用します。共通の背景は少しグレーを含む白（`#f7f7f5`）、本文は柔らかい黒（`#252528`）です。見出しは大きく、本文は最大760pxの幅で表示し、PCでは右側に目次を置きます。本文・コード・画像・埋め込みはMarkdownの内容をそのまま生成します。記事固有のスタイルと目次の現在位置表示は `_astro/articles-custom.css` と `articles-custom.js` に置いています。SHIG [6「一貫性」](https://www.sociomedia.co.jp/9055)に沿って画面間の見た目と操作を揃え、[95「文字の拡大に対応する」](https://www.sociomedia.co.jp/9905)に沿って相対単位で文字を指定しています。
+
+記事のインラインコードは赤文字で表示します。コードブロックの「コピー」は、ラベルを含めずコード本文だけを改行・インデントごとコピーします。ブラウザ標準の [Clipboard API](https://developer.mozilla.org/en-US/docs/Web/API/Clipboard/writeText) を使い、成功・失敗を同じボタンに表示します。HTTPSまたはlocalhostで動作し、JavaScript無効時はボタンを隠します。コードが横に長くても、コピー操作はスクロール領域の外に残ります。
 
 記事は初めに3件を表示し、ボタンで全件の表示と折り畳みを切り替えます。JavaScript が無効でも全件を閲覧できます。作品のリンク先、プロフィールの事実、記事の生成用領域は引き継いでいます。
 
@@ -78,6 +80,7 @@ playwright-cli -s=weave run-code --filename=site-test/weave-section-check.js
 playwright-cli -s=weave run-code --filename=site-test/weave-readability-check.js
 playwright-cli -s=weave run-code --filename=site-test/weave-projects-check.js
 playwright-cli -s=weave run-code --filename=site-test/weave-article-check.js
+playwright-cli -s=weave run-code --filename=site-test/article-copy-check.js
 playwright-cli -s=weave run-code --filename=site-test/weave-title-fit-check.js
 playwright-cli -s=weave run-code --filename=site-test/weave-visual-info-check.js
 playwright-cli -s=weave run-code --filename=site-test/weave-browser-check.js

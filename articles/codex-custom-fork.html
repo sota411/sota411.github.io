@@ -9,13 +9,13 @@
     <meta name="description" content="Codex CLIの選択UIを4択と自由記述に変更し, 通常版と分けてcodex-customとして動かすまでの手順.">
     <link rel="icon" href="../img/profile.jpg">
     <link rel="apple-touch-icon" href="../img/profile.jpg">
-    <meta name="theme-color" content="#ffffff">
+    <meta name="theme-color" content="#f7f7f5">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../assets/weave/site.css?v=articles-selected-projects">
-    <link rel="stylesheet" href="../_astro/articles-custom.css?v=weave">
-    <script src="../_astro/articles-custom.js?v=weave" defer></script>
+    <link rel="stylesheet" href="../assets/weave/site.css?v=soft-code-copy">
+    <link rel="stylesheet" href="../_astro/articles-custom.css?v=soft-code-copy">
+    <script src="../_astro/articles-custom.js?v=soft-code-copy" defer></script>
   </head>
 
   <body>
@@ -44,30 +44,30 @@
 <p>既定のUIを「4択 + Custom answer」に変更した.</p>
 <p>自由記述欄は, モデルに <code>isOther</code> のような特別な選択肢を出力させる方式にはせず, クライアント側で最後に結合するようにした. モデル出力の揺れに引きずられないようにするためだ.</p>
 <p>選択肢の数は設定ファイルで変更できるようにした.</p>
-<pre class="code-block"><span class="code-block__label">toml</span><code class="language-toml">[tools.experimental_request_user_input]
+<div class="code-block"><div class="code-block__toolbar"><span class="code-block__label">toml</span><button class="code-copy" type="button" aria-live="polite" title="コードをクリップボードにコピー" hidden>コピー</button></div><pre><code class="language-toml">[tools.experimental_request_user_input]
 default_options_count = 4
 max_questions = 3
-</code></pre>
+</code></pre></div>
 <p><code>default_options_count</code> は通常の選択肢数, <code>max_questions</code> は1回の確認UIに出せる質問数の上限である. 候補を多く並べたい場合は数値を増やして設定できる.</p>
-<pre class="code-block"><span class="code-block__label">toml</span><code class="language-toml">[tools.experimental_request_user_input]
+<div class="code-block"><div class="code-block__toolbar"><span class="code-block__label">toml</span><button class="code-copy" type="button" aria-live="polite" title="コードをクリップボードにコピー" hidden>コピー</button></div><pre><code class="language-toml">[tools.experimental_request_user_input]
 default_options_count = 20
 max_questions = 3
-</code></pre>
+</code></pre></div>
 <p>なお, 選択肢数や質問数上限に <code>0</code> を指定した場合はエラーとする. UIとして成立しないため, schemaと実行時バリデーションの双方で弾くように実装した.</p>
 <h2 id="section-3">通常版を置き換えなかった理由</h2>
 <p>ビルドしたバイナリで公式の <code>codex</code> を上書きする案も考えたが, 通常版とは分けて共存させることにした.</p>
 <p>fork版は実験用なので, 普段使っている設定や履歴, 認証情報を公式版と分けたい. <code>~/.codex/config.toml</code> を破損させてCodex全体の作業に影響が出る事態を避けるためだ.</p>
 <p>fork版のコマンド名は <code>codex-custom</code> にした. forkしたリポジトリのパスを <code>$CODEX_FORK_DIR</code> としてシンボリックリンクを作成する.</p>
-<pre class="code-block"><span class="code-block__label">bash</span><code class="language-bash">ln -sf "$CODEX_FORK_DIR/codex-rs/target/debug/codex" "$HOME/.local/bin/codex-custom"
-</code></pre>
+<div class="code-block"><div class="code-block__toolbar"><span class="code-block__label">bash</span><button class="code-copy" type="button" aria-live="polite" title="コードをクリップボードにコピー" hidden>コピー</button></div><pre><code class="language-bash">ln -sf "$CODEX_FORK_DIR/codex-rs/target/debug/codex" "$HOME/.local/bin/codex-custom"
+</code></pre></div>
 <p>設定ディレクトリは環境変数で分離した.</p>
-<pre class="code-block"><span class="code-block__label">bash</span><code class="language-bash">CODEX_HOME="$HOME/.codex-custom" codex-custom
-</code></pre>
+<div class="code-block"><div class="code-block__toolbar"><span class="code-block__label">bash</span><button class="code-copy" type="button" aria-live="polite" title="コードをクリップボードにコピー" hidden>コピー</button></div><pre><code class="language-bash">CODEX_HOME="$HOME/.codex-custom" codex-custom
+</code></pre></div>
 <p>通常版は <code>~/.codex</code> を参照し, fork版は <code>~/.codex-custom</code> を参照する. これならfork版の動作がおかしくなってもすぐに通常版へ戻せる.</p>
 <h2 id="section-4">-fで切り替えるshell function</h2>
 <p>普段はzshのショートカットである <code>cdxyolo</code> でCodexを起動していた.</p>
 <p>元の <code>cdxyolo</code> はaliasだったが, <code>-f</code> オプションを渡したときだけfork版に切り替える分岐を書くため, shell functionに変更した.</p>
-<pre class="code-block"><span class="code-block__label">zsh</span><code class="language-zsh">cdxyolo() {
+<div class="code-block"><div class="code-block__toolbar"><span class="code-block__label">zsh</span><button class="code-copy" type="button" aria-live="polite" title="コードをクリップボードにコピー" hidden>コピー</button></div><pre><code class="language-zsh">cdxyolo() {
   if [ "$1" = "-f" ]; then
     shift
     CODEX_HOME="$HOME/.codex-custom" codex-custom "$@"
@@ -75,17 +75,17 @@ max_questions = 3
     codex "$@"
   fi
 }
-</code></pre>
+</code></pre></div>
 <p>これで普段の作業は <code>cdxyolo</code>, fork版を試すときだけ <code>cdxyolo -f</code> で起動できる. 完全に別コマンドへ分ける案もあったが, 使い分けの粒度は「この作業だけfork版で試す」程度なので, 入口は <code>cdxyolo</code> のままにした.</p>
 <h2 id="section-5">symlinkが古い作業ディレクトリを見ていた</h2>
 <p>作業中, <code>codex-custom</code> のシンボリックリンクが古いcheckoutを参照していることに気づいた.</p>
-<pre class="code-block"><span class="code-block__label">text</span><code class="language-text">~/.local/bin/codex-custom
+<div class="code-block"><div class="code-block__toolbar"><span class="code-block__label">text</span><button class="code-copy" type="button" aria-live="polite" title="コードをクリップボードにコピー" hidden>コピー</button></div><pre><code class="language-text">~/.local/bin/codex-custom
 -&gt; &lt;old-checkout&gt;/codex-rs/target/debug/codex
-</code></pre>
+</code></pre></div>
 <p>この状態では, GitHub側のforkリポジトリを更新しても手元で起動しているバイナリは古いままになってしまう.</p>
 <p>forkしたリポジトリを正とし, シンボリックリンクをビルド成果物に向けて張り直した.</p>
-<pre class="code-block"><span class="code-block__label">bash</span><code class="language-bash">ln -sf "$CODEX_FORK_DIR/codex-rs/target/debug/codex" "$HOME/.local/bin/codex-custom"
-</code></pre>
+<div class="code-block"><div class="code-block__toolbar"><span class="code-block__label">bash</span><button class="code-copy" type="button" aria-live="polite" title="コードをクリップボードにコピー" hidden>コピー</button></div><pre><code class="language-bash">ln -sf "$CODEX_FORK_DIR/codex-rs/target/debug/codex" "$HOME/.local/bin/codex-custom"
+</code></pre></div>
 <h2 id="section-6">GitHub Actionsでupstreamに追従する</h2>
 <p>fork版を運用すると, 公式Codexの更新を取り込む作業が定期的に発生する. 手作業で <code>openai/codex</code> をfetchしてmergeしビルドする方法もあるが, 手でやると忘れる. そのためGitHub ActionsでPRを作成するワークフローを追加した.</p>
 <p>ワークフローの処理は以下の通りである.</p>
@@ -97,12 +97,12 @@ max_questions = 3
 <li>通れば <code>bot/upstream-sync</code> からPRを作成する</li>
 </ul>
 <p>今回のGitHub-hosted Actionsワークフローでは手元PCのバイナリ更新までは行えないため, PR作成とテストを自動化し, 手元PCへの反映作業だけを残した.</p>
-<pre class="code-block"><span class="code-block__label">bash</span><code class="language-bash">git pull
+<div class="code-block"><div class="code-block__toolbar"><span class="code-block__label">bash</span><button class="code-copy" type="button" aria-live="polite" title="コードをクリップボードにコピー" hidden>コピー</button></div><pre><code class="language-bash">git pull
 cd codex-rs
 cargo build --bin codex
 ln -sf "$CODEX_FORK_DIR/codex-rs/target/debug/codex" "$HOME/.local/bin/codex-custom"
 codex-custom --version
-</code></pre>
+</code></pre></div>
 <p>PRをマージした後に手元でpullし, ビルドとシンボリックリンクの更新を行う.</p>
 <h2 id="section-7">作ってみて</h2>
 <p>通常版とは別に設定ディレクトリを用意し, <code>cdxyolo -f</code> を入口にしたことで, 普段使っているCodexの環境を壊さずに検証できるようになった. 公式更新への追従はGitHub ActionsでPR作成とテストまで済ませておき, 手元ではマージ後のビルドとsymlinkの更新だけを行えば済む形にしている.</p>

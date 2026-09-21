@@ -9,13 +9,13 @@
     <meta name="description" content="memo.mdの書き忘れを防ぐため, Codex hooksとpre-commitで検査して終了を止める仕組みを作ったメモ.">
     <link rel="icon" href="../img/profile.jpg">
     <link rel="apple-touch-icon" href="../img/profile.jpg">
-    <meta name="theme-color" content="#ffffff">
+    <meta name="theme-color" content="#f7f7f5">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../assets/weave/site.css?v=articles-selected-projects">
-    <link rel="stylesheet" href="../_astro/articles-custom.css?v=weave">
-    <script src="../_astro/articles-custom.js?v=weave" defer></script>
+    <link rel="stylesheet" href="../assets/weave/site.css?v=soft-code-copy">
+    <link rel="stylesheet" href="../_astro/articles-custom.css?v=soft-code-copy">
+    <script src="../_astro/articles-custom.js?v=soft-code-copy" defer></script>
   </head>
 
   <body>
@@ -43,7 +43,7 @@
 <p>コミット時の<code>pre-commit</code>だけで止める案も, 相談や調査のメモが抜け落ちる上に, 最終回答の後では途中の思考が薄れてしまうため見送った. そこで, Codexのターン開始時に枠を作り, 終了時に内容を検査する構成にした.</p>
 <h2 id="section-2">開始時に枠を作り, 終了時に止める</h2>
 <p>ターンの開始には<code>UserPromptSubmit</code> hookを使う. ユーザーの入力がCodexに送られるタイミングで, <code>memo.md</code>の末尾に今回ターン用の枠を挿入する.</p>
-<pre class="code-block"><span class="code-block__label">markdown</span><code class="language-markdown">&lt;!-- codex-memo:pending session=... turn=... --&gt;
+<div class="code-block"><div class="code-block__toolbar"><span class="code-block__label">markdown</span><button class="code-copy" type="button" aria-live="polite" title="コードをクリップボードにコピー" hidden>コピー</button></div><pre><code class="language-markdown">&lt;!-- codex-memo:pending session=... turn=... --&gt;
 - 要件: TODO
 - 調査: TODO
 - 設計判断: TODO
@@ -52,24 +52,24 @@
 - 確認: TODO
 - 残課題: TODO
 &lt;!-- /codex-memo:pending --&gt;
-</code></pre>
+</code></pre></div>
 <p>枠の中身はこの時点では<code>TODO</code>でよい. 開始時に今回の枠を確実に作っておくことで, 終了時に今回分のメモが更新されたかを機械的に確認できる.</p>
 <p>終了の制御には, Codexが最終回答へ進む直前に動く<code>Stop</code> hookを使う. <code>memo.md</code>を確認し, <code>pending</code>が残っている場合や必須項目が<code>TODO</code>のまま放置されている場合は終了をブロックする.</p>
 <p>返すJSONは以下の形式にした.</p>
-<pre class="code-block"><span class="code-block__label">json</span><code class="language-json">{
+<div class="code-block"><div class="code-block__toolbar"><span class="code-block__label">json</span><button class="code-copy" type="button" aria-live="polite" title="コードをクリップボードにコピー" hidden>コピー</button></div><pre><code class="language-json">{
   "decision": "block",
   "reason": "memo.md の今回分が未完了です。要件, 調査, 設計判断, 試行錯誤, 実装, 確認, 残課題を追記してください。"
 }
-</code></pre>
+</code></pre></div>
 <p><code>decision: "block"</code>を返すとCodexはそのまま終了できないため, 指摘された項目を埋めてから再度終了する流れになる.</p>
 <h2 id="section-3">対象ファイルの限定とマーカー検査</h2>
 <p>最初の実装では, hook payloadの<code>cwd</code>からGitリポジトリのルートを探し, そこにある<code>memo.md</code>を対象にしていた. ただ, <code>memo.md</code>を置いていないフォルダでCodexを開いた時までhookが動き, メモ作成を求めて邪魔になった.</p>
 <p>そこで, 対象を<code>cwd</code>直下の<code>memo.md</code>に絞った.</p>
-<pre class="code-block"><span class="code-block__label">text</span><code class="language-text">&lt;opened-folder&gt;/memo.md
-</code></pre>
+<div class="code-block"><div class="code-block__toolbar"><span class="code-block__label">text</span><button class="code-copy" type="button" aria-live="polite" title="コードをクリップボードにコピー" hidden>コピー</button></div><pre><code class="language-text">&lt;opened-folder&gt;/memo.md
+</code></pre></div>
 <p>このファイルが存在しない場合, <code>UserPromptSubmit</code>も<code>Stop</code>も何もしない. メモを置いたプロジェクトでのみ記録を強制し, 置いていない場所では通常通りCodexを使えるようにした.</p>
 <p>また, 単純に<code>pending</code>という文字列の有無を調べるだけだと, 枠ごと消された場合に通過してしまう. そのため, <code>UserPromptSubmit</code>実行時にsessionとturnをcacheに保存し, <code>Stop</code> hookでは対応する<code>done</code>マーカーを要求するようにした.</p>
-<pre class="code-block"><span class="code-block__label">markdown</span><code class="language-markdown">&lt;!-- codex-memo:done session=... turn=... --&gt;
+<div class="code-block"><div class="code-block__toolbar"><span class="code-block__label">markdown</span><button class="code-copy" type="button" aria-live="polite" title="コードをクリップボードにコピー" hidden>コピー</button></div><pre><code class="language-markdown">&lt;!-- codex-memo:done session=... turn=... --&gt;
 - 要件: ...
 - 調査: ...
 - 設計判断: ...
@@ -78,13 +78,13 @@
 - 確認: ...
 - 残課題: なし
 &lt;!-- /codex-memo:done --&gt;
-</code></pre>
+</code></pre></div>
 <p>該当する項目がない場合も空欄にはさせず, 明示的に<code>なし</code>と書かせる. 内容の質まで判定しようとすると壊れやすい採点器になるため, 今回分の記録が存在し, 空欄や<code>TODO</code>が残っていないことの検査に留めた.</p>
 <h2 id="section-4">別エージェントのpendingで止まる問題</h2>
 <p>運用を続ける中で, 複数のCodexエージェントを動かしている時に問題が出た. あるエージェントが作った<code>pending</code>を別エージェントの<code>Stop</code> hookが検知して止まってしまい, 自分の作業は書き終わっているのに他ターンの未完了枠に巻き込まれて終了できなくなった.</p>
 <p>そこで<code>Stop</code> hookでは, 自セッションかつ自ターンの両方に一致するブロックのみを検証するように変更した.</p>
-<pre class="code-block"><span class="code-block__label">markdown</span><code class="language-markdown">&lt;!-- codex-memo:pending session=... turn=... --&gt;
-</code></pre>
+<div class="code-block"><div class="code-block__toolbar"><span class="code-block__label">markdown</span><button class="code-copy" type="button" aria-live="polite" title="コードをクリップボードにコピー" hidden>コピー</button></div><pre><code class="language-markdown">&lt;!-- codex-memo:pending session=... turn=... --&gt;
+</code></pre></div>
 <p>この修正の途中で, 旧実装の<code>UserPromptSubmit</code>がstateだけを保存し, 実際には枠を作っていなかったケースで, 新しい<code>Stop</code> hookが「今回ターンのメモ枠がない」と判定して止まる問題にも遭遇した.</p>
 <p>これを防ぐため, stateに<code>memo_required</code>を持たせて条件を整理した.</p>
 <ul>
@@ -94,11 +94,11 @@
 <p>これで, hookを更新した直後に古いstateを拾って止まる挙動を避けられる.</p>
 <h2 id="section-5">コミット前の検査と設定</h2>
 <p>Codex終了時のブロックに加え, 手動でコミットする際の漏れを防ぐ安全網として<code>.git/hooks/pre-commit</code>にも検査を入れた.</p>
-<pre class="code-block"><span class="code-block__label">bash</span><code class="language-bash">python3 scripts/codex_memo_guard.py pre-commit
-</code></pre>
+<div class="code-block"><div class="code-block__toolbar"><span class="code-block__label">bash</span><button class="code-copy" type="button" aria-live="polite" title="コードをクリップボードにコピー" hidden>コピー</button></div><pre><code class="language-bash">python3 scripts/codex_memo_guard.py pre-commit
+</code></pre></div>
 <p><code>Stop</code> hookは作業中のエージェント自身に自ターンの記録を促すため, 自セッションと自ターンのブロックを検査する. 一方で<code>pre-commit</code>では, コミット時点で未完了のメモを残したくない. そのため, どのエージェント由来であっても対象の<code>memo.md</code>内に残るすべての<code>pending</code>を検査してコミットを止める.</p>
 <p>設定は, 通常版とカスタム版の両方のconfigに同じhookを登録した.</p>
-<pre class="code-block"><span class="code-block__label">toml</span><code class="language-toml">[features]
+<div class="code-block"><div class="code-block__toolbar"><span class="code-block__label">toml</span><button class="code-copy" type="button" aria-live="polite" title="コードをクリップボードにコピー" hidden>コピー</button></div><pre><code class="language-toml">[features]
 hooks = true
 
 [[hooks.UserPromptSubmit]]
@@ -110,7 +110,7 @@ command = 'python3 /path/to/scripts/codex_memo_guard.py prompt'
 [[hooks.Stop.hooks]]
 type = "command"
 command = 'python3 /path/to/scripts/codex_memo_guard.py stop'
-</code></pre>
+</code></pre></div>
 <p>設定後, Codexの<code>/hooks</code>で登録スクリプトを承認すれば動作する. 承認の手間はあるが, ライフサイクルに任意のスクリプトを差し込む仕組みである以上, 勝手に動かない方が安全である.</p>
 <h2 id="section-6">やってみて分かったこと</h2>
 <p>メモを残すだけなら全コマンドの自動ログを吐き出す方が簡単だった. だが欲しかったのは後から読める作業記録だったので, 手間をかけてでも要件や試行錯誤を書かせる形にした.</p>

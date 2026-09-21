@@ -9,13 +9,13 @@
     <meta name="description" content="Codex, agy, Claudeをyoloモードで起動する機会が多いため, zshのaliasとして登録してショートカット化した記録.">
     <link rel="icon" href="../img/profile.jpg">
     <link rel="apple-touch-icon" href="../img/profile.jpg">
-    <meta name="theme-color" content="#ffffff">
+    <meta name="theme-color" content="#f7f7f5">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../assets/weave/site.css?v=articles-selected-projects">
-    <link rel="stylesheet" href="../_astro/articles-custom.css?v=weave">
-    <script src="../_astro/articles-custom.js?v=weave" defer></script>
+    <link rel="stylesheet" href="../assets/weave/site.css?v=soft-code-copy">
+    <link rel="stylesheet" href="../_astro/articles-custom.css?v=soft-code-copy">
+    <script src="../_astro/articles-custom.js?v=soft-code-copy" defer></script>
   </head>
 
   <body>
@@ -40,13 +40,13 @@
 <p>ただ, そのたびに長い起動オプションを手入力するのは面倒だった. そこで, 普段使っているzshのaliasに登録してショートカット化した.</p>
 <h2 id="section-2">aliasの登録</h2>
 <p>aliasは, シェルで長いコマンドに短い別名を付ける仕組みである. 例えば <code>ll</code> を打つだけで <code>ls -la</code> を実行できるように設定できる.</p>
-<pre class="code-block"><span class="code-block__label">zsh</span><code class="language-zsh">alias ll='ls -la'
-</code></pre>
+<div class="code-block"><div class="code-block__toolbar"><span class="code-block__label">zsh</span><button class="code-copy" type="button" aria-live="polite" title="コードをクリップボードにコピー" hidden>コピー</button></div><pre><code class="language-zsh">alias ll='ls -la'
+</code></pre></div>
 <p>これと同じように, 長い起動オプションを含めたコマンドに <code>cdxyolo</code>, <code>agyyolo</code>, <code>cldyolo</code> という名前を付けた. <code>~/.zshrc</code> に追加したaliasは次の3つである.</p>
-<pre class="code-block"><span class="code-block__label">zsh</span><code class="language-zsh">alias cdxyolo='codex --search --sandbox=danger-full-access --ask-for-approval=never -c sandbox_workspace_write.network_access=true'
+<div class="code-block"><div class="code-block__toolbar"><span class="code-block__label">zsh</span><button class="code-copy" type="button" aria-live="polite" title="コードをクリップボードにコピー" hidden>コピー</button></div><pre><code class="language-zsh">alias cdxyolo='codex --search --sandbox=danger-full-access --ask-for-approval=never -c sandbox_workspace_write.network_access=true'
 alias agyyolo='agy --dangerously-skip-permissions'
 alias cldyolo='claude --dangerously-skip-permissions'
-</code></pre>
+</code></pre></div>
 <p><code>cdxyolo</code> はCodexをWeb検索あり, フルアクセスのサンドボックス, 承認なしで起動する. <code>agyyolo</code> と <code>cldyolo</code> は, それぞれAntigravity CLIとClaude Codeを権限確認なしで起動するためのショートカットである.</p>
 <h2 id="section-3">オプションの確認</h2>
 <p>権限を緩める指定になるため, <code>codex --help</code> を確認して各オプションの役割を整理した.</p>

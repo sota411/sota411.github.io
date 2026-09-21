@@ -12,7 +12,7 @@ async page => {
   for (const url of urls) {
     await page.goto(url);
     check(await page.locator('.article-page__body').evaluate(el => getComputedStyle(el).fontFamily) === fonts, 'Article typography matches the portfolio: '+url);
-    check(await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor) === 'rgb(255, 255, 255)', 'Use the same white background.');
+    check(await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor) === 'rgb(247, 247, 245)', 'Use the same softened white background.');
     check(await page.locator('h1').count() === 1, 'Keep one article title.');
     check(await page.locator('.article-page__toc a').evaluateAll(links => links.every(link => document.getElementById(decodeURIComponent(link.hash.slice(1))))), 'Every TOC entry has a heading.');
   }

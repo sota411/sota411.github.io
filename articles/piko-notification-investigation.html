@@ -9,13 +9,13 @@
     <meta name="description" content="通知を読んでも残る数字と, アカウント切り替えで突然出るログイン画面. PikoでカスタマイズしたAndroid版Xを, Codexと実機で調べた記録.">
     <link rel="icon" href="../img/profile.jpg">
     <link rel="apple-touch-icon" href="../img/profile.jpg">
-    <meta name="theme-color" content="#ffffff">
+    <meta name="theme-color" content="#f7f7f5">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../assets/weave/site.css?v=articles-selected-projects">
-    <link rel="stylesheet" href="../_astro/articles-custom.css?v=weave">
-    <script src="../_astro/articles-custom.js?v=weave" defer></script>
+    <link rel="stylesheet" href="../assets/weave/site.css?v=soft-code-copy">
+    <link rel="stylesheet" href="../_astro/articles-custom.css?v=soft-code-copy">
+    <script src="../_astro/articles-custom.js?v=soft-code-copy" defer></script>
   </head>
 
   <body>
@@ -51,8 +51,8 @@
 </ol>
 <p>画面を見た人には「読んだのに残っている」ように見え, 処理側では「まだ読んでいない時点の数字を, 後から表示した」ことになる. コード上で競合が成立することを確認した. ただし, 実機で起きたすべての残留をこの順序のログで捕まえたわけではない.</p>
 <p>修正では, 既読の保存が確定した後に既存の集計処理で数え直し, その結果を通知する順序へそろえた.</p>
-<pre class="code-block"><span class="code-block__label">text</span><code class="language-text">既読を保存する → 保存後の未読を数える → バッジへ反映する
-</code></pre>
+<div class="code-block"><div class="code-block__toolbar"><span class="code-block__label">text</span><button class="code-copy" type="button" aria-live="polite" title="コードをクリップボードにコピー" hidden>コピー</button></div><pre><code class="language-text">既読を保存する → 保存後の未読を数える → バッジへ反映する
+</code></pre></div>
 <h2 id="section-3">「終わったら集計する」が, いつまでも終わらない</h2>
 <p>アカウント切り替え欄の数字には, もう一つ問題があった.</p>
 <p>この数字はベルアイコンの通知だけでなく, DM, コミュニティ, Grokなどの入力を合算した値である. その集計にRxJavaの <code>reduce</code> が使われていた.</p>
@@ -69,13 +69,13 @@
 <h2 id="section-5">まだ古い数字かと思ったら, DMだった</h2>
 <p>修正後, あるアカウントの欄に「1」が残った.</p>
 <p>ベルアイコンは0件なのに, アカウント欄が1件になっている. まだ古い数字を表示しているのかと疑い, 集計の入口に届いている値を記録した.</p>
-<pre class="code-block"><span class="code-block__label">text</span><code class="language-text">通知          0
+<div class="code-block"><div class="code-block__toolbar"><span class="code-block__label">text</span><button class="code-copy" type="button" aria-live="polite" title="コードをクリップボードにコピー" hidden>コピー</button></div><pre><code class="language-text">通知          0
 DM            1
 Grok          0
 コミュニティ  0
 ───────────────
 アカウント合計 1
-</code></pre>
+</code></pre></div>
 <p>計算は合っていた. 残っていた1件は未読DMだった.</p>
 <p>ベルアイコンとアカウント欄が同じ数字だと思い込んでいると, 正常な表示まで不具合に見えてしまう. ここで安易にゼロへリセットする処理を入れていたら, 実際の未読を隠してしまうところだった. このDMは開かずに残し, 読んだ通知がゼロになりつつ未読DMの1件がそのまま保持されることを確認条件とした.</p>
 <h2 id="section-6">ログイン画面の行き先はGrokだった</h2>

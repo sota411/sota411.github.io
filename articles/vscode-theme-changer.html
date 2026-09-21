@@ -9,13 +9,13 @@
     <meta name="description" content="複数のVS Codeウィンドウを開いたときに, どれがどのワークスペースなのかを見分けやすくする拡張機能を作った記録です.">
     <link rel="icon" href="../img/profile.jpg">
     <link rel="apple-touch-icon" href="../img/profile.jpg">
-    <meta name="theme-color" content="#ffffff">
+    <meta name="theme-color" content="#f7f7f5">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../assets/weave/site.css?v=articles-selected-projects">
-    <link rel="stylesheet" href="../_astro/articles-custom.css?v=weave">
-    <script src="../_astro/articles-custom.js?v=weave" defer></script>
+    <link rel="stylesheet" href="../assets/weave/site.css?v=soft-code-copy">
+    <link rel="stylesheet" href="../_astro/articles-custom.css?v=soft-code-copy">
+    <script src="../_astro/articles-custom.js?v=soft-code-copy" defer></script>
   </head>
 
   <body>
@@ -47,8 +47,8 @@
 <h2 id="section-3">実装した機能と色の割り当て</h2>
 <p>ワークスペースごとに固定のアクセント色を割り当て, ダークテーマやライトテーマのベース色へアクセント色を少量混ぜた値を<code>workbench.colorCustomizations</code>に書き込みます.</p>
 <p>ステータスバーには識別のためのバッジを表示します.</p>
-<pre class="code-block"><span class="code-block__label">text</span><code class="language-text">● A project-name
-</code></pre>
+<div class="code-block"><div class="code-block__toolbar"><span class="code-block__label">text</span><button class="code-copy" type="button" aria-live="polite" title="コードをクリップボードにコピー" hidden>コピー</button></div><pre><code class="language-text">● A project-name
+</code></pre></div>
 <p><code>A</code>は色候補を区別するためのラベルで, <code>project-name</code>は開いているワークスペース名です.</p>
 <p>VS Code拡張APIでは, 現在開いているすべてのVS Codeウィンドウを安定して取得できません. そのため, 保存済みの割り当てを見ながら未使用の候補を優先して割り当てるようにしました.</p>
 <p>それでも開いたウィンドウ同士で色が近く見える場合は, ステータスバーのバッジをクリックすれば<code>Cycle Workspace Color</code>が実行され, 現在のワークスペースだけ次の色候補へ切り替わります. 自動割り当てに任せる場合も手動で色を選ぶ場合も, 同じコマンドから切り替えられます.</p>
@@ -62,10 +62,10 @@
 <p>拡張機能をインストールしてフォルダを開くと, 自動でワークスペース色が適用されます.</p>
 <p>色を変えたい場合は, ステータスバーのバッジをクリックするか, コマンドパレットから<code>Cycle Workspace Color</code>を実行します.</p>
 <p>エディタ背景も変えたい場合は, 次の設定を有効にします. 拡張機能の表示名は<code>Workspace Window Color Identifier</code>ですが, 設定キーの内部IDには<code>vscodeThemeChanger</code>を使っています.</p>
-<pre class="code-block"><span class="code-block__label">json</span><code class="language-json">{
+<div class="code-block"><div class="code-block__toolbar"><span class="code-block__label">json</span><button class="code-copy" type="button" aria-live="polite" title="コードをクリップボードにコピー" hidden>コピー</button></div><pre><code class="language-json">{
   "vscodeThemeChanger.applyEditorBackground": true
 }
-</code></pre>
+</code></pre></div>
 <p>自動適用を止めて現在のワークスペースに適用済みの色を消したい場合は, <code>Disable and Reset Workspace Color</code>を実行します.</p>
 <h2 id="section-7">作ってみて</h2>
 <p>ウィンドウを見分けるための機能でも, 色を強くしすぎるとコードの読み書きの邪魔になります. 派手な見た目にするよりも, 毎日開きっぱなしにしても邪魔にならないよう, 周辺UIでさりげなく識別できる形に落ち着きました.</p>

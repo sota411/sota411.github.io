@@ -9,13 +9,13 @@
     <meta name="description" content="Stop hookでCodexの終了を止める方式で起きていたコンテキスト圧迫や最終出力のすり替わりを解消するため, バックグラウンドの子プロセスで要約してmemo.mdを更新する方式に作り直した記録.">
     <link rel="icon" href="../img/profile.jpg">
     <link rel="apple-touch-icon" href="../img/profile.jpg">
-    <meta name="theme-color" content="#ffffff">
+    <meta name="theme-color" content="#f7f7f5">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../assets/weave/site.css?v=articles-selected-projects">
-    <link rel="stylesheet" href="../_astro/articles-custom.css?v=weave">
-    <script src="../_astro/articles-custom.js?v=weave" defer></script>
+    <link rel="stylesheet" href="../assets/weave/site.css?v=soft-code-copy">
+    <link rel="stylesheet" href="../_astro/articles-custom.css?v=soft-code-copy">
+    <script src="../_astro/articles-custom.js?v=soft-code-copy" defer></script>
   </head>
 
   <body>
@@ -47,7 +47,7 @@
 <p>メインのエージェントからテンプレートを渡してメモを記入させる処理を外したことで, メモ書きによるコンテキスト圧迫を抑え, 最終的な回答がメモ更新の報告にすり替わるのを防げる.</p>
 <h2 id="section-3">Stop hookでターンを分類する</h2>
 <p><code>Stop</code> hookが呼ばれると, まずセッションのJSONLファイルから該当ターンの行を切り出す. <code>task_started</code>から<code>task_complete</code>または<code>turn_aborted</code>までが1ターンの範囲になる.</p>
-<pre class="code-block"><span class="code-block__label">python</span><code class="language-python">def extract_turn_slice(session_path: Path, turn_id: str) -&gt; list[dict]:
+<div class="code-block"><div class="code-block__toolbar"><span class="code-block__label">python</span><button class="code-copy" type="button" aria-live="polite" title="コードをクリップボードにコピー" hidden>コピー</button></div><pre><code class="language-python">def extract_turn_slice(session_path: Path, turn_id: str) -&gt; list[dict]:
     records, in_turn = [], False
     for line in session_path.open(encoding="utf-8"):
         record = json.loads(line)
@@ -64,27 +64,27 @@
         if in_turn:
             records.append(record)
     return records
-</code></pre>
+</code></pre></div>
 <p>このログを基に, ファイルを変更したターンかどうかを判定する. <code>apply_patch</code>やパッチ成功イベントがあれば変更ありとみなす. コマンド実行は読み取り専用コマンドの一覧と照合する.</p>
-<pre class="code-block"><span class="code-block__label">python</span><code class="language-python">READ_ONLY_COMMANDS = {"rg", "grep", "cat", "ls", "head", "tail", "wc", "find", "jq", "stat", "diff", ...}
-</code></pre>
+<div class="code-block"><div class="code-block__toolbar"><span class="code-block__label">python</span><button class="code-copy" type="button" aria-live="polite" title="コードをクリップボードにコピー" hidden>コピー</button></div><pre><code class="language-python">READ_ONLY_COMMANDS = {"rg", "grep", "cat", "ls", "head", "tail", "wc", "find", "jq", "stat", "diff", ...}
+</code></pre></div>
 <p>一覧にない未知のコマンドをどう扱うかは迷ったが, 記録漏れの方が余計な要約1回より困るため, 未知のコマンドはすべて変更ありとして扱うことにした. 分類ミスが気になれば後からリストへコマンドを足せばよい.</p>
 <p>質問だけで終わったターンはこの判定でスキップされ, <code>memo.md</code>は更新されない.</p>
 <h2 id="section-4">バックグラウンドの要約プロセス</h2>
 <p>変更ありと判定されたターンのみ, <code>subprocess.Popen</code>で別プロセスを起動して即座に<code>Stop</code> hookを終了させる.</p>
-<pre class="code-block"><span class="code-block__label">python</span><code class="language-python">subprocess.Popen(
+<div class="code-block"><div class="code-block__toolbar"><span class="code-block__label">python</span><button class="code-copy" type="button" aria-live="polite" title="コードをクリップボードにコピー" hidden>コピー</button></div><pre><code class="language-python">subprocess.Popen(
     [sys.executable, __file__, "summarize", str(job_path)],
     stdin=subprocess.DEVNULL,
     stdout=log_file,
     stderr=subprocess.STDOUT,
     start_new_session=True,
 )
-</code></pre>
+</code></pre></div>
 <p>起動された子プロセスは, ターンの抜粋を読み取り専用の<code>codex exec</code>に渡して要約させる.</p>
-<pre class="code-block"><span class="code-block__label">bash</span><code class="language-bash">codex exec - -C "$cwd" -s read-only --ephemeral --skip-git-repo-check \
+<div class="code-block"><div class="code-block__toolbar"><span class="code-block__label">bash</span><button class="code-copy" type="button" aria-live="polite" title="コードをクリップボードにコピー" hidden>コピー</button></div><pre><code class="language-bash">codex exec - -C "$cwd" -s read-only --ephemeral --skip-git-repo-check \
   -c features.hooks=false -m gpt-5.5 -c 'model_reasoning_effort="low"' \
   --color never -o out.md
-</code></pre>
+</code></pre></div>
 <p>子プロセス自身が自分の<code>Stop</code> hookを呼んで無限に増殖するのを防ぐため, <code>features.hooks=false</code>を指定した. セッションファイルが無駄に残らないよう<code>--ephemeral</code>も付けている.</p>
 <h2 id="section-5">#nomemoと#memoで例外を作る</h2>
 <p>自動判定だけに頼ると個別の事情に対応しきれないため, プロンプトにフラグを書いて判定を上書きできるようにした.</p>
@@ -95,7 +95,7 @@
 </ul>
 <h2 id="section-6">実際に動かして確認したこと</h2>
 <p>テスト用のフォルダで, <code>DEFAULT_TIMEOUT</code>を30から60に変える想定の抜粋データを<code>summarize</code>に直接渡して動作を確認した.</p>
-<pre class="code-block"><span class="code-block__label">markdown</span><code class="language-markdown">## 2026-07-08 06:45 - Codex turn e2e-turn
+<div class="code-block"><div class="code-block__toolbar"><span class="code-block__label">markdown</span><button class="code-copy" type="button" aria-live="polite" title="コードをクリップボードにコピー" hidden>コピー</button></div><pre><code class="language-markdown">## 2026-07-08 06:45 - Codex turn e2e-turn
 &lt;!-- codex-memo:done session=e2e-session turn=e2e-turn --&gt;
 - 要件・完了条件: `config.py` の `DEFAULT_TIMEOUT` を `30` から `60` に変更し, 関連テストも修正すること.
 - 調査ログ: `rg -n "DEFAULT_TIMEOUT" src tests` を実行し, `src/config.py:12` と `tests/test_config.py:8` の参照を確認した.
@@ -104,7 +104,7 @@
 - 確認結果: `python3 -m pytest tests/test_config.py -q` を実行し, `1 passed in 0.02s` を確認した.
 - 残課題・次回引き継ぎ: 抜粋内では追加の失敗テストや未対応ファイルは示されておらず, 指定範囲の変更と確認は完了している.
 &lt;!-- /codex-memo:done --&gt;
-</code></pre>
+</code></pre></div>
 <p>セッションファイルが増えていないこと, 同じターンで2回<code>Stop</code>が呼ばれても要約プロセスが重複起動しないこと, <code>pre-commit</code>検証が新旧どちらのフォーマットでも通ることも, ユニットテスト23本と合わせて確認した.</p>
 <h2 id="section-7">やってみて分かったこと</h2>
 <p>メインエージェントに書かせずに後から別プロセスで書かせる設計に変えたことで, メインのエージェント自身がメモ更新に巻き込まれる動きはなくなった.</p>
