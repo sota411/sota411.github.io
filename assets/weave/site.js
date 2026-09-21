@@ -148,8 +148,11 @@ function render(force = false) {
     const footerProgress = clamp((innerHeight - footerBounds.top) / footerTravel);
     footer.style.setProperty('--footer-y', `${-footerTravel * (1 - footerProgress)}px`);
     for (const scan of scans) {
-      const bounds = scan.element.getBoundingClientRect();
-      scan.progress = reducedMotion.matches ? 0 : scan.hero ? clamp(scrollY / (innerHeight * .8)) : clamp((innerHeight * .45 - bounds.top) / (innerHeight * .35));
+      // The opening window changes visual coordinates, not the watercolor's scroll position.
+      const top = aboutWindow.contains(scan.element)
+        ? aboutWindow.offsetTop + scan.element.offsetTop - scrollY
+        : scan.element.getBoundingClientRect().top;
+      scan.progress = reducedMotion.matches ? 0 : scan.hero ? clamp(scrollY / (innerHeight * .8)) : clamp((innerHeight * .45 - top) / (innerHeight * .35));
     }
   }
   renderFinderDemo(force);
@@ -214,22 +217,40 @@ const finderDemo = document.querySelector('.finder-demo');
 const finderDemoMenu = finderDemo.querySelector('.finder-demo-menu');
 const finderPointer = finderDemo.querySelector('.finder-demo-pointer');
 const finderAbout = finderHome.querySelector('[href="#about"]');
+const aboutWindow = document.querySelector('.about-window');
 let finderDemoSuppressed = false;
 function renderFinderDemo(force) {
   if (reducedMotion.matches || paused && force !== true) {
     finderDemo.hidden = true;
     finderAbout.classList.remove('is-demo-target');
+    aboutWindow.classList.remove('is-opening');
     return;
   }
   const start = innerHeight * .75;
   const progress = clamp((scrollY - start) / (workspace.offsetHeight - innerHeight - start));
   const ease = value => value * value * (3 - 2 * value);
-  const exit = ease(clamp((progress - .8) / .2));
-  finderPanel.style.setProperty('--finder-opacity', 1 - exit);
-  finderPanel.classList.toggle('is-exited', exit === 1);
   if (progress === 0) finderDemoSuppressed = false;
-  root.style.setProperty('--finder-about-opacity', finderDemoSuppressed || location.hash === '#about' ? 1 : exit);
-  const visible = !finderDemoSuppressed && !finderHome.hidden && !finder.matches(':focus-within') && progress > 0 && progress < .9;
+  const direct = progress >= .8 && (finderDemoSuppressed || location.hash === '#about' || aboutWindow.matches(':focus-within'));
+  const opening = direct ? 1 : ease(clamp((progress - .8) / .2));
+  finderPanel.classList.toggle('is-exited', opening === 1);
+  aboutWindow.classList.toggle('is-opening', opening > 0 && opening < 1);
+  aboutWindow.style.setProperty('--about-transform', 'none');
+  aboutWindow.style.setProperty('--about-clip', opening === 1 ? 'none' : 'inset(50%)');
+  if (opening > 0 && opening < 1) {
+    const folder = finderAbout.querySelector('.folder-icon').getBoundingClientRect();
+    const scale = folder.width / aboutWindow.offsetWidth * (1 - opening) + opening;
+    const height = (folder.height * (1 - opening) + innerHeight * opening) / scale;
+    const x = folder.left * (1 - opening);
+    const y = (folder.top - aboutWindow.offsetTop + scrollY) * (1 - opening);
+    const radius = 12 * (1 - opening) / scale;
+    aboutWindow.style.setProperty('--about-transform', `translate(${x}px, ${y}px) scale(${scale})`);
+    aboutWindow.style.setProperty('--about-clip', `inset(0 0 ${Math.max(0, aboutWindow.offsetHeight - height)}px 0 round ${radius}px)`);
+    aboutWindow.style.setProperty('--about-window-height', `${height}px`);
+    aboutWindow.style.setProperty('--about-radius', `${radius}px`);
+    aboutWindow.style.setProperty('--about-border-width', `${1 / scale}px`);
+    aboutWindow.style.setProperty('--about-chrome-y', `${-100 * clamp((opening - .85) / .15)}%`);
+  }
+  const visible = !finderDemoSuppressed && !finderHome.hidden && !finder.matches(':focus-within') && progress > 0 && progress < .8;
   finderDemo.hidden = !visible;
   finderAbout.classList.toggle('is-demo-target', visible && progress >= .27);
   if (!visible) return;
@@ -242,15 +263,14 @@ function renderFinderDemo(force) {
   const approach = ease(clamp(progress / .27));
   const select = ease(clamp((progress - .43) / .16));
   const press = clamp((progress - .7) / .08);
-  const fade = 1 - clamp((progress - .82) / .08);
   finderDemo.dataset.step = progress < .32 ? 'approach' : progress < .59 ? 'menu' : progress < .7 ? 'hover' : 'press';
   finderDemoMenu.style.left = `${menuX}px`;
   finderDemoMenu.style.top = `${menuY}px`;
-  finderDemoMenu.style.opacity = clamp((progress - .32) / .06) * fade;
+  finderDemoMenu.style.opacity = clamp((progress - .32) / .06);
   finderDemoMenu.style.transform = `scale(${.96 + .04 * clamp((progress - .32) / .06)})`;
   finderPointer.style.left = `${panel.width * .78 * (1 - approach) + x * approach + (menuX + 42 - x) * select}px`;
   finderPointer.style.top = `${panel.height * .73 * (1 - approach) + y * approach + (menuY + 19 - y) * select}px`;
-  finderPointer.style.opacity = clamp(progress / .08) * fade;
+  finderPointer.style.opacity = clamp(progress / .08);
   finderPointer.style.setProperty('--cursor-scale', 1 - .16 * Math.sin(press * Math.PI));
 }
 function stopFinderDemo() {
@@ -262,7 +282,7 @@ finder.addEventListener('pointerdown', stopFinderDemo);
 finder.addEventListener('keydown', stopFinderDemo);
 finder.addEventListener('focusin', () => {
   stopFinderDemo();
-  if (+finderPanel.style.getPropertyValue('--finder-opacity') < 1) scrollToTarget('#works');
+  if (finderPanel.classList.contains('is-exited') || aboutWindow.classList.contains('is-opening')) scrollToTarget('#works');
 });
 let contextTarget;
 function showFinderProjects(open) {

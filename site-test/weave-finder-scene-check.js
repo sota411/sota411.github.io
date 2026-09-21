@@ -34,14 +34,25 @@ async page => {
     await page.waitForTimeout(200);
     check(await page.evaluate(()=>scrollY)===y&&await page.locator('.finder-demo-pointer').getAttribute('style')===still,'Waiting does not advance the scene or scroll the page.');
     check(await page.locator('.finder-demo').getAttribute('aria-hidden')==='true','Decorative menu is excluded from reading order.');
+    let openingWidth = 0;
+    for (const progress of [.84,.9,.96]) {
+      await seek(progress);
+      check(await page.locator('#about').evaluate(el=>+getComputedStyle(el).opacity===1),'About stays opaque while its window opens.');
+      const bounds = await page.locator('.about-window').boundingBox();
+      check(bounds.width>openingWidth&&bounds.width<width,'The About window grows from the folder to fill the screen.');
+      openingWidth=bounds.width;
+      check(await page.locator('.workspace-panel').evaluate(el=>+getComputedStyle(el).opacity===1),'The previous window stays opaque behind the opening window.');
+      await page.screenshot({path:`output/playwright/finder-opening-${width}-${progress}.png`});
+    }
     await seek(1);
-    check(await page.locator('.workspace-panel').evaluate(el=>+getComputedStyle(el).opacity<.01),'Open transitions out of the Finder window.');
+    check(await page.locator('.workspace-panel').isHidden(),'The About window replaces Finder when fully open.');
     check(await page.locator('#about-title').evaluate(el=>{const r=el.getBoundingClientRect();return r.top>=0&&r.top<innerHeight;}),'About appears after Open.');
     await page.screenshot({path:`output/playwright/finder-scene-${width}-about.png`});
-    await page.locator('.folder-link[data-finder-open]').focus();
+    await page.locator('.menu-toggle').click();
+    await page.locator('#site-menu a[href="#works"]').focus();
+    await page.keyboard.press('Enter');
     await page.waitForTimeout(100);
-    check(await page.locator('.workspace-panel').evaluate(el=>+getComputedStyle(el).opacity===1),'Keyboard focus restores the window after its exit.');
-    await page.locator('.folder-link[data-finder-open]').evaluate(el=>el.blur());
+    check(await page.locator('.workspace-panel').isVisible(),'Keyboard navigation restores the window after its exit.');
     await seek(.4);
     check(await page.locator('.finder-demo-menu').evaluate(el=>+getComputedStyle(el).opacity>.9),'Reverse scrolling restores the menu.');
     await page.locator('.folder-link[data-finder-open]').click();

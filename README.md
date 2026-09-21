@@ -34,7 +34,9 @@ python3 -m http.server 8765 --bind 127.0.0.1
 
 `http://127.0.0.1:8765/` で確認できます。[Space](https://spacefs.com/) の配置とスクロールの流れを参考に、既存のプロフィールと作品で画面を構成しています。白い冒頭に名前と傾けた作品画像を置き、下端の小さなウィンドウがスクロールに合わせて拡大します。
 
-ウィンドウが広がった後は、スクロールに合わせて描画用のカーソルがAboutフォルダーへ移動します。フォルダーの選択、濃いグレーのメニュー、Openのハイライトと押下を順に見せ、ウィンドウが消えるのと同時にAboutが現れます。スクロールを止めれば演出も止まり、戻せば逆再生します。自動スクロールは行いません。SHIG [63「画面の変化をアニメーションで表す」](https://www.sociomedia.co.jp/9675)と[64「トランジションは両方向につける」](https://www.sociomedia.co.jp/9711)に沿って、フォルダーと移動先をつないでいます。
+ウィンドウが広がった後は、スクロールに合わせて描画用のカーソルがAboutフォルダーへ移動します。フォルダーの選択、濃いグレーのメニュー、Openのハイライトと押下を順に見せ、フォルダーの位置からAboutのウィンドウを開きます。内容を不透明なまま拡大し、タイトルバー・角丸の枠・影を持つウィンドウから、通常のAbout画面へつなぎます。About本文は複製せず、CSSのtransformとclip-pathで表示を変えています。スクロールを止めれば演出も止まり、戻せば逆再生します。自動スクロールは行いません。SHIG [63「画面の変化をアニメーションで表す」](https://www.sociomedia.co.jp/9675)と[64「トランジションは両方向につける」](https://www.sociomedia.co.jp/9711)に沿って、フォルダーと移動先をつないでいます。
+
+AboutとSkillsは独立したセクションです。About・Skills・資格・Notes・Contactには最低1画面分の高さを設け、Aboutの冒頭ではSkillsが同じ画面に入らない配置にしています。内容が多い場合はセクションの高さが伸び、通常のページスクロールで読み進められます。Skillsにはメインメニューとウィンドウのサイドバーからも移動できます。
 
 演出用のメニューとカーソルは読み上げ・操作の対象から外し、実際にフォルダーを操作すると演出を隠します。Motion off、動きを減らす端末設定、JavaScript無効時には演出を省き、通常のリンクで各セクションへ移動できます。
 
@@ -70,6 +72,7 @@ Playwright CLI を使える環境では、プレビューを起動した後に�
 playwright-cli -s=weave open http://127.0.0.1:8765
 playwright-cli -s=weave run-code --filename=site-test/weave-finder-check.js
 playwright-cli -s=weave run-code --filename=site-test/weave-finder-scene-check.js
+playwright-cli -s=weave run-code --filename=site-test/weave-section-check.js
 playwright-cli -s=weave run-code --filename=site-test/weave-readability-check.js
 playwright-cli -s=weave run-code --filename=site-test/weave-projects-check.js
 playwright-cli -s=weave run-code --filename=site-test/weave-title-fit-check.js
