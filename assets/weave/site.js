@@ -189,6 +189,7 @@ document.addEventListener('click', event => {
   if (event.defaultPrevented) return;
   const link = event.target.closest('a[href^="#"]');
   if (!link || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  if (link.hash === '#about') directAboutNavigation = true;
   if (menu.matches(':popover-open')) menu.hidePopover();
   // Explicit navigation reveals the destination even when scroll motion is paused.
   if (paused) requestAnimationFrame(() => render(true));
@@ -203,7 +204,11 @@ document.addEventListener('click', event => {
     }
   }
 });
-addEventListener('hashchange', () => scrollToTarget(location.hash));
+addEventListener('hashchange', () => {
+  directAboutNavigation = location.hash === '#about';
+  scrollToTarget(location.hash);
+  queueRender();
+});
 
 const finder = document.querySelector('.finder');
 const finderHome = document.querySelector('#finder-home');
@@ -219,6 +224,7 @@ const finderPointer = finderDemo.querySelector('.finder-demo-pointer');
 const finderAbout = finderHome.querySelector('[href="#about"]');
 const aboutWindow = document.querySelector('.about-window');
 let finderDemoSuppressed = false;
+let directAboutNavigation = location.hash === '#about';
 function renderFinderDemo(force) {
   if (reducedMotion.matches || paused && force !== true) {
     finderDemo.hidden = true;
@@ -230,7 +236,9 @@ function renderFinderDemo(force) {
   const progress = clamp((scrollY - start) / (workspace.offsetHeight - innerHeight - start));
   const ease = value => value * value * (3 - 2 * value);
   if (progress === 0) finderDemoSuppressed = false;
-  const direct = progress >= .8 && (finderDemoSuppressed || location.hash === '#about' || aboutWindow.matches(':focus-within'));
+  // A deep link skips the first opening only; returning to Finder restores the scene.
+  if (progress < .8 && finderPanel.classList.contains('is-exited')) directAboutNavigation = false;
+  const direct = progress >= .8 && (finderDemoSuppressed || directAboutNavigation || aboutWindow.matches(':focus-within'));
   const opening = direct ? 1 : ease(clamp((progress - .8) / .2));
   finderPanel.classList.toggle('is-exited', opening === 1);
   aboutWindow.classList.toggle('is-opening', opening > 0 && opening < 1);

@@ -60,6 +60,20 @@ async page => {
     check(await page.evaluate(()=>document.documentElement.scrollWidth===innerWidth),'No horizontal overflow.');
   }
   await page.setViewportSize({width:1440,height:960});
+  await page.goto(base+'#about');
+  await page.reload();
+  await page.locator('html[data-motion]').waitFor();
+  await seek(1);
+  check(await page.locator('.about-window').evaluate(el=>getComputedStyle(el).transform==='none'),'A direct About link opens the content immediately.');
+  await seek(.4);
+  await seek(.9);
+  check(await page.locator('.about-window').evaluate(el=>el.classList.contains('is-opening')&&el.getBoundingClientRect().width<innerWidth),'Returning from an About link restores the Finder opening animation.');
+  await page.screenshot({path:'output/playwright/finder-opening-after-about-link.png'});
+  await seek(.4);
+  await page.locator('.menu-toggle').click();
+  await page.locator('#site-menu a[href="#about"]').click();
+  await page.waitForTimeout(900);
+  check(await page.locator('.about-window').evaluate(el=>getComputedStyle(el).transform==='none'),'Selecting About again works even when its hash is unchanged.');
   await load();
   await seek(.64);
   await page.locator('.menu-toggle').click();
