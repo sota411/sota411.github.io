@@ -2,7 +2,7 @@
 async page => {
   const check = (ok, message) => { if (!ok) throw new Error(message); };
   const base = await page.evaluate(() => new URL('/', location.href).href);
-  for (const [width, height] of [[2048, 1100], [1440, 960], [390, 844], [320, 568], [844, 390]]) {
+  for (const [width, height] of [[2048, 1100], [1440, 960], [390, 844], [320, 568], [700, 700], [600, 390], [844, 390]]) {
     await page.setViewportSize({ width, height });
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await page.goto(base);
@@ -24,6 +24,16 @@ async page => {
     check(Math.abs(hero.top - (hero.height - hero.bottom)) < 2, 'Center the complete hero copy vertically at ' + width);
     check(hero.top >= 96 && hero.height >= height, 'Keep the hero below navigation and at least one viewport tall.');
     check(hero.caption >= height && hero.panel >= height, 'The next section stays outside the initial viewport.');
+    if (width <= 700) {
+      check(await page.locator('.hero-orbit').isVisible(), 'Keep the hero artwork visible on mobile.');
+      check(await page.locator('.orbit-card').evaluateAll(cards => cards.every(card => {
+        const r = card.getBoundingClientRect();
+        const copy = document.querySelector('.hero-copy').getBoundingClientRect();
+        const hero = document.querySelector('.space-hero').getBoundingClientRect();
+        return r.top >= copy.bottom + 12 && r.bottom <= hero.bottom && r.right > 0 && r.left < innerWidth;
+      })), 'Keep every mobile image below the copy and within the hero.');
+      check(await page.evaluate(() => document.documentElement.scrollWidth === innerWidth), 'Mobile hero images do not add horizontal overflow.');
+    }
     await page.screenshot({ path: `output/playwright/hero-${width}-${height}.png` });
   }
   await page.setViewportSize({ width: 1440, height: 960 });

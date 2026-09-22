@@ -324,12 +324,20 @@ html[data-motion='off'] *, html[data-motion='off'] *::before { transition: none 
   .menu-toggle { left: min(50%, calc(100% - 6rem - 40px)); min-width: 52px; width: 52px; }
   .menu-toggle > span:last-child { display: none; }
   .nav-contact { min-height: 42px; padding-inline: 18px; font-size: 0.875rem; }
+  .space-hero { --mobile-art-height: clamp(84px, 19svh, 160px); padding-block: max(100px, calc(var(--mobile-art-height) + 40px)); }
   .hero-copy { max-width: none; width: auto; margin: 0 20px; }
   #hero-title { font-size: clamp(30px, 9vw, 38px); letter-spacing: -.04em; }
   .hero-description { margin-top: 30px; font-size: 1rem; line-height: 1.8; max-width: 350px; }
   .desktop-break { display: none; }
   .hero-actions { margin-top: 36px; }
-  .hero-orbit { display: none; }
+  .hero-orbit { inset: auto 0 16px; width: 100%; height: var(--mobile-art-height); mask-image: none; }
+  .orbit-card { width: min(42vw, 24svh, 220px); border-radius: 8px; box-shadow: 0 12px 18px #0003; }
+  .orbit-card-1 { top: 16%; left: -14%; --angle: -12deg; z-index: 4; }
+  .orbit-card-2 { top: 0; left: 9%; --angle: 8deg; }
+  .orbit-card-3 { top: 7%; left: 27%; }
+  .orbit-card-4 { top: 0; left: 46%; }
+  .orbit-card-5 { top: 26%; left: 34%; --angle: -5deg; z-index: 5; }
+  .orbit-card-6 { top: 18%; left: 77%; --angle: 12deg; z-index: 6; }
   .workspace-track { padding: 20px; }
   html[data-scroll-scene] .workspace-track { padding-inline: 20px; height: 240svh; }
   html[data-scroll-scene] .workspace-stage { padding-top: 96px; }
