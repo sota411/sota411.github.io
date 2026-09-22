@@ -70,12 +70,6 @@ let trackTravel = 1;
 let internshipPinned = false;
 let dirty = true;
 if (!reducedMotion.matches) root.dataset.scrollScene = '';
-const svgNS = 'http://www.w3.org/2000/svg';
-function svgElement(name, attributes = {}) {
-  const element = document.createElementNS(svgNS, name);
-  for (const [key, value] of Object.entries(attributes)) element.setAttribute(key, value);
-  return element;
-}
 function wavePath(progress, x, y) {
   if (progress <= 0) return 'M0 0Z';
   if (progress >= 1) return 'M-1-1H2V2H-1Z';
@@ -93,17 +87,9 @@ const scans = [...document.querySelectorAll('[data-sig]')].map(element => {
   const images = [...element.querySelectorAll('img')];
   if (!color || images.length !== 2 || ![x, y].every(Number.isFinite)) throw new Error('A watercolor needs two images and a numeric origin.');
   const id = `scan-${element.dataset.sig}`;
-  const svg = svgElement('svg', { width: 0, height: 0, 'aria-hidden': 'true', class: 'scan-definitions' });
-  const defs = svgElement('defs');
-  const mask = svgElement('mask', { id, maskUnits: 'objectBoundingBox', maskContentUnits: 'objectBoundingBox', x: '-20%', y: '-20%', width: '140%', height: '140%', 'mask-type': 'alpha' });
-  const filter = svgElement('filter', { id: `${id}-soft`, x: '-100%', y: '-100%', width: '300%', height: '300%', 'color-interpolation-filters': 'sRGB' });
-  filter.append(svgElement('feGaussianBlur', { stdDeviation: '.013' }));
-  const path = svgElement('path', { fill: 'white', filter: `url(#${id}-soft)`, d: wavePath(0, x, y) });
-  mask.append(path); defs.append(filter, mask); svg.append(defs); element.append(svg);
-  const scan = { element, x, y, path, progress: 0, ready: false, hero: !!element.closest('.hero-orbit') };
+  const scan = { element, color, x, y, progress: 0, painted: null, ready: false, hero: !!element.closest('.hero-orbit') };
   images.forEach(image => { image.loading = 'eager'; });
   Promise.all(images.map(image => image.decode())).then(() => {
-    color.style.maskImage = `url(#${id})`;
     element.dataset.scan = 'ready';
     scan.ready = true;
     queueRender();
@@ -180,10 +166,14 @@ function render(force = false) {
     }
   }
   for (const scan of scans) {
-    if (!scan.ready) continue;
-    scan.path.setAttribute('d', wavePath(scan.progress, scan.x, scan.y));
+    if (!scan.ready || scan.painted === scan.progress) continue;
+    // Keep the mask self-contained: WebKit can lose updates to an HTML image's SVG mask reference.
+    // Bound the blur to the image instead of allocating a surface around the expanding path.
+    const mask = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1" preserveAspectRatio="none"><defs><filter id="soft" filterUnits="userSpaceOnUse" x="-.05" y="-.05" width="1.1" height="1.1" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation=".013"/></filter></defs><path fill="white" filter="url(#soft)" d="${wavePath(scan.progress, scan.x, scan.y)}"/></svg>`;
+    scan.color.style.maskImage = `url("data:image/svg+xml,${encodeURIComponent(mask)}")`;
     scan.element.style.setProperty('--wash-progress', scan.progress.toFixed(4));
     scan.element.toggleAttribute('data-painted', scan.progress > 0);
+    scan.painted = scan.progress;
   }
   const internshipPosition = clamp((scrollY - trackTop) / trackTravel) * internships.length;
   steps.forEach((step, index) => {

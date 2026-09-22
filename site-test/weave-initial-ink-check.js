@@ -4,7 +4,12 @@ async page => {
   const check = (condition, message) => { if (!condition) failures.push(message); };
   const base = await page.evaluate(() => new URL('/', location.href).href);
   const inkPosition = async target => {
-    await target.locator('[data-sig="20"]').evaluate(el => scrollTo({top:scrollY+el.getBoundingClientRect().top-innerHeight*.6,behavior:'instant'}));
+    await target.locator('[data-sig="20"]').evaluate(el => {
+      const section = el.closest('section');
+      section.tabIndex = -1;
+      section.focus({preventScroll:true});
+      scrollTo({top:scrollY+el.getBoundingClientRect().top-innerHeight*.6,behavior:'instant'});
+    });
     await target.waitForTimeout(150);
   };
   const toggleMotion = async () => {
@@ -13,23 +18,26 @@ async page => {
     await page.keyboard.press('Escape');
   };
   const coloredPixels = async (target, label) => {
-    const png = await target.locator('[data-sig="20"]').screenshot({ path: `output/playwright/initial-ink/${label}.png` });
+    const rect = await target.locator('[data-sig="20"]').boundingBox();
+    // A locator screenshot scrolls a tall portrait into view and advances the watercolor.
+    const png = await target.screenshot({ path: `output/playwright/initial-ink/${label}.png` });
     // Inspect rendered pixels, including the original ink image, not just mask state.
-    return target.evaluate(async data => {
+    return target.evaluate(async ({data, rect}) => {
       const image = new Image();
       image.src = `data:image/png;base64,${data}`;
       await image.decode();
-      const canvas = new OffscreenCanvas(image.width, image.height);
+      const canvas = new OffscreenCanvas(innerWidth, innerHeight);
       const context = canvas.getContext('2d');
-      context.drawImage(image, 0, 0);
-      const pixels = context.getImageData(0, 0, image.width, image.height).data;
+      context.drawImage(image, 0, 0, innerWidth, innerHeight);
+      const pixels = context.getImageData(Math.max(0,rect.x), Math.max(0,rect.y),
+        Math.min(rect.width,innerWidth-rect.x), Math.min(rect.height,innerHeight-rect.y)).data;
       let count = 0;
       for (let i = 0; i < pixels.length; i += 4) {
         const [r, g, b] = pixels.subarray(i, i + 3);
         if ((b - r > 35 && b - g > 10) || (r - b > 35 && r - g > 15)) count++;
       }
       return count;
-    }, png.toString('base64'));
+    }, {data:png.toString('base64'), rect});
   };
   const noColor = async (target, label) => {
     const count = await coloredPixels(target, label);
