@@ -70,26 +70,18 @@ let trackTravel = 1;
 let internshipPinned = false;
 let dirty = true;
 if (!reducedMotion.matches) root.dataset.scrollScene = '';
-function wavePath(progress, x, y) {
-  if (progress <= 0) return 'M0 0Z';
-  if (progress >= 1) return 'M-1-1H2V2H-1Z';
-  const radius = progress * (Math.hypot(Math.max(x, 1 - x), Math.max(y, 1 - y)) + .06);
-  const points = Array.from({ length: 64 }, (_, i) => {
-    const angle = i / 64 * Math.PI * 2;
-    const ripple = 1 + .034 * Math.sin(angle * 3 + .8) + .019 * Math.sin(angle * 7 - .4);
-    return `${(x + Math.cos(angle) * radius * ripple).toFixed(4)} ${(y + Math.sin(angle) * radius * ripple).toFixed(4)}`;
-  });
-  return `M${points.join('L')}Z`;
-}
 const scans = [...document.querySelectorAll('[data-sig]')].map(element => {
   const [x, y] = element.dataset.scanOrigin.split(',').map(Number);
   const color = element.querySelector('.sig-color');
   const images = [...element.querySelectorAll('img')];
   if (!color || images.length !== 2 || ![x, y].every(Number.isFinite)) throw new Error('A watercolor needs two images and a numeric origin.');
   const id = `scan-${element.dataset.sig}`;
-  const scan = { element, color, x, y, progress: 0, painted: null, ready: false, hero: !!element.closest('.hero-orbit') };
+  const scan = { element, progress: 0, painted: null, ready: false, hero: !!element.closest('.hero-orbit') };
   images.forEach(image => { image.loading = 'eager'; });
   Promise.all(images.map(image => image.decode())).then(() => {
+    // Native gradients update synchronously; SVG mask resources can disappear or decode late in WebKit.
+    const radius = 100 * (Math.hypot(Math.max(x, 1 - x), Math.max(y, 1 - y)) + .06);
+    color.style.maskImage = `radial-gradient(ellipse 100% 100% at ${x * 100}% ${y * 100}%, #000 calc(var(--wash-progress, 0) * ${radius}% - 2%), transparent calc(var(--wash-progress, 0) * ${radius}% + 2%))`;
     element.dataset.scan = 'ready';
     scan.ready = true;
     queueRender();
@@ -167,10 +159,6 @@ function render(force = false) {
   }
   for (const scan of scans) {
     if (!scan.ready || scan.painted === scan.progress) continue;
-    // Keep the mask self-contained: WebKit can lose updates to an HTML image's SVG mask reference.
-    // Bound the blur to the image instead of allocating a surface around the expanding path.
-    const mask = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1" preserveAspectRatio="none"><defs><filter id="soft" filterUnits="userSpaceOnUse" x="-.05" y="-.05" width="1.1" height="1.1" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation=".013"/></filter></defs><path fill="white" filter="url(#soft)" d="${wavePath(scan.progress, scan.x, scan.y)}"/></svg>`;
-    scan.color.style.maskImage = `url("data:image/svg+xml,${encodeURIComponent(mask)}")`;
     scan.element.style.setProperty('--wash-progress', scan.progress.toFixed(4));
     scan.element.toggleAttribute('data-painted', scan.progress > 0);
     scan.painted = scan.progress;
