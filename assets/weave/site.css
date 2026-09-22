@@ -329,6 +329,8 @@ html[data-motion='off'] *, html[data-motion='off'] *::before { transition: none 
   .hero-description { margin-top: 30px; font-size: 1rem; line-height: 1.8; max-width: 350px; }
   .desktop-break { display: none; }
   .hero-actions { margin-top: 36px; }
+  .hero-orbit { left: 48%; mask-image: linear-gradient(90deg, transparent, #0003 48%, #000 85%); }
+  .orbit-card { width: min(78vw, 360px); }
   .workspace-track { padding: 20px; }
   html[data-scroll-scene] .workspace-track { padding-inline: 20px; height: 240svh; }
   html[data-scroll-scene] .workspace-stage { padding-top: 96px; }

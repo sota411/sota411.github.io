@@ -29,8 +29,13 @@ async page => {
       check(await page.locator('.hero-orbit').evaluate(el => {
         const r = el.getBoundingClientRect();
         const hero = document.querySelector('.space-hero').getBoundingClientRect();
-        return r.left > innerWidth / 2 && Math.abs(r.top - hero.top) < 1 && Math.abs(r.height - hero.height) < 1;
+        return r.left > innerWidth / 3 && Math.abs(r.top - hero.top) < 1 && Math.abs(r.height - hero.height) < 1;
       }), 'Retain the original full-height artwork on the right of the mobile hero.');
+      check(await page.locator('.orbit-card').evaluateAll(cards => {
+        const boxes = cards.map(card => card.getBoundingClientRect());
+        return boxes.every((box, i) => box.width >= Math.min(innerWidth * .65, 300)
+          && (i === 0 || box.top - boxes[i - 1].bottom <= 24));
+      }), 'Mobile artwork is large and forms a close vertical stack.');
       check(await page.evaluate(() => document.documentElement.scrollWidth === innerWidth), 'Mobile hero images do not add horizontal overflow.');
     }
     await page.screenshot({ path: `output/playwright/hero-${width}-${height}.png` });
