@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="消えた受信記録を探す、初めての人向けの小さなCTF。ブラウザーで手掛かりを見つけて、最初のフラグを手に入れよう。">
+  <meta name="theme-color" content="#e7edf0">
+  <title>消えた受信記録 — sotaCTF</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='9' fill='%23173b4c'/%3E%3Cpath d='M8 21h5l3-8 5 15 3-7h8' fill='none' stroke='%23fbfcf9' stroke-width='3'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./style.css">
+  <script src="./challenge.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#investigation">問題へ移動</a>
+  <header class="site-header">
+    <a class="brand" href="./" aria-label="sotaCTF ホーム"><span class="brand-mark" aria-hidden="true">↗</span> sotaCTF</a>
+    <span class="header-note">はじめての、ひとつの発見。</span>
+  </header>
+
+  <main>
+    <section class="hero" aria-labelledby="title">
+      <div class="intro">
+        <p class="eyebrow">SIGNAL ARCHIVE / CASE 01</p>
+        <h1 id="title">消えた<br>受信記録<span class="title-dot">。</span></h1>
+        <p class="hero-copy">最後のメッセージだけが、見当たらない。<br>このページのどこかに、まだ記録は残っている。</p>
+        <a class="start-link" href="#investigation">調査を始める <span aria-hidden="true">↘</span></a>
+        <p class="hero-meta">入門 / Web・文字列 / 目安 5〜10分</p>
+      </div>
+
+      <figure class="receiver">
+        <div class="receiver-top"><span>受信局 / 01</span><span class="live-dot">通信終了</span></div>
+        <div class="receiver-face" aria-hidden="true">
+          <div class="speaker"></div>
+          <div class="display">
+            <span class="display-label">LAST SIGNAL</span>
+            <svg viewBox="0 0 280 70" class="signal-line"><path d="M0 35H35L43 28L50 43L58 13L67 58L76 25L83 40L92 35H128L135 31L143 40L151 35H175M194 35H216M235 35H255M272 35H280"/></svg>
+            <div class="display-bottom"><span>MESSAGE LOST</span><span>— — —</span></div>
+          </div>
+          <div class="dial"><span></span></div>
+        </div>
+        <div class="receipt">
+          <div class="receipt-heading"><span>受信履歴</span><span>LOG / 003</span></div>
+          <ol class="log">
+            <li><span class="log-time">09:41</span><span>通信を開始しました。</span><span class="log-mark" aria-hidden="true">✓</span></li>
+            <li><span class="log-time">09:42</span><span>メッセージを受信しました。</span><span class="log-mark" aria-hidden="true">✓</span></li>
+            <li class="lost"><span class="log-time">09:43</span><span>最後の記録が見つかりません。</span><span class="log-mark" aria-hidden="true">?</span></li>
+          </ol>
+          <!-- アーカイブ係のメモ: 最後の受信データは ./record.txt に保存済み。 -->
+          <p class="receipt-note">記録係のメモ「画面に見えているものが、すべてとは限らない。」</p>
+        </div>
+        <figcaption>架空の受信局に残された、最後の記録。</figcaption>
+      </figure>
+    </section>
+
+    <section class="investigation" id="investigation" aria-labelledby="mission-title">
+      <div class="mission">
+        <p class="eyebrow">YOUR MISSION</p>
+        <h2 id="mission-title">最後のメッセージを<br>見つけてください。</h2>
+        <p>このページを調べて、消えた受信記録を探してください。記録から読める文字列が、この問題の「フラグ」です。</p>
+        <p>CTFは、隠されたフラグを探す競技です。知識がなくても、手掛かりを見つけて、試すところから始められます。</p>
+        <p class="scope-note">調査する範囲は、このサイト内だけです。</p>
+      </div>
+      <div class="answer-panel">
+        <form id="flag-form" novalidate>
+          <label for="flag">見つけたフラグ</label>
+          <p id="flag-format" class="field-help"><code>sotaCTF{...}</code> の形で入力してください。</p>
+          <input id="flag" name="flag" type="text" placeholder="sotaCTF{...}" required maxlength="200" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="flag-format result">
+          <button type="submit" id="submit" disabled>フラグを送信 <span aria-hidden="true">↗</span></button>
+          <p id="result" class="result" role="status" aria-live="polite" aria-atomic="true"></p>
+        </form>
+        <noscript><p>回答の照合にはJavaScriptが必要です。問題とヒントはそのまま読めます。</p></noscript>
+        <div class="hints">
+          <p class="hints-label">行き詰まったら、少しずつ。</p>
+          <details>
+            <summary>ヒント1</summary>
+            <p>記録係のメモが手掛かりです。ブラウザーが受け取った文書には、画面に表示されない情報も含まれています。</p>
+          </details>
+          <details>
+            <summary>ヒント2</summary>
+            <p>PCではページを右クリックして「ページのソースを表示」を選んでみてください。<code>アーカイブ係</code> で検索すると、HTMLコメントにメモが見つかります。</p>
+            <p>メモに書かれたファイル名を、このサイトのURLの末尾に付けて開いてください。スマートフォンでは、次のヒントからも進めます。</p>
+          </details>
+          <details>
+            <summary>ヒント3</summary>
+            <p><a href="./record.txt">受信記録を開く</a>と、<code>payload</code> の後ろに文字列があります。これはBase64という表し方です。元の文字列に戻すとフラグが読めます。</p>
+            <form id="decode-form">
+              <label for="encoded">記録の文字列</label>
+              <p class="field-help">payloadの後ろの文字列だけを貼り付けてください。</p>
+              <input id="encoded" name="encoded" type="text" maxlength="500" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="decoded">
+              <button class="secondary-button" type="submit" id="decode" disabled>文字列を読む</button>
+              <p id="decoded" class="decoded" role="status" aria-live="polite" aria-atomic="true"></p>
+            </form>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <section id="solution" class="solution" hidden aria-labelledby="success-title">
+      <p class="eyebrow">SIGNAL FOUND / 調査完了</p>
+      <h2 id="success-title" tabindex="-1">信号を受信しました。</h2>
+      <p>画面の裏にあったメモを見つけ、記録を読んで、最初のフラグを手に入れました。</p>
+      <div class="explanation">
+        <div><h3>見えないメモも届いている。</h3><p>HTMLコメントは画面に表示されませんが、HTMLの一部としてブラウザーに届きます。ページのソースを調べると、コメントも読むことができます。</p></div>
+        <div><h3>文字の表し方を変えていた。</h3><p>記録の文字列はBase64で表してありました。Base64はデータを文字列で表す方式で、暗号の鍵がなくても元に戻せます。</p></div>
+      </div>
+      <p class="closing">「ほかには何があるだろう」と調べて、見つけたものを試す。その発見の積み重ねが、CTFの楽しさです。</p>
+      <a href="./">もう一度、記録を調べる <span aria-hidden="true">↗</span></a>
+    </section>
+  </main>
+  <footer><span>sotaCTF / 小さな発見から。</span><a href="https://sota411.me/">sota411.me <span aria-hidden="true">↗</span></a></footer>
+</body>
+</html>
