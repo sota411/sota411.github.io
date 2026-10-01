@@ -14,6 +14,7 @@ sota411 の静的サイト用リポジトリです。ルートの `index.html` �
 - `_astro/`: 記事ページなどが使用する既存の配信資産です。
 - `articles/`: 記事の Markdown、生成済み HTML、テンプレートを置きます。詳しくは `articles/README.md` を参照してください。
 - `capture-worker/`: Vault への URL・メモ保存、自己理解質問、学習ページを扱います。詳しくは `capture-worker/README.md` を参照してください。
+- `ctf-site/`: 初学者向けCTF「消えた受信記録」を独立したCloudflare Workerで配信します。[開発・公開・検証の手順](ctf-site/README.md)を参照してください。
 - `publish.py`: 記事 HTML とトップページの記事一覧を更新します。
 
 ## コマンド
