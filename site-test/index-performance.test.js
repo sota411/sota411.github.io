@@ -175,20 +175,17 @@ describe('トップページの表示性能契約', () => {
   });
 
   it('ヒーローの新作画像を優先し、残りの画像は遅延・非同期読み込みする', () => {
-    expect(html).toContain('<link rel="preload" href="img/discord-translate.svg" as="image" fetchpriority="high">');
+    const preview = requiredMatch(html, /<img data-hero-preview src="data:image\/svg\+xml;base64,([^"]+)"/, '埋め込み画像')[1];
+    expect(Buffer.from(preview, 'base64')).toEqual(readFileSync(new URL('img/discord-translate.svg', root)));
+    expect(html).not.toContain('<link rel="preload" href="img/discord-translate.svg"');
     const imageTags = [...html.matchAll(/<img\b[^>]+src="img\/[^"]+"[^>]*>/g)].map(
       ([tag]) => tag,
     );
 
     expect(imageTags.length).toBeGreaterThan(0);
-    expect(imageTags.filter(tag => tag.includes('fetchpriority="high"'))).toHaveLength(1);
+    expect(imageTags.filter(tag => tag.includes('fetchpriority="high"'))).toHaveLength(0);
     for (const tag of imageTags) {
-      if (tag.includes('fetchpriority="high"')) {
-        expect(tag).toContain('src="img/discord-translate.svg"');
-        expect(tag).not.toContain('loading="lazy"');
-      } else {
-        expect(tag).toContain('loading="lazy"');
-      }
+      expect(tag).toContain('loading="lazy"');
       expect(tag).toContain('decoding="async"');
       expect(tag).toMatch(/\bwidth="\d+"/);
       expect(tag).toMatch(/\bheight="\d+"/);

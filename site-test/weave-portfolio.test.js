@@ -21,10 +21,10 @@ describe('Spaceを参考にしたポートフォリオ', () => {
   it('ヒーローにDiscord TranslateとLinkZipの作品画像を載せる', () => {
     const hero = html.match(/<div class="hero-orbit"[\s\S]*?<\/section>/)[0];
     expect(hero).not.toContain('data-sig');
-    for (const file of ['img/discord-translate.svg', 'img/linkzip.png']) {
-      expect(hero).toContain('src="' + file + '"');
-      expect(existsSync(new URL(file, root))).toBe(true);
-    }
+    const preview = hero.match(/<img data-hero-preview src="data:image\/svg\+xml;base64,([^"]+)"/)[1];
+    expect(Buffer.from(preview, 'base64').toString('utf8')).toBe(readFileSync(new URL('img/discord-translate.svg', root), 'utf8'));
+    expect(hero).toContain('src="img/linkzip.png"');
+    expect(existsSync(new URL('img/linkzip.png', root))).toBe(true);
   });
   it('標準のPopoverで各章へ移動できる', () => {
     expect(html).toContain('popovertarget="site-menu"');
