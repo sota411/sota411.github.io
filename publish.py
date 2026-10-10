@@ -181,6 +181,14 @@ def md_to_html(md: str) -> tuple[str, str, str]:
 
         stripped = line.strip()
 
+        # 1行で完結するHTMLブロックは、段落で囲まずに保持する。
+        if re.match(r"^<(div|figure|iframe|table)\b[^>]*>.*</\1>$", stripped):
+            flush_paragraph()
+            flush_list()
+            flush_blockquote()
+            html_lines.append(stripped)
+            continue
+
         # 空行
         if not stripped:
             flush_paragraph()

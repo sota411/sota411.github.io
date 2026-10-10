@@ -46,6 +46,16 @@
 .article-link-card__action { display: flex; flex: none; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 50%; background: var(--ink); color: white; }
 .article-page__body img { max-width: 100%; height: auto; margin: 1.5em auto; border-radius: 12px; }
 .article-page__body iframe { max-width: 100%; }
+.article-page__body figure { margin: 2em 0; }
+.article-page__body figure img { display: block; width: 100%; margin: 0; border: 1px solid var(--line); }
+.article-page__body figcaption { margin-top: .8em; color: var(--muted); font-size: .875rem; line-height: 1.7; }
+.article-table { margin: 1.8em 0; overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; }
+.article-table:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
+.article-table table { width: 100%; min-width: 480px; border-collapse: collapse; font-size: .875rem; line-height: 1.7; font-variant-numeric: tabular-nums; }
+.article-table caption { padding: 14px 16px; text-align: left; font-weight: 600; }
+.article-table :is(th, td) { padding: 12px 16px; border-top: 1px solid var(--line); text-align: left; vertical-align: top; }
+.article-table thead { background: var(--surface); }
+.article-table th { font-weight: 600; }
 .article-page__body hr { margin: 2.5em 0; border: 0; border-top: 1px solid var(--line); }
 .article-page__footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 24px; margin-top: 80px; padding-top: 32px; border-top: 1px solid var(--line); }
 
