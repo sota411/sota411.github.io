@@ -8,7 +8,7 @@ async page => {
   await page.goto(base);
   const fonts = await page.evaluate(() => getComputedStyle(document.body).fontFamily);
   const urls = await page.locator('.article-card').evaluateAll(els => els.map(el => el.href));
-  check(urls.length === 11, 'All published articles are included.');
+  check(urls.length === 12, 'All published articles are included.');
   for (const url of urls) {
     await page.goto(url);
     check(await page.locator('.article-page__body').evaluate(el => getComputedStyle(el).fontFamily) === fonts, 'Article typography matches the portfolio: '+url);
@@ -52,5 +52,5 @@ async page => {
     check(await staticPage.evaluate(() => location.hash) === '#project-details', 'Projects navigation works without JavaScript.');
   } finally { await context.close(); }
   check(errors.length === 0, 'No runtime errors: '+errors.join(', '));
-  return 'PASS: 11 articles, shared typography/navigation, TOC, 1440/390/320px, text scaling and no-JavaScript.';
+  return 'PASS: 12 articles, shared typography/navigation, TOC, 1440/390/320px, text scaling and no-JavaScript.';
 }
