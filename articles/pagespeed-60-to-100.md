@@ -1,90 +1,72 @@
 ---
 title: ポートフォリオのPageSpeed Insightsを60点台から100点へ改善した記録
 date: 2026-10-10
-description: ポートフォリオの初回測定61点から全カテゴリ100点に至るまでの調査, 試行錯誤, 悪化要因の分析と対処の記録.
+description: モバイル61点から全カテゴリ100点へ. 画像集約, 初期配置, フォント配信の改善と, スコアを悪化させた変更の記録.
 ---
 
-ポートフォリオサイト [https://sota411.me/](https://sota411.me/) のトップページを対象に, 読み込み速度と各種品質指標の改善作業を実施した. 2026年10月10日にCodexを使い, 原因の切り分け, コードの修正, 公開環境でのPageSpeed Insights測定を順に進めた.
+[sota411.me](https://sota411.me/)のトップページを, モバイル61点からモバイル・PCとも全4カテゴリ100点へ改善した. Codexで調査と修正を進め, 変更ごとに公開環境のPageSpeed Insights（PSI）で測定した.
 
-初回のモバイル測定はPerformanceが60点台にとどまっていた. 修正を重ねて最終的にモバイルとPCの双方で全4カテゴリ100点を記録したが, 途中でスコアが37点や59点へ急落する局面もあった. 本記事では, 単純な成功手順だけでなく, 指標が悪化した要因や取り消した変更を含めて判断の過程を記録する.
+<div class="article-table" role="region" aria-label="公開PSIの初回と最終. 2026-10-10, 初回16:45 / 最終19:40 JST" tabindex="0"><table><caption>公開PSIの初回と最終. 2026-10-10, 初回16:45 / 最終19:40 JST</caption><thead><tr><th scope="col">指標</th><th scope="col">モバイル 初回 → 最終</th><th scope="col">PC 初回 → 最終</th></tr></thead><tbody><tr><th scope="row">Performance</th><td>61 → 100</td><td>89 → 100</td></tr><tr><th scope="row">Accessibility</th><td>95 → 100</td><td>91 → 100</td></tr><tr><th scope="row">Best Practices</th><td>100 → 100</td><td>100 → 100</td></tr><tr><th scope="row">SEO</th><td>85 → 100</td><td>85 → 100</td></tr><tr><th scope="row">FCP</th><td>6.493秒 → 1.281秒</td><td>1.367秒 → 0.402秒</td></tr><tr><th scope="row">LCP</th><td>6.643秒 → 1.356秒</td><td>1.407秒 → 0.402秒</td></tr><tr><th scope="row">TBT</th><td>0ms → 0ms</td><td>0ms → 0ms</td></tr><tr><th scope="row">CLS</th><td>0 → 0</td><td>0 → 0</td></tr></tbody></table></div>
 
-## 初回測定の結果と課題の整理
+最初の表示を測るFCPと, 画面内の大きな要素の表示を測るLCPが遅かった. [TBTはFCP後のブロック時間を集計する](https://developer.chrome.com/docs/lighthouse/performance/lighthouse-total-blocking-time)ため, TBTが0でも初期描画前の通信やJavaScriptは調査対象になる.
 
-作業開始時の状態を把握するため, 公開環境で最初の測定を実施した. 測定日時は2026-10-10 16:45:25 JSTであり, 詳細なレポートは[初回公開測定結果](https://pagespeed.web.dev/analysis/https-sota411-me/1gvwa0dn2n?form_factor=mobile)に残っている.
+狭い画面では表を横にスクロールできる. 図や実画面を選ぶと拡大して確認できる.
 
-モバイル環境ではPerformanceが61, Accessibilityが95, Best Practicesが100, SEOが85だった. 描画指標はFCPが6.493秒, LCPが6.643秒, Speed Indexが6.493秒を記録した一方で, TBTとCLSはともに0だった. 同日時のPC環境は各カテゴリが89, 91, 100, 85で, FCPは1.367秒, LCPは1.407秒, TBTとCLSは0だった.
+## 公開測定で変更の採否を決める
 
-最初の内容が描画されるFCPと, 画面内の大きな要素が描画されるLCPに6秒以上かかっていた. まず初期描画までの待ちを調べることにした. [TBTはFCP後の長いタスクによるブロック時間を集計する指標](https://developer.chrome.com/docs/lighthouse/performance/lighthouse-total-blocking-time)なので, 0でも初期描画前のJavaScript処理は調査対象に残る. Skills & toolsセクションの画像表示が遅いという指摘にも対応した.
+<figure><a href="diagrams/pagespeed-score.html"><img src="diagrams/pagespeed-score.png" width="960" height="640" alt="モバイル公開PSIの代表8測定. 61, 37, 75, 98, 59, 90, 61, 100点へ推移" loading="lazy" decoding="async"></a><figcaption>横軸は測定順. 時間間隔は等間隔ではない. 下表の番号と対応する.</figcaption></figure>
 
-## 画像配信の変更とレイアウトずれによる悪化
+<div class="article-table" role="region" aria-label="代表8測定と変更内容. 番号はグラフに対応, 時刻はJST" tabindex="0"><table><caption>代表8測定と変更内容. 番号はグラフに対応, 時刻はJST</caption><thead><tr><th scope="col">番号 / 時刻</th><th scope="col">変更と判断</th><th scope="col">モバイル Performance</th></tr></thead><tbody><tr><th scope="row">1 / 16:45</th><td><a href="https://pagespeed.web.dev/analysis/https-sota411-me/1gvwa0dn2n?form_factor=mobile">初回測定</a>. 初期描画の待ちを調査</td><td>61</td></tr><tr><th scope="row">2 / 17:00</th><td><a href="https://github.com/sota411/sota411.github.io/pull/12">PR #12</a>. 遅延読み込みと画像形式を修正. CLSが悪化</td><td>37</td></tr><tr><th scope="row">3 / 17:11</th><td><a href="https://github.com/sota411/sota411.github.io/pull/13">PR #13</a>. HTMLとJSの初期配置を同期</td><td>75</td></tr><tr><th scope="row">4 / 17:18</th><td><a href="https://github.com/sota411/sota411.github.io/pull/15">PR #15</a>. LCP画像をHTMLへ埋め込み</td><td>98</td></tr><tr><th scope="row">5 / 17:58</th><td><a href="https://github.com/sota411/sota411.github.io/pull/17">PR #17</a>. CSSを分割. 取得・適用待ちが増加</td><td>59</td></tr><tr><th scope="row">6 / 18:08</th><td><a href="https://github.com/sota411/sota411.github.io/pull/18">PR #18</a>. CSS分割を取り消し</td><td>90</td></tr><tr><th scope="row">7 / 19:14</th><td>CDN導入後も外部フォントの取得待ちが残る</td><td>61</td></tr><tr><th scope="row">8 / 19:40</th><td><a href="https://github.com/sota411/sota411.github.io/pull/20">PR #20</a>. フォント配信とJS初期化を変更</td><td>100</td></tr></tbody></table></div>
 
-最初に着手したのは, 不要な画像の先行取得の停止と画像形式の変換である（[PR #12](https://github.com/sota411/sota411.github.io/pull/12)）.
+画像を軽くした直後とCSSを分割した直後にスコアが落ちた. 容量の削減だけを見て採用せず, 表示位置と描画までの待ちを調べ直した.
 
-Notesセクションの画像要素にはHTML上で `loading="lazy"` が付与されていたが, JavaScript側で `image.loading = 'eager';` と動的に上書きする記述が存在していた. この上書きにより, スクロールしなければ見えない画像が初期の通信帯域を圧迫していた. 該当の上書き行を削除し, 初回読み込みでsig19画像のリクエストが発生しないこと, そしてNotes到達後に画像レイヤーがデコードされる挙動をブラウザーで確かめた.
+## 画像を軽くし, 初期配置を揃える
 
-あわせて, 制作実績3作品に含まれる計11サイズのWebP画像をAVIFへ変換した. 対象ファイル11個の合計サイズは3,582,418バイトから670,866バイトへ減り, 約81.3%の削減となった. picture要素を使って従来のWebPもフォールバックとして残している. LinkZipのPNG画像2枚は, 画素の一致を確認した上でWebPへ置き換えた.
+[PR #12](https://github.com/sota411/sota411.github.io/pull/12)で, 初期画面に不要な通信を減らした.
 
-この段階でSEOとアクセシビリティの修正も同時に反映した. canonical URLの指定を相対パスの `index.html` から絶対URLの `https://sota411.me/` に改め, robots.txtに存在した無効な相対サイトマップ宣言を削除した. これにより両端末のSEOは85から100へ向上した. またSkills見出しの階層をh2からh4へ飛んでいた構造をh2からh3へ直し, フッター背景色を明示し, ワードマークの色を#f0f0f0から#858585へ変更した. これによりモバイルのアクセシビリティは95から100に達した.
+- Notes画像の`loading="lazy"`を`image.loading = 'eager';`で上書きする処理を削除した.
+- 制作実績画像をAVIFへ変換し, `picture`要素にWebPの代替画像を残した.
+- LinkZipのPNG画像2枚は, 画素一致を確認してWebPへ変換した.
 
-しかし, PR #12を公開した直後の17:00:38の測定では, モバイルPerformanceが37, PCが69へと大幅に悪化した. 初回測定では0だったCLSが, モバイルで1.001, PCで0.704まで跳ね上がったことが原因だった. 調査したところ, 読み込み初期にWorkspace要素の表示位置がy座標844から0へ動くJavaScriptの配置処理と, 初期HTMLの描画位置に食い違いが生じていた. 画像サイズを減らしても, 初期表示の座標がずれる構成のままでは全体の評価を落とす結果となった.
+<div class="article-table" role="region" aria-label="画像ファイルの容量と通信回数の変更" tabindex="0"><table><caption>画像ファイルの容量と通信回数の変更</caption><thead><tr><th scope="col">対象</th><th scope="col">変更前</th><th scope="col">変更後</th></tr></thead><tbody><tr><th scope="row">制作実績3作品の11ファイル合計</th><td>3,582,418 B</td><td>670,866 B（81.3%減）</td></tr><tr><th scope="row">Linux / GoReleaser / Cobraの3ロゴ合計</th><td>600,382 B</td><td>69,922 B</td></tr><tr><th scope="row">Skillsのロゴ取得リクエスト</th><td>40回</td><td>1回</td></tr></tbody></table></div>
 
-## 初期配置の同期とLCP画像の埋め込み
+ファイル合計の削減率は, 初回ページ全体の転送量の削減率を表すものではない. 3ロゴのうちLinuxとGoReleaserは可逆圧縮, Cobraは品質95の非可逆圧縮である.
 
-レイアウトの急激なずれを抑えるため, 初期表示の座標を揃える修正を入れた（[PR #13](https://github.com/sota411/sota411.github.io/pull/13)）.
+画像を軽くしても, 公開直後のCLSは1.001へ悪化した. WorkspaceがJavaScriptの初期化でy座標844から0へ移動していた. [PR #13](https://github.com/sota411/sota411.github.io/pull/13)ではHTML・CSSの初期transformとサイズをJSの計算結果へ揃えた. JSを遅らせた検証でも配置差が1px以内になり, モバイルCLSは0.001へ戻った.
 
-HTML内のインライン処理とCSSにおいて, アニメーション用属性, 初期transform, 要素サイズをあらかじめJavaScriptの計算結果と一致させた. あわせて共通CSSをHTMLへ直接埋め込み, 初期の外部CSS取得待ちを排除した. JavaScriptの配信を意図的に遅らせた検証を行い, PC（幅1440px）およびモバイル（幅390px）の両方で位置の差が1px以内に収まることを確認した. 17:11:13の公開測定ではモバイルPerformanceが75, PCが94へ回復し, モバイルCLSは0.001へと収束した.
+LCP候補のDiscordTranslateロゴは, [preloadだけ](https://github.com/sota411/sota411.github.io/pull/14)では取得待ちが残った. [PR #15](https://github.com/sota411/sota411.github.io/pull/15)で約4KBのSVGだけをdata URLとしてHTMLへ埋め込んだ. 元SVGを正本にし, `publish.py`で埋め込みを生成している.
 
-続いてLCPの改善を試みた. まずLCP候補だったDiscordTranslateロゴのSVGに対してpreloadを指定した（[PR #14](https://github.com/sota411/sota411.github.io/pull/14)）. モバイルLCPは7.515秒から7.138秒へわずかに短縮したものの, Performanceスコアは75のまま変わらなかった. 別リクエストとして外部ファイルを取得する通信待ちが解消されなかったためである.
+## Skillsのアイコンを1つのSVGへまとめる
 
-そこで, 約4KBの当該SVGファイルのみをHTML内のdata URLとして直接埋め込む形へ切り替えた（[PR #15](https://github.com/sota411/sota411.github.io/pull/15)）. 埋め込み用データは, リポジトリに保持している元SVGからビルドスクリプトのpublish.pyを用いて生成した. 17:18:33の測定においてモバイルPerformanceは98, PCは97へ向上し, モバイルLCPは1.883秒まで改善した.
+Skillsの画像表示が遅かったため, [PR #16](https://github.com/sota411/sota411.github.io/pull/16)で個別ファイルへの通信を集約した. サイト全体の70箇所で使う47種類のロゴを`tech-icons.svg`へ収録した.
 
-## アイコンリクエストの集約と操作性の確認
+<figure><a href="diagrams/pagespeed-sprite.html"><img src="diagrams/pagespeed-sprite.png" width="960" height="744" alt="1つのSVGからPython, TypeScript, Goのviewを選んで各imgへ表示する仕組み" loading="lazy" decoding="async"></a><figcaption>47種類のうち3種類を図示. Skillsの取得は40リクエストから1へ.</figcaption></figure>
 
-以前から指摘されていたSkills & toolsセクションの表示遅延に対処した（[PR #16](https://github.com/sota411/sota411.github.io/pull/16)）.
+`tech-icons.svg?v=内容のハッシュ#python`のように, URL末尾でSVGの`<view>`を選ぶ. 既存の`img`と`alt`を維持できる. まとめたSVGはgzip後で約129.8KBになったが, Skillsの細かいリクエストを減らす判断を優先した.
 
-サイト全体で70箇所あるロゴ表示は, 合計47個の個別画像ファイルを参照していた. 特にSkillsセクションだけで40回のリクエストが発生していたため, これらを単一の `tech-icons.svg` に集約した. 実装にはSVGの `<view>` 要素とURLフラグメントを利用し, 表示領域を切り替えている.
+<figure><a href="images/pagespeed-skills.jpg"><img src="images/pagespeed-skills.jpg" width="1100" height="587" alt="公開サイトのSkills and toolsの見出しとLanguagesのロゴ" loading="lazy" decoding="async"></a><figcaption>改善後の公開画面. SkillsのLanguages部分.</figcaption></figure>
 
-`assets/weave/tech-icons.svg?v=内容のハッシュ#python`
+70箇所すべての画像のデコードと, キーボード操作, reduced motion, JavaScript無効時の表示を確認した. SEOはcanonicalとrobots.txtを修正し, Accessibilityは見出し階層とコントラストを改善した. Finderの縮小中は`inert`で細かなリンクをフォーカス対象から外し, 拡大後に操作できるようにした.
 
-この方式を採用することで, 既存のimg要素とalt属性を保ったまま通信回数を絞り込んだ. 統合後のSVGは未圧縮で237,226バイト, gzip圧縮後で約129,819バイトとなった. 個別ファイル群の合計容量を極小化するよりも, 40回におよぶHTTPリクエストの往復を1回にまとめることを選んだ.
+## CSS分割を取り消し, CDNの効果を確かめる
 
-同時に, 容量の大きかったLinux, GoReleaser, Cobraの3ロゴを最適化し, 合計サイズを600,382バイトから69,922バイトへ減らした. LinuxとGoReleaserの2つは画素一致を確認した可逆圧縮であり, Cobraは品質95を指定した非可逆圧縮である. 修正後は70箇所すべてのロゴについて表示とデコードをブラウザーで確認した.
+[PR #17](https://github.com/sota411/sota411.github.io/pull/17)では, 共通CSSの初期表示部分だけをHTMLへ残し, 残りを非同期取得する構成を試した. gzip後のHTMLは21,452 Bから15,740 Bへ減ったが, 追加CSSの取得・適用と, それを待つJS処理が増えた. 公開測定も悪化したため, [PR #18](https://github.com/sota411/sota411.github.io/pull/18)で全体を埋め込む構成へ戻した. 回線の揺れもあるため, 悪化の全量をCSS分割だけに帰することはできない.
 
-あわせてFinderの補助文字とスクロール案内を濃くしてコントラストを改善し, 縮小表示中の要素に対して `finder.inert = scale < .99;` を適用した. これにより縮小中の細かなリンクをキーボード操作の対象から除外し, 拡大表示時のみ操作できるようにした. モバイル表示, reduced motion有効時, JavaScript無効環境でも通常の操作が維持されることを確認し, PCのアクセシビリティも100に達した.
+Raspberry PiのNGINXでHTTP/2, 圧縮, 公開ファイルのキャッシュを有効化し, 前段にCloudflareを置いた.
 
-## NGINXの設定変更とCSS非同期分割の失敗
+<figure><a href="diagrams/pagespeed-delivery.html"><img src="diagrams/pagespeed-delivery.png" width="960" height="1000" alt="ブラウザーからCloudflare, NGINXを経由し, 公開ファイルはGitHub Pages, 履歴書・APIはバックエンドへ届く配信経路" loading="lazy" decoding="async"></a><figcaption>配信元への経路. キャッシュHIT時には途中の取得を省ける.</figcaption></figure>
 
-画像の集約と並行して, Raspberry Pi上のNGINX配信設定を変更した. HTTP/2通信の有効化, テキストおよびSVGの圧縮, そして公開ファイルを600秒保持するproxy cacheを設定し, 再検証と同時取得の抑制も組み込んだ. 配信設定を変更した直後の17:47:12の測定ではモバイル98, PC98を記録した.
+Cloudflareのキャッシュは指定した公開パスへの匿名GET・HEADに限定し, Cookieや認証ヘッダーを持つリクエストと履歴書・APIを除外した. 画像でキャッシュHITを確認しても, 初期描画が遅い測定は残った. 自動挿入されるRUMスクリプトの無効化でも解決せず, 外部フォントを切り分けることにした.
 
-ここで, HTML転送量をさらに減らす目的で共通CSSの分割と非同期読み込みを試みた（[PR #17](https://github.com/sota411/sota411.github.io/pull/17)）. 約31KBの共通CSSから初期表示に必要な約8KBのみをHTML内に残し, 残りのスタイルシートを外部から非同期で取得する構成を組んだ. gzip後のHTMLサイズは21,452バイトから15,740バイトへと約27%減少した.
+## 最後にフォントと初期化の順序を変えた
 
-しかし, 17:58:05の測定でモバイルPerformanceは98から59へと急落した. FCPは6.379秒, LCPは10.804秒を記録した. 追加したCSSのネットワーク取得と適用待ちが発生し, JavaScriptの実行もその完了を待つ構成になっていたためである. 測定値には回ごとのネットワークの揺れが含まれるため, この構成変更だけで40点近い悪化の全要因を説明できるとは断定できない. CSSの取得・適用待ちが増える構成と公開測定の悪化を確認したため, 分割を取り消して共通CSS全体をHTMLへ直接埋め込む構成へ差し戻した（[PR #18](https://github.com/sota411/sota411.github.io/pull/18)）. 18:08:55の測定でモバイルPerformanceは90, PCは98へ戻った.
+<div class="article-table" role="region" aria-label="ローカルLighthouseの切り分け. 公開PSIとは別の実験" tabindex="0"><table><caption>ローカルLighthouseの切り分け. 公開PSIとは別の実験</caption><thead><tr><th scope="col">条件</th><th scope="col">Performance</th><th scope="col">FCP / LCP</th></tr></thead><tbody><tr><th scope="row">外部Google Fontsを通常取得</th><td>59</td><td>7.017秒 / 8.098秒</td></tr><tr><th scope="row">Google Fontsへの通信をブロック</th><td>99</td><td>1.727秒 / 1.727秒</td></tr></tbody></table></div>
 
-続いて, font-displayの指定をoptionalへ変更し, インライン配置していたLCP用SVGのdecoding属性をasyncからsyncへ切り替えた（[PR #19](https://github.com/sota411/sota411.github.io/pull/19)）. 18:34:25の測定ではモバイル98, PC99となった. JavaScriptモジュールのHTML内への埋め込みも試行したが, 明確な性能改善が見られなかったため最終案には含めなかった.
+外部フォントの取得が描画を遅らせる主要因と判断し, [PR #20](https://github.com/sota411/sota411.github.io/pull/20)で配信方法を変えた. フォントを止めたまま公開したわけではない.
 
-## 配信インフラの全体像とCloudflareの導入
+<figure><a href="diagrams/pagespeed-font.html"><img src="diagrams/pagespeed-font.png" width="960" height="880" alt="最終構成. 同一オリジンのLatin WOFF2と端末の日本語フォントを使う" loading="lazy" decoding="async"></a><figcaption>欧文は同一オリジン配信. 日本語の字形は端末によって異なる.</figcaption></figure>
 
-アセットの調整を進めた後, CDNとしてCloudflareを前段に配置した. サイト全体の配信経路は以下の通りである.
-
-<iframe src="diagrams/pagespeed-delivery.html" title="公開ファイルと履歴書・APIの配信経路" loading="lazy" style="display:block;width:100%;height:840px;margin:24px auto;border:0;"></iframe>
-
-[配信経路の図を単独で開く](diagrams/pagespeed-delivery.html)
-
-図の幅は960pxで設計しているため, 画面幅が狭い端末では枠内を横スクロールして確認できる.
-
-通常の静的ファイルはブラウザーからCloudflareを経由し, Raspberry Pi上で動作するNGINXを経てGitHub Pagesから取得される. 履歴書ファイルやAPIリクエストは別系統のバックエンドへ接続する.
-
-Cloudflareでは対象ホストのProxyを有効化し, オリジン証明書の検証を行うStrict TLSを適用した. キャッシュ対象は公開HTML, CSS, JS, 画像, フォントを含む指定済みの50パスにおける匿名のGETおよびHEADリクエストに限定し, 認証ヘッダーやCookieを含むリクエストは除外した. また, NGINX側で訪問者の実IPアドレスを正しく復元するため, [Cloudflare公式の復元手順](https://developers.cloudflare.com/support/troubleshooting/restoring-visitor-ips/restoring-original-visitor-ips/)に基づき, 公開されている送信元IP範囲のみを信頼する設定を追加した.
-
-代表的な画像へのアクセスでキャッシュHITと約0.1秒の応答速度を確認できたが, 18:58以降の公開測定ではモバイルPerformanceが60点台へ落ち込む回が散見された. 自動挿入されるRUM（Real User Measurement）スクリプトの影響を疑って無効化したが, 無効化直前の60点から直後が61点となり, スコアの変動を根本的に解決する要因ではなかった. キャッシュのHIT率や応答速度の改善だけで, モバイル環境の初期描画が安定するとは言えない状態だった.
-
-## フォント配信の切り分けと描画タイミングの制御
-
-残る遅延の原因を突き止めるため, ローカル環境において公式Lighthouse設定を用いた切り分け実験を実施した. 外部のGoogle Fontsを読み込む通常状態で測定したところ, モバイルPerformanceは59（FCP 7.017秒, LCP 8.098秒）だった. 一方でGoogle Fontsへの通信のみをブロックした状態ではスコアが99（FCPおよびLCP 1.727秒）まで伸びた. この実験から, 外部フォントの取得待ちが初期描画を遅らせている中心的な要因だと判明した.
-
-従来のフォント読み込みは欧文と日本語のWebフォントを含んでおり, 転送量は合計約850KBに達していた. そこでフォントの配信構成を変更した（[PR #20](https://github.com/sota411/sota411.github.io/pull/20)）.
-
-Google Fonts公式で配布されているGoogle SansのLatin可変フォント（ウェイト400–700, 35,852バイト）を加工せずダウンロードし, 自サイトのオリジンから直接配信する形式へ変更した. 日本語フォントについてはWebフォントの配信を取りやめ, システムフォントへ委ねる設計とした.
+旧構成では欧文・日本語Webフォントの転送量が約850KBあった. 最終案では公式のLatin WOFF2（35.9KB）を加工せず自サイトから配信し, 日本語は端末の書体を使う. 日本語Webフォントを外した分も含む変更なので, 配信元の変更だけで容量が減ったわけではない.
 
 ```css
 @font-face {
@@ -96,11 +78,9 @@ Google Fonts公式で配布されているGoogle SansのLatin可変フォント�
 }
 ```
 
-上記は説明用の抜粋であり, [実際のリポジトリのCSS](https://github.com/sota411/sota411.github.io/blob/1c8892b4a8f85a21605a85e41a70ac9a01fc64a5/assets/weave/site.css)ではLatin用のunicode-rangeも指定している. [MDNのfont-display仕様](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/At-rules/@font-face/font-display)の通り, `optional` はごく短いブロック期間を持ちスワップ期間を持たないため, 取得が遅れたフォントによる後からの文字ちらつきを抑えられる.
+[実際のCSS](https://github.com/sota411/sota411.github.io/blob/1c8892b4a8f85a21605a85e41a70ac9a01fc64a5/assets/weave/site.css)ではLatinの`unicode-range`も指定する. [`optional`は短いブロック期間を持ち, スワップ期間を持たない](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/At-rules/@font-face/font-display). 遅い取得で後から書体を切り替える動作を抑える. 使用文字だけの日本語サブセットも試したが, 今後の記事で文字を追加するたびに管理が必要になるため採用しなかった.
 
-従来はフォント通信の転送量が約850KBだった. 最終案では35.9KBのLatin WOFF2を配信する. この差には日本語Webフォントを外した効果も含まれる. これにより端末環境ごとに日本語の字形は異なる表示となる. 検討段階では現在使用している文字のみを抽出した日本語Webフォント（約158KB）の作成や, 欧文の独自縮小（約20KB）も検証したが, 将来の記事追加に伴う文字管理の運用負荷を考慮して見送った.
-
-あわせて, メインのJavaScriptモジュールにおいて初期化の実行順序を調整した. 要素の位置計算を開始する前に, 2回の `requestAnimationFrame` を経由する処理を追加した.
+同じPRで, JSの位置計算の前に2回の`requestAnimationFrame`を挟んだ.
 
 ```js
 await new Promise(resolve =>
@@ -108,20 +88,10 @@ await new Promise(resolve =>
 );
 ```
 
-[MDNのrequestAnimationFrame仕様](https://developer.mozilla.org/en-US/docs/Web/API/Window/requestAnimationFrame)にある通り, このAPI自体は次の再描画の直前に呼び出されるコールバックであり, 描画の完了そのものを保証するものではない. ただし, スクリプト実行によるメインスレッドの占有前にブラウザーへ初回描画の機会を提供する効果がある.
+初期化の前にブラウザーへ描画の機会を与える処理であり, [描画完了を保証するAPIではない](https://developer.mozilla.org/en-US/docs/Web/API/Window/requestAnimationFrame). フォントとJSを同時に変更したため, 公開スコアへの寄与は個別に分けられない.
 
-## 最終測定結果と検証
+<figure><a href="images/pagespeed-100-mobile.jpg"><img src="images/pagespeed-100-mobile.jpg" width="618" height="708" alt="2026年10月10日19時40分の公開PSIモバイル測定. 4カテゴリすべて100点" loading="lazy" decoding="async"></a><figcaption>2026-10-10 19:40 JSTのモバイル実測画面.</figcaption></figure>
 
-フォント配信とJavaScript初期化の変更を反映させた後, 公開環境で最終測定を実施した. 測定日時は2026-10-10 19:40:33 JSTである.
+最終の[モバイル](https://pagespeed.web.dev/analysis/https-sota411-me/cvp9qnax2o?form_factor=mobile)と[PC](https://pagespeed.web.dev/analysis/https-sota411-me/cvp9qnax2o?form_factor=desktop)の公開レポートで100点を確認した. 既存テスト29件に加え, 幅1440 / 390 / 320pxとフォント遅延時の表示を検証した.
 
-![2026年10月10日19時40分のモバイル測定. 4カテゴリが100点](images/pagespeed-100-mobile.jpg)
-
-最終的な公開測定において, モバイルとPCの両端末で全4カテゴリ100点を達成した. モバイルの詳細は[公開PSIモバイル結果](https://pagespeed.web.dev/analysis/https-sota411-me/cvp9qnax2o?form_factor=mobile), PCの詳細は[公開PSIデスクトップ結果](https://pagespeed.web.dev/analysis/https-sota411-me/cvp9qnax2o?form_factor=desktop)で確認できる.
-
-モバイル環境の描画指標はFCPが1.281秒, LCPが1.356秒, Speed Indexが1.281秒, TBTが0ミリ秒, CLSが0だった. PC環境の描画指標はFCP, LCP, Speed Indexがいずれも0.402秒であり, TBTとCLSは0だった.
-
-フォント配信の見直しとJavaScript初期化の調整は同一のプルリクエストで公開したため, スコア改善の寄与度を各変更へ個別に切り分けることはできない. また, ローカル検証の候補段階では100点が出たものの, 最終コミット自体のローカル実行結果は99点だった. 最終的な目標達成は, ローカルの単発結果のみで判断せず, 公開環境のPageSpeed Insightsにおいて両端末の測定値を確認して判断した.
-
-機能検証としては, 既存の自動テスト29件の通過に加え, 画面幅1440px, 390px, 320pxの各端末サイズでの表示, キーボード操作, reduced motion設定時の挙動, JavaScript無効環境での表示を確認した.
-
-なお, 本記事で示したモバイルの測定値は, Lighthouse 13.5.0およびHeadless Chromium 153.0.8010.36を用い, Moto G Powerエミュレーションと低速4G回線という初回読み込みのラボ条件で取得されたものである. 測定時点のPageSpeed Insightsには, 利用できるCrUX（Chrome User Experience Report）の実利用者データが表示されなかった. [Google公式のスコアリング解説](https://developer.chrome.com/docs/lighthouse/performance/performance-scoring)にある通り, Performanceスコアは各指標の重み付け計算によって算出されるものであり, 通信環境や端末スペックによって変動する. また, アクセシビリティのスコア100は機械的な診断項目の適合を示すものであり, すべての利用者に対する完全な操作性を保証するものではない.
+モバイル測定はMoto G Powerエミュレーション・低速4G・初回読み込みのラボ条件である. PSIにCrUXの実利用者データは表示されなかった. [スコアは測定条件で変動する](https://developer.chrome.com/docs/lighthouse/performance/performance-scoring). ここでの100点は当時のトップページの測定結果である.

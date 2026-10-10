@@ -14,7 +14,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="../assets/weave/site.css?v=dense-hero">
-    <link rel="stylesheet" href="../_astro/articles-custom.css?v=soft-code-copy">
+    <link rel="stylesheet" href="../_astro/articles-custom.css?v=article-figures">
     <script src="../_astro/articles-custom.js?v=soft-code-copy" defer></script>
   </head>
 
@@ -83,7 +83,7 @@ Grok          0
 <p>戻るボタンを押す前に画面と直前の記録を確認したところ, 通常の画面からURLを解釈する処理を経由して, Webのログイン画面が開かれていた. ログイン後の遷移先は <code>/i/grok</code>. 一度戻るだけで元の通知画面へ戻れた.</p>
 <p>実際に動いていたGrokのコードを追うと, WebViewのURL履歴変更時に呼ばれる <code>doUpdateVisitedHistory</code> が見つかった. Grok以外のX内部URLを受け取るとアプリ側の画面遷移へ渡す処理があり, <code>/i/flow/login</code> もその対象になり得る.</p>
 <p>問題は, そのGrok画面をいま表示しているかどうかを確認していなかったことだ. Androidの<a href="https://developer.android.com/reference/android/webkit/WebViewClient">WebViewClient</a>が受け取る履歴更新は, ユーザーがその画面を操作中であることを保証しない. 実機でも, 通知タブを表示している最中に, 非表示のGrokからこの処理が呼ばれることを確認した. 裏に残っているWebViewのURL更新が, 表の画面を動かせる経路になっていた.</p>
-<p><iframe src="diagrams/piko-grok-navigation.html" title="Grokの履歴更新に追加した表示判定のフローチャート" loading="lazy" style="display:block;width:100%;max-width:384px;height:auto;aspect-ratio:10/19;margin:24px auto;border:0;"></iframe></p>
+<iframe src="diagrams/piko-grok-navigation.html" title="Grokの履歴更新に追加した表示判定のフローチャート" loading="lazy" style="display:block;width:100%;max-width:384px;height:auto;aspect-ratio:10/19;margin:24px auto;border:0;"></iframe>
 <p><a href="diagrams/piko-grok-navigation.html">図を別ページで開く</a></p>
 <p>修正では, URLの判定を行う前に「Grok画面を表示中か」を確認するようにした. 非表示なら処理を終了し, 表示中であれば元のURL判定と画面遷移を実行する. 認証の要否やCookieの設定は変更していない.</p>
 <p>自然に発生したログイン画面への遷移と, 非表示のGrokからの呼び出しはそれぞれ確認した. 一方で, 非表示のGrokがログインURLを受け取った瞬間の同時捕捉まではできていない. 症状と整合する経路を遮断して対処した, というのが今回の判断である.</p>

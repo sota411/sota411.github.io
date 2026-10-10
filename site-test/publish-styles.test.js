@@ -4,6 +4,19 @@ import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { expect, it } from 'vitest';
 
+it('記事の表と図を段落に入れず、コード内のHTMLは文字として表示する', () => {
+  const block = '<div class="article-table"><table><caption>測定値</caption><tr><th scope="row">FCP</th><td>1.281秒</td></tr></table></div>';
+  const figure = '<figure><img src="plot.png" alt="推移"><figcaption>測定順</figcaption></figure>';
+  const input = ['導入', block, figure, '## 結果', '```html', block, '```', '本文'].join('\n');
+  const result = spawnSync('python3', ['-c', 'import sys; from publish import md_to_html; print(md_to_html(sys.stdin.read())[0])'], {
+    cwd: new URL('../', import.meta.url), input, encoding: 'utf8',
+  });
+  expect(result.status, result.stderr).toBe(0);
+  expect(result.stdout).toContain('<p>導入</p>\n' + block + '\n' + figure + '\n<h2');
+  expect(result.stdout).toContain('&lt;div class="article-table"&gt;');
+  expect(result.stdout).toContain('<p>本文</p>');
+});
+
 it('公開用の生成処理がCSSと冒頭のSVGを同期し、欠けた埋め込み領域を上書きしない', () => {
   const root = new URL('../', import.meta.url);
   const directory = mkdtempSync(join(tmpdir(), 'sota-publish-'));
