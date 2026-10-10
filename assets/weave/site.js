@@ -120,6 +120,7 @@ function render(force = false) {
     const progress = reducedMotion.matches ? 1 : clamp(scrollY / (innerHeight * .67));
     const smallScreen = innerWidth <= 700;
     const scale = smallScreen ? 1 : .27 + .73 * progress;
+    finder.inert = scale < .99;
     const previewTop = 96 + (innerHeight + 72 - 96) * (1 - progress);
     workspace.style.setProperty('--window-scale', scale);
     workspace.style.setProperty('--window-y', `${previewTop - 96}px`);
