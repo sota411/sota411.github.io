@@ -33,6 +33,8 @@ npm run questions:check
 
 冒頭のDiscord Translate画像も、`img/discord-translate.svg` から同じ処理で埋め込みます。この画像を変更した場合も `python3 publish.py` を実行してください。
 
+トップページの外部フォントは `display=optional` で読み込みます。読み込みが遅い初回アクセスではシステム書体を維持し、表示後の文字の差し替えを抑えます。フォントが初回描画に間に合う場合は、Google Sans / Noto Sans JPを使います。
+
 技術ロゴは、同じ処理で `assets/weave/tech-icons.svg` の1ファイルにまとめます。追加・変更するときは、画像の `data-tech-src` に `img/tech/` の元ファイルを指定してから生成してください。生成物を直接編集する必要はありません。URLに内容のハッシュを含め、更新後に古い画像が表示されることを防ぎます。
 
 ## ポートフォリオの表示確認
