@@ -47,8 +47,8 @@ async page => {
   await page.setViewportSize({ width: 1440, height: 960 });
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto(base);
-  await page.locator('[data-sig="20"][data-scan="ready"]').waitFor();
   await inkPosition(page);
+  await page.locator('[data-sig="20"][data-scan="ready"]').waitFor();
   await noColor(page, 'initial');
   await page.waitForTimeout(1500);
   await noColor(page, 'idle');
@@ -63,16 +63,16 @@ async page => {
   await page.waitForTimeout(300);
   await noColor(page, 'reverse');
   await page.reload();
-  await page.locator('[data-sig="20"][data-scan="ready"]').waitFor();
   await inkPosition(page);
+  await page.locator('[data-sig="20"][data-scan="ready"]').waitFor();
   await noColor(page, 'reload-at-top');
   await toggleMotion();
   await noColor(page, 'paused-at-top');
 
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.reload();
-  await page.locator('[data-sig="20"][data-scan="ready"]').waitFor();
   await inkPosition(page);
+  await page.locator('[data-sig="20"][data-scan="ready"]').waitFor();
   await noColor(page, 'reduced-motion');
   check(await page.evaluate(() => document.getAnimations().every(animation => animation.playState !== 'running')), 'Reduced motion must remain static');
   const staticContext = await page.context().browser().newContext({ javaScriptEnabled: false, viewport: { width: 1440, height: 960 } });

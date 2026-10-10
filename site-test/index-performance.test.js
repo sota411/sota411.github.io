@@ -95,7 +95,7 @@ describe('トップページの表示性能契約', () => {
 
   it('外部フォントを描画ブロックせずに読み込み、JavaScript無効時も同じ書体を使う', () => {
     const fontUrl =
-      'https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap';
+      'https://fonts.googleapis.com/css2?family=Google+Sans:wght@400..700&family=Noto+Sans+JP:wght@400..700&display=swap';
 
     expect(html).toContain(
       `<link rel="preload" href="${fontUrl}" as="style" onload="this.onload=null;this.rel='stylesheet'">`,
@@ -144,6 +144,33 @@ describe('トップページの表示性能契約', () => {
       expect(matchingPictures[2]).toContain(fallback === 'vscode-theme-changer.png' ? 'sizes="100vw"' : 'sizes="23.15vw"');
     },
   );
+
+  it.each(optimizedImages.slice(1, 4))('$fallback に軽量なAVIFを優先する', ({ fallback, sources }) => {
+    for (const source of sources) {
+      const avif = source.path.replace(/\.webp$/, '.avif');
+      expect(statSync(new URL(avif, root)).size).toBeLessThan(statSync(new URL(source.path, root)).size / 2);
+      for (const picture of pictures.filter(picture => picture.includes(`src="img/${fallback}"`))) {
+        expect(picture).toContain(`${avif} ${source.width}w`);
+        expect(picture.indexOf('type="image/avif"')).toBeLessThan(picture.indexOf('type="image/webp"'));
+      }
+    }
+  });
+
+  it('トップの正規URLを絶対URLで指定し、robots.txtから存在しないサイトマップを除く', () => {
+    expect(html).toContain('<link rel="canonical" href="https://sota411.me/">');
+    const robots = readFileSync(new URL('robots.txt', root), 'utf8');
+    for (const [, url] of robots.matchAll(/^Sitemap: (.+)$/gm)) {
+      const sitemap = new URL(url);
+      expect(sitemap.origin).toBe('https://sota411.me');
+      expect(existsSync(new URL(sitemap.pathname.slice(1), root))).toBe(true);
+    }
+  });
+
+  it('Skillsの小見出しを章見出しの次のレベルにする', () => {
+    const skills = requiredMatch(html, /<section[^>]+id="skills"[\s\S]*?<\/section>/, 'Skills')[0];
+    expect(skills).not.toContain('<h4>');
+    expect([...skills.matchAll(/<h3>/g)]).toHaveLength(5);
+  });
 
   it('ヒーローの新作画像を優先し、残りの画像は遅延・非同期読み込みする', () => {
     const imageTags = [...html.matchAll(/<img\b[^>]+src="img\/[^"]+"[^>]*>/g)].map(
