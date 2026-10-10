@@ -11,9 +11,10 @@ publish.py — Markdown記事をHTMLに変換し、index.htmlの記事一覧を�
     3. Markdown本文をHTMLに変換
     4. articles/_template.html をベースに記事詳細HTMLを生成
     5. index.html 内の <!-- ARTICLES_START --> 〜 <!-- ARTICLES_END --> を更新
-    6. assets/weave/site.css をトップページへ埋め込み
+    6. 共通CSSと冒頭のSVG画像をトップページへ埋め込み
 """
 
+import base64
 import os
 import re
 import sys
@@ -305,7 +306,7 @@ def build_article_card(meta: dict[str, str], slug: str) -> str:
     )
 
 
-def inline_site_styles(index_content: str) -> str:
+def inline_top_assets(index_content: str) -> str:
     with open(os.path.join(SCRIPT_DIR, "assets/weave/site.css"), encoding="utf-8") as f:
         styles = f.read()
     content, count = re.subn(
@@ -315,6 +316,15 @@ def inline_site_styles(index_content: str) -> str:
     )
     if count != 1:
         raise ValueError('index.html の <style id="site-styles"> は1つ必要です。')
+    with open(os.path.join(SCRIPT_DIR, "img/discord-translate.svg"), "rb") as f:
+        image = "data:image/svg+xml;base64," + base64.b64encode(f.read()).decode("ascii")
+    content, count = re.subn(
+        r'(<img data-hero-preview src=")[^"]+(")',
+        lambda match: match[1] + image + match[2],
+        content,
+    )
+    if count != 1:
+        raise ValueError("index.html の data-hero-preview は1つ必要です。")
     return content
 
 
@@ -385,7 +395,7 @@ def main() -> None:
         + index_content[end_idx:]
     )
 
-    new_content = inline_site_styles(new_content)
+    new_content = inline_top_assets(new_content)
     with open(INDEX_PATH, "w", encoding="utf-8") as f:
         f.write(new_content)
 
