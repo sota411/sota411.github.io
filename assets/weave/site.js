@@ -1,3 +1,5 @@
+// Paint the readable page before measuring and enhancing the scroll scenes.
+await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
 const root = document.documentElement;
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const motionButton = document.querySelector('#motion-toggle');
@@ -58,7 +60,7 @@ function fitProjectTitles() {
     // Align script runs by their ink, preserving the baseline throughout each run.
     runs.forEach(run => {
       const descent = titleMetrics.measureText(run.textContent).actualBoundingBoxDescent;
-      run.style.setProperty('--title-descent', `${Math.ceil(Math.max(0, descent)) + 1}px`);
+      run.style.setProperty('--title-descent', `${Math.ceil(Math.max(0, descent)) + 2}px`);
     });
   });
 }
@@ -403,8 +405,6 @@ addEventListener('scroll', queueRender, { passive: true });
 addEventListener('resize', () => { dirty = true; queueRender(); }, { passive: true });
 document.fonts.addEventListener('loadingdone', () => { dirty = true; queueRender(); });
 document.fonts.ready.then(() => { dirty = true; queueRender(); });
-// The nonblocking font stylesheet may arrive after the initial fonts.ready promise.
-addEventListener('load', () => document.fonts.ready.then(() => { dirty = true; queueRender(); }), { once: true });
 document.addEventListener('visibilitychange', queueRender);
 new ResizeObserver(() => { dirty = true; queueRender(); }).observe(document.querySelector('#main'));
 const notes = [...document.querySelectorAll('.article-card')];

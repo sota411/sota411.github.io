@@ -7,7 +7,6 @@ async page => {
     await page.goto(base + '#works');
     await page.reload();
     await page.locator('html[data-motion]').waitFor();
-    await page.locator('link[rel="stylesheet"][href*="fonts.googleapis.com"]').waitFor({state:'attached'});
     await page.evaluate(() => document.fonts.ready);
   };
   await page.setViewportSize({width:1440,height:960});

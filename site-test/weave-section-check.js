@@ -8,7 +8,6 @@ async page => {
     await page.goto(base+'#about');
     await page.reload();
     await page.locator('html[data-motion]').waitFor();
-    await page.locator('link[rel="stylesheet"][href*="fonts.googleapis.com"]').waitFor({state:'attached'});
     await page.evaluate(()=>document.fonts.ready);
     check(await page.locator('#about #skills').count()===0,'Skills is a separate section from About.');
     for (const id of ['about','skills','project-details','internship','certifications','articles','contact']) {
