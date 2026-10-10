@@ -27,7 +27,9 @@ npm run questions:check
 
 `site:test` は、作品とプロフィールの導線、記事一覧の生成用マーカー、フォントと画像の読み込み、JavaScript の配信サイズを検証します。
 
-共通CSSを変更した場合は、`assets/weave/site.css` を編集してから `python3 publish.py` を実行してください。トップページへ同じCSSを埋め込むことで、初期表示時の追加の読み込みを減らしています。記事詳細は共通CSSファイルを直接読み込みます。
+共通CSSを変更した場合は、`assets/weave/site.css` を編集してから `python3 publish.py` を実行してください。トップページには `Deferred styles` の境界より前のCSSを埋め込み、冒頭を先に表示します。共通CSS全体は表示を妨げずに読み込み、読み込み後にスクロール演出を開始します。JavaScript無効時と記事詳細は共通CSS全体を読み込みます。トップページのCSSと技術ロゴのURLには、生成時に内容のハッシュを付けます。
+
+公開サイトのnginxはGitHub Pagesの応答を最大約10分間保存します。公開後の確認では、その時間が過ぎて新しいHTMLが配信されていることを確認してください。
 
 冒頭のDiscord Translate画像も、`img/discord-translate.svg` から同じ処理で埋め込みます。この画像を変更した場合も `python3 publish.py` を実行してください。
 

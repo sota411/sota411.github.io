@@ -43,6 +43,7 @@ async page => {
     await target.goto(base + '#skills');
     await target.locator('#skills img').evaluateAll(images => Promise.all(images.map(image => image.decode())));
     check(await target.locator('.finder').evaluate(el => !el.inert), 'The no-JavaScript directory must remain interactive.');
+    check(await target.locator('.skills-grid > div').first().evaluate(el => getComputedStyle(el).display === 'grid'), 'The no-JavaScript page must load the full stylesheet.');
   } finally { await noScript.close(); }
   return 'PASS: Skills use one decoded image request on mobile/desktop, keyboard navigation, reverse scrolling, reduced motion and no JavaScript.';
 }
