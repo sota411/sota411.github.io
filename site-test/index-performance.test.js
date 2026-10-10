@@ -175,6 +175,7 @@ describe('トップページの表示性能契約', () => {
   });
 
   it('ヒーローの新作画像を優先し、残りの画像は遅延・非同期読み込みする', () => {
+    expect(html).toContain('<link rel="preload" href="img/discord-translate.svg" as="image" fetchpriority="high">');
     const imageTags = [...html.matchAll(/<img\b[^>]+src="img\/[^"]+"[^>]*>/g)].map(
       ([tag]) => tag,
     );

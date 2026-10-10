@@ -12,6 +12,7 @@ async page => {
     await target.waitForTimeout(500);
     check(!requests.some(url => /\/img\/sig-19(?:-color)?\./.test(url)), 'Notes artwork must not load before its section is approached.');
     await target.locator('.hero-orbit img').evaluateAll(images => Promise.all(images.map(image => image.decode())));
+    check(requests.filter(url => url.endsWith('/img/discord-translate.svg')).length === 1, 'The hero image preload must be reused without a duplicate request.');
     const sources = await target.locator('.hero-orbit img').evaluateAll(images => images.map(image => image.currentSrc));
     check(sources.filter(url => url.endsWith('.avif')).length === 3, 'The three optimized hero images must use AVIF.');
     check(sources.some(url => url.endsWith('/img/linkzip-mobile.webp')), 'LinkZip must use the lossless mobile WebP.');
