@@ -95,9 +95,9 @@ describe('トップページの表示性能契約', () => {
     expect(html).not.toContain('<canvas');
   });
 
-  it('外部フォントを描画ブロックせずに読み込み、JavaScript無効時も同じ書体を使う', () => {
+  it('外部フォントを非同期で読み込み、遅い初回表示では代替書体を維持する', () => {
     const fontUrl =
-      'https://fonts.googleapis.com/css2?family=Google+Sans:wght@400..700&family=Noto+Sans+JP:wght@400..700&display=swap';
+      'https://fonts.googleapis.com/css2?family=Google+Sans:wght@400..700&family=Noto+Sans+JP:wght@400..700&display=optional';
 
     expect(html).toContain(
       `<link rel="preload" href="${fontUrl}" as="style" onload="this.onload=null;this.rel='stylesheet'">`,
@@ -177,6 +177,7 @@ describe('トップページの表示性能契約', () => {
   it('ヒーローの新作画像を優先し、残りの画像は遅延・非同期読み込みする', () => {
     const preview = requiredMatch(html, /<img data-hero-preview src="data:image\/svg\+xml;base64,([^"]+)"/, '埋め込み画像')[1];
     expect(Buffer.from(preview, 'base64')).toEqual(readFileSync(new URL('img/discord-translate.svg', root)));
+    expect(requiredMatch(html, /<img data-hero-preview[^>]+>/, '冒頭の画像')[0]).toContain('decoding="sync"');
     expect(html).not.toContain('<link rel="preload" href="img/discord-translate.svg"');
     const imageTags = [...html.matchAll(/<img\b[^>]+src="img\/[^"]+"[^>]*>/g)].map(
       ([tag]) => tag,
