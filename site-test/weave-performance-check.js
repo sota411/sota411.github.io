@@ -10,6 +10,10 @@ async page => {
     await target.goto(base);
     await target.locator('html[data-motion]').waitFor();
     await target.waitForTimeout(500);
+    await target.evaluate(() => document.fonts.ready);
+    check(!requests.some(url => /fonts\.(?:googleapis|gstatic)\.com/.test(url)), 'The top page must not request external font services.');
+    check(requests.some(url => url.endsWith('/assets/weave/fonts/google-sans-latin-v71.woff2')), 'Load the existing Latin typeface from this site.');
+    check(await target.evaluate(() => [...document.fonts].some(font => font.family === 'Google Sans' && font.status === 'loaded')), 'The local font must decode successfully.');
     check(!requests.some(url => /\/img\/sig-19(?:-color)?\./.test(url)), 'Notes artwork must not load before its section is approached.');
     await target.locator('.hero-orbit img').evaluateAll(images => Promise.all(images.map(image => image.decode())));
     check(await target.locator('[data-hero-preview]').evaluate(image => image.currentSrc.startsWith('data:image/svg+xml;base64,') && image.decoding === 'sync' && image.complete && image.naturalWidth === 1600), 'The small inline hero SVG must decode for the initial paint.');

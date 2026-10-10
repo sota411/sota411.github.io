@@ -7,7 +7,7 @@ async page => {
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await page.goto(base);
     await page.reload();
-    await page.locator('link[rel="stylesheet"][href*="fonts.googleapis.com"]').waitFor({ state: 'attached' });
+    await page.locator('html[data-motion]').waitFor();
     await page.evaluate(() => document.fonts.ready);
     await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
     await page.waitForTimeout(100);
@@ -43,8 +43,8 @@ async page => {
   await page.setViewportSize({ width: 1440, height: 960 });
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto(base);
-  await page.locator('[data-sig][data-scan="ready"]').last().waitFor();
-  await page.waitForFunction(() => !!document.querySelector('link[rel="stylesheet"][href*="fonts.googleapis.com"]'));
+  await page.locator('html[data-motion]').waitFor();
+  await page.locator('.hero-orbit img').evaluateAll(images => Promise.all(images.map(image => image.decode())));
   await page.evaluate(() => document.fonts.ready);
   const panel = page.locator('.workspace-panel');
   const initial = await panel.boundingBox();
@@ -72,9 +72,9 @@ async page => {
   check((await panel.boundingBox()).width === initial.width, 'Reverse scrolling restores the preview.');
   for (const id of ['20', '19']) {
     const drawing = page.locator('[data-sig="' + id + '"]');
-    await page.waitForFunction(id => document.querySelector('[data-sig="' + id + '"]').dataset.scan === 'ready', id);
     const top = await drawing.evaluate(el => scrollY + el.getBoundingClientRect().top);
     await page.evaluate(top => scrollTo({ top, behavior: 'instant' }), top - 520);
+    await page.waitForFunction(id => document.querySelector('[data-sig="' + id + '"]').dataset.scan === 'ready', id);
     await page.waitForTimeout(100);
     check(await drawing.evaluate(el => +el.style.getPropertyValue('--wash-progress')) === 0, 'Artwork enters in ink: ' + id);
     await page.mouse.wheel(0, 230);

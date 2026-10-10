@@ -6,7 +6,6 @@ async page => {
     await page.goto(base);
     await page.reload();
     await page.locator('html[data-motion]').waitFor();
-    await page.locator('link[rel="stylesheet"][href*="fonts.googleapis.com"]').waitFor({state:'attached'});
     await page.evaluate(() => document.fonts.ready);
   };
   const seek = async progress => {

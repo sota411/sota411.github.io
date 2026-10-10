@@ -15,7 +15,6 @@ async page => {
   await page.setViewportSize({ width: 1440, height: 960 });
   await page.goto(base);
   await page.reload();
-  await page.waitForFunction(() => !!document.querySelector('link[rel="stylesheet"][href*="fonts.googleapis.com"]'));
   await page.evaluate(() => document.fonts.ready);
   check(await page.locator('[data-text-fill]').count() === 1 && await page.locator('#contact-title[data-text-fill]').count() === 1, 'Apply the new color fill only to Contact.');
   check(await page.getByRole('heading', { name: 'Contact', exact: true }).count() === 1, 'Read Contact as one complete heading.');

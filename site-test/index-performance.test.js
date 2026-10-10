@@ -95,16 +95,14 @@ describe('トップページの表示性能契約', () => {
     expect(html).not.toContain('<canvas');
   });
 
-  it('外部フォントを非同期で読み込み、遅い初回表示では代替書体を維持する', () => {
-    const fontUrl =
-      'https://fonts.googleapis.com/css2?family=Google+Sans:wght@400..700&family=Noto+Sans+JP:wght@400..700&display=optional';
-
-    expect(html).toContain(
-      `<link rel="preload" href="${fontUrl}" as="style" onload="this.onload=null;this.rel='stylesheet'">`,
-    );
-    expect(html).toContain(
-      `<noscript><link rel="stylesheet" href="${fontUrl}"></noscript>`,
-    );
+  it('欧文の書体をサイト内から配信し、外部フォントを初回表示で要求しない', () => {
+    expect(/fonts\.(?:googleapis|gstatic)\.com/.test(html)).toBe(false);
+    const fontPath = requiredMatch(html, /src: url\(\/(assets\/weave\/fonts\/[^)]+\.woff2)\)/, 'サイト内フォント')[1];
+    const font = readFileSync(new URL(fontPath, root));
+    expect(font.toString('ascii', 0, 4)).toBe('wOF2');
+    expect(font.length).toBeLessThan(40_000);
+    expect(html).toContain('font-display: optional;');
+    expect(readFileSync(new URL('assets/weave/fonts/OFL.txt', root), 'utf8')).toContain('SIL OPEN FONT LICENSE');
   });
 
   it.each(optimizedImages)(

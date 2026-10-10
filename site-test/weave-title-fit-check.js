@@ -4,9 +4,7 @@ async page => {
   const base = await page.evaluate(() => new URL('/', location.href).href);
   await page.route('**/*', route => route.continue());
   await page.goto(base);
-  await page.locator('link[rel="stylesheet"][href*="fonts.googleapis.com"]').waitFor({state:'attached'});
   await page.evaluate(() => document.fonts.ready);
-  let loadedTypography;
   for (const [width,height] of [[1440,960],[390,844],[320,568]]) {
     await page.setViewportSize({width,height});
     await page.waitForTimeout(150);
@@ -32,9 +30,6 @@ async page => {
     }));
     check(baselines.every(spread=>spread<.1), 'Preserve the natural baseline throughout each Latin run: '+JSON.stringify(baselines));
     check(await page.evaluate(() => document.documentElement.scrollWidth === innerWidth), 'No horizontal overflow at '+width);
-    if (width === 390) loadedTypography = await page.locator('.project-copy h3').evaluateAll(els => els.map(el => ({
-      size:parseFloat(getComputedStyle(el).fontSize), padding:[...el.querySelectorAll('.project-title-run')].map(run=>getComputedStyle(run).paddingBottom)
-    })));
     for (const id of ['project-vscode','project-discord-translate','project-linkzip']) {
       const card = page.locator('#'+id);
       await card.evaluate(el => { el.tabIndex=-1; el.focus({preventScroll:true}); });
@@ -83,7 +78,7 @@ async page => {
           return {text:word.text,gap:null};
         });
       },{png:png.toString('base64'),edge:clip.edge,words:clip.words});
-      // One reserved CSS pixel plus antialiasing and fractional edge rasterization.
+      // Reserved CSS pixels plus antialiasing and fractional edge rasterization.
       check(gaps.every(({gap})=>gap!==null&&gap>=0&&gap<=3), 'Each Latin and Japanese run meets the image edge without clipping: '+JSON.stringify({width,id,gaps}));
       const heading = card.getByRole('heading', {level:3});
       check(await card.getByRole('heading',{level:3,name:await heading.textContent(),exact:true}).count()===1, 'Preserve the full accessible title.');
@@ -94,17 +89,18 @@ async page => {
   const fontGate=new Promise(resolve=>{releaseFonts=resolve;});
   try {
     const late=await context.newPage();
-    await late.route('https://fonts.googleapis.com/**',async route=>{await fontGate;await route.continue();});
+    await late.route('**/assets/weave/fonts/*.woff2',async route=>{await fontGate;await route.continue();});
     await late.goto(base,{waitUntil:'domcontentloaded'});
     await late.locator('html[data-motion]').waitFor();
-    check(await late.evaluate(()=>document.fonts.size)===0, 'Delay the font stylesheet until after the first layout.');
+    check(await late.evaluate(()=>document.fonts.status)==='loading', 'Delay the local font until after the first layout.');
+    check(await late.locator('#hero-title').isVisible(), 'Show the fallback heading before the font arrives.');
+    const before = await late.locator('#hero-title').boundingBox();
+    await late.waitForTimeout(1400);
     releaseFonts();
-    await late.locator('link[rel="stylesheet"][href*="fonts.googleapis.com"]').waitFor({state:'attached'});
     await late.evaluate(()=>document.fonts.ready);
-    await late.waitForFunction(expected=>[...document.querySelectorAll('.project-copy h3')].every((el,i)=>
-      Math.abs(parseFloat(getComputedStyle(el).fontSize)-expected[i].size)<.1 &&
-      [...el.querySelectorAll('.project-title-run')].every((run,j)=>getComputedStyle(run).paddingBottom===expected[i].padding[j])
-    ),loadedTypography);
+    const after = await late.locator('#hero-title').boundingBox();
+    check(Object.keys(before).every(key=>Math.abs(before[key]-after[key])<.1), 'Keep the hero heading stable after a slow optional font arrives.');
+    check(await late.locator('.project-copy h3').evaluateAll(els=>els.every(el=>el.scrollWidth<=el.clientWidth+1)), 'Late fonts must not overflow project titles.');
   } finally { releaseFonts();await context.close(); }
   return 'PASS: one-line titles, natural Latin baselines, Latin and Japanese ink edges without clipping, full accessible names, 1440/390/320px and late font loading.';
 }

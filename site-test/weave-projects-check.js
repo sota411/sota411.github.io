@@ -7,7 +7,6 @@ async page => {
   await page.setViewportSize({width:1440, height:960});
   await page.goto(base);
   await page.locator('html[data-motion]').waitFor();
-  await page.locator('link[rel="stylesheet"][href*="fonts.googleapis.com"]').waitFor({state:'attached'});
   await page.evaluate(() => document.fonts.ready);
   const ids = ['project-vscode', 'project-discord-translate', 'project-linkzip'];
   check(JSON.stringify(await page.locator('.project').evaluateAll(els => els.map(el => el.id))) === JSON.stringify(ids), 'Feature the three selected projects in order.');
