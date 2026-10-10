@@ -69,7 +69,6 @@ let trackTop = 0;
 let trackTravel = 1;
 let internshipPinned = false;
 let dirty = true;
-if (!reducedMotion.matches) root.dataset.scrollScene = '';
 const scans = [...document.querySelectorAll('[data-sig]')].map(element => {
   const [x, y] = element.dataset.scanOrigin.split(',').map(Number);
   const color = element.querySelector('.sig-color');
