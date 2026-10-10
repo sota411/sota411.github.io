@@ -1,9 +1,3 @@
-const stylesheet = document.querySelector('link[data-site-styles]');
-if (!stylesheet || stylesheet.hasAttribute('data-failed')) throw new Error('The full site stylesheet is required.');
-if (!stylesheet.sheet) await new Promise((resolve, reject) => {
-  stylesheet.addEventListener('load', resolve, { once: true });
-  stylesheet.addEventListener('error', () => reject(new Error('The full site stylesheet could not load.')), { once: true });
-});
 const root = document.documentElement;
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const motionButton = document.querySelector('#motion-toggle');

@@ -22,12 +22,7 @@ it('公開用の生成処理がCSSと冒頭のSVGを同期し、欠けた埋め�
     const generated = run();
     expect(generated.status, generated.stderr).toBe(0);
     const output = readFileSync(index, 'utf8');
-    expect(output).toContain('<style id="site-styles">\n' + styles.split('/* Deferred styles:')[0] + '</style>');
-    expect(output).not.toContain('.publish-check');
-    const oldVersion = output.match(/site\.css\?v=([a-f0-9]+)/)[1];
-    writeFileSync(join(directory, 'assets/weave/site.css'), styles + '.updated-check { color: blue; }');
-    expect(run().status).toBe(0);
-    expect(readFileSync(index, 'utf8').match(/site\.css\?v=([a-f0-9]+)/)[1]).not.toBe(oldVersion);
+    expect(output).toContain('<style id="site-styles">\n' + styles + '</style>');
     expect(output).toContain('data:image/svg+xml;base64,' + Buffer.from(preview).toString('base64'));
     const sprite = join(directory, 'assets/weave/tech-icons.svg');
     const iconsBefore = readFileSync(sprite, 'utf8');
@@ -46,7 +41,6 @@ it('公開用の生成処理がCSSと冒頭のSVGを同期し、欠けた埋め�
     for (const invalid of [
       output.replace('id="site-styles"', 'id="missing-styles"'),
       output + '<style id="site-styles"></style>',
-      output.replace('data-site-styles-fallback', 'data-missing-styles-fallback'),
       output.replace('data-hero-preview', 'data-missing-preview'),
       output + '<img data-hero-preview src="duplicate.svg">',
     ]) {
@@ -60,10 +54,6 @@ it('公開用の生成処理がCSSと冒頭のSVGを同期し、欠けた埋め�
     writeFileSync(index, malformed);
     expect(run().stderr).toContain('技術ロゴのパスが不正です');
     expect(readFileSync(index, 'utf8')).toBe(malformed);
-    writeFileSync(index, output);
-    writeFileSync(join(directory, 'assets/weave/site.css'), styles.replace('/* Deferred styles:', '/* Missing boundary:'));
-    expect(run().stderr).toContain('Deferred styles 境界は1つ必要です');
-    expect(readFileSync(index, 'utf8')).toBe(output);
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }
