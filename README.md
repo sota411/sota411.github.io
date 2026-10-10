@@ -14,7 +14,7 @@ sota411 の静的サイト用リポジトリです。ルートの `index.html` �
 - `_astro/`: 記事ページなどが使用する既存の配信資産です。
 - `articles/`: 記事の Markdown、生成済み HTML、テンプレートを置きます。詳しくは `articles/README.md` を参照してください。
 - `capture-worker/`: Vault への URL・メモ保存、自己理解質問、学習ページを扱います。詳しくは `capture-worker/README.md` を参照してください。
-- `publish.py`: 記事 HTML とトップページの記事一覧を更新します。
+- `publish.py`: 記事 HTML とトップページの記事一覧を更新し、共通CSSをトップページに埋め込みます。
 
 ## コマンド
 
@@ -26,6 +26,8 @@ npm run questions:check
 ```
 
 `site:test` は、作品とプロフィールの導線、記事一覧の生成用マーカー、フォントと画像の読み込み、JavaScript の配信サイズを検証します。
+
+共通CSSを変更した場合は、`assets/weave/site.css` を編集してから `python3 publish.py` を実行してください。トップページへ同じCSSを埋め込むことで、初期表示時の追加の読み込みを減らしています。記事詳細は共通CSSファイルを直接読み込みます。
 
 ## ポートフォリオの表示確認
 

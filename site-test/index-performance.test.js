@@ -88,7 +88,9 @@ describe('トップページの表示性能契約', () => {
   it('既存の軽量スクリプトを使い、旧3Dの資産を要求しない', () => {
     expect(moduleScriptSrc.split('?')[0]).toBe('assets/weave/site.js');
     expect(existsSync(layoutPath)).toBe(true);
-    expect(html).toMatch(/href="assets\/weave\/site\.css(?:\?[^"]+)?"/);
+    const styles = requiredMatch(html, /<style id="site-styles">\n([\s\S]*?)<\/style>/, '埋め込みスタイル')[1];
+    expect(styles).toBe(readFileSync(new URL('assets/weave/site.css', root), 'utf8'));
+    expect(html).not.toMatch(/<link[^>]+href="assets\/weave\/site\.css/);
     expect(html).not.toMatch(/<(?:script|link)\b[^>]+(?:_astro\/|\.glb)/);
     expect(html).not.toContain('<canvas');
   });
