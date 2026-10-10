@@ -89,11 +89,8 @@ describe('トップページの表示性能契約', () => {
     expect(moduleScriptSrc.split('?')[0]).toBe('assets/weave/site.js');
     expect(existsSync(layoutPath)).toBe(true);
     const styles = requiredMatch(html, /<style id="site-styles">\n([\s\S]*?)<\/style>/, '埋め込みスタイル')[1];
-    expect(Buffer.byteLength(styles)).toBeLessThan(12000);
-    expect(styles).toContain('.hero-copy');
-    expect(styles).not.toContain('.skills-grid');
-    expect(html).toMatch(/<link data-site-styles rel="preload" href="assets\/weave\/site\.css\?v=[a-f0-9]{12}"/);
-    expect(html).toContain('<noscript><link data-site-styles-fallback rel="stylesheet"');
+    expect(styles).toBe(readFileSync(new URL('assets/weave/site.css', root), 'utf8'));
+    expect(html).not.toMatch(/<link[^>]+href="assets\/weave\/site\.css/);
     expect(html).not.toMatch(/<(?:script|link)\b[^>]+(?:_astro\/|\.glb)/);
     expect(html).not.toContain('<canvas');
   });
