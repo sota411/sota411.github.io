@@ -77,7 +77,6 @@ const scans = [...document.querySelectorAll('[data-sig]')].map(element => {
   if (!color || images.length !== 2 || ![x, y].every(Number.isFinite)) throw new Error('A watercolor needs two images and a numeric origin.');
   const id = `scan-${element.dataset.sig}`;
   const scan = { element, progress: 0, painted: null, ready: false, hero: !!element.closest('.hero-orbit') };
-  images.forEach(image => { image.loading = 'eager'; });
   Promise.all(images.map(image => image.decode())).then(() => {
     // Native gradients update synchronously; SVG mask resources can disappear or decode late in WebKit.
     const radius = 100 * (Math.hypot(Math.max(x, 1 - x), Math.max(y, 1 - y)) + .06);

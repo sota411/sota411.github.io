@@ -11,7 +11,6 @@ async page => {
   try {
     const target = await context.newPage();
     await target.goto(base);
-    await target.locator('[data-sig][data-scan="ready"]').last().waitFor();
     await target.evaluate(() => document.fonts.ready);
     for (const viewport of [{ width: 390, height: 844 }, { width: 430, height: 932 }, { width: 1440, height: 960 }]) {
       await target.setViewportSize(viewport);
@@ -25,6 +24,8 @@ async page => {
             for (let node = el; node; node = node.offsetParent) top += node.offsetTop;
             scrollTo({ top: top - innerHeight * (.45 - .35 * progress), behavior: 'instant' });
           }, progress);
+          await drawing.locator('img').first().waitFor();
+          await target.locator(`[data-sig="${id}"][data-scan="ready"]`).waitFor();
           await target.waitForFunction(({ id, progress }) => Math.abs(
             +document.querySelector(`[data-sig="${id}"]`).style.getPropertyValue('--wash-progress')
             - Math.max(0, Math.min(1, progress))) < .01, { id, progress }, { timeout: 5000 });
