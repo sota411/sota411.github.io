@@ -13,7 +13,7 @@ it('公開用の生成処理がCSSと冒頭のSVGを同期し、欠けた埋め�
       cpSync(new URL(file, root), join(directory, file), { recursive: true });
     }
     mkdirSync(join(directory, 'assets/weave'), { recursive: true });
-    mkdirSync(join(directory, 'img'));
+    cpSync(new URL('img/tech', root), join(directory, 'img/tech'), { recursive: true });
     const preview = readFileSync(new URL('img/discord-translate.svg', root), 'utf8') + '\n';
     writeFileSync(join(directory, 'img/discord-translate.svg'), preview);
     const styles = readFileSync(new URL('assets/weave/site.css', root), 'utf8') + '\n.publish-check { color: red; }\n';
@@ -24,6 +24,20 @@ it('公開用の生成処理がCSSと冒頭のSVGを同期し、欠けた埋め�
     const output = readFileSync(index, 'utf8');
     expect(output).toContain('<style id="site-styles">\n' + styles + '</style>');
     expect(output).toContain('data:image/svg+xml;base64,' + Buffer.from(preview).toString('base64'));
+    const sprite = join(directory, 'assets/weave/tech-icons.svg');
+    const iconsBefore = readFileSync(sprite, 'utf8');
+    const source = join(directory, 'img/tech/typescript.svg');
+    const updatedIcon = readFileSync(source, 'utf8') + '\n';
+    writeFileSync(source, updatedIcon);
+    expect(run().status).toBe(0);
+    expect(readFileSync(sprite, 'utf8')).toContain(Buffer.from(updatedIcon).toString('base64'));
+    expect(readFileSync(sprite, 'utf8')).not.toBe(iconsBefore);
+    expect(readFileSync(index, 'utf8').match(/tech-icons\.svg\?v=([a-f0-9]+)#/)[1]).not.toBe(output.match(/tech-icons\.svg\?v=([a-f0-9]+)#/)[1]);
+    rmSync(source);
+    const validIndex = readFileSync(index, 'utf8');
+    expect(run().status).not.toBe(0);
+    expect(readFileSync(index, 'utf8')).toBe(validIndex);
+    writeFileSync(source, updatedIcon);
     for (const invalid of [
       output.replace('id="site-styles"', 'id="missing-styles"'),
       output + '<style id="site-styles"></style>',
@@ -36,6 +50,10 @@ it('公開用の生成処理がCSSと冒頭のSVGを同期し、欠けた埋め�
       expect(failed.stderr).toContain('は1つ必要です');
       expect(readFileSync(index, 'utf8')).toBe(invalid);
     }
+    const malformed = output.replace('img/tech/typescript.svg', '../typescript.svg');
+    writeFileSync(index, malformed);
+    expect(run().stderr).toContain('技術ロゴのパスが不正です');
+    expect(readFileSync(index, 'utf8')).toBe(malformed);
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }

@@ -15,6 +15,7 @@ publish.py — Markdown記事をHTMLに変換し、index.htmlの記事一覧を�
 """
 
 import base64
+import hashlib
 import os
 import re
 import sys
@@ -325,6 +326,33 @@ def inline_top_assets(index_content: str) -> str:
     )
     if count != 1:
         raise ValueError("index.html の data-hero-preview は1つ必要です。")
+    icons = list(dict.fromkeys(re.findall(r'data-tech-src="([^"]+)"', content)))
+    if not icons:
+        raise ValueError("index.html に data-tech-src が必要です。")
+    sprite = ['<svg xmlns="http://www.w3.org/2000/svg" width="336" height="336" viewBox="0 0 336 336">']
+    for index, path in enumerate(icons):
+        match = re.fullmatch(r"img/tech/([a-z0-9-]+)\.(svg|png|webp)", path)
+        if not match:
+            raise ValueError("技術ロゴのパスが不正です: " + path)
+        name, extension = match.groups()
+        mime = "svg+xml" if extension == "svg" else extension
+        with open(os.path.join(SCRIPT_DIR, path), "rb") as f:
+            data = base64.b64encode(f.read()).decode("ascii")
+        y = index * 336
+        sprite.append(f'<view id="{name}" viewBox="0 {y} 336 336"/>')
+        sprite.append(f'<image y="{y}" width="336" height="336" href="data:image/{mime};base64,{data}"/>')
+    sprite.append("</svg>\n")
+    sprite = "\n".join(sprite)
+    version = hashlib.sha256(sprite.encode("utf-8")).hexdigest()[:12]
+    content, count = re.subn(
+        r'(<img data-tech-src="img/tech/([a-z0-9-]+)\.(?:svg|png|webp)" src=")[^"]+("[^>]*>)',
+        lambda match: match[1] + f"assets/weave/tech-icons.svg?v={version}#{match[2]}" + match[3],
+        content,
+    )
+    if count != len(re.findall(r'data-tech-src="', content)):
+        raise ValueError("すべての data-tech-src に対応する img と src が必要です。")
+    with open(os.path.join(SCRIPT_DIR, "assets/weave/tech-icons.svg"), "w", encoding="utf-8") as f:
+        f.write(sprite)
     return content
 
 
