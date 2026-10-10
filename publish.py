@@ -310,10 +310,24 @@ def build_article_card(meta: dict[str, str], slug: str) -> str:
 def inline_top_assets(index_content: str) -> str:
     with open(os.path.join(SCRIPT_DIR, "assets/weave/site.css"), encoding="utf-8") as f:
         styles = f.read()
+    marker = "/* Deferred styles: kept in this file for article pages and later sections. */"
+    if styles.count(marker) != 1:
+        raise ValueError("site.css の Deferred styles 境界は1つ必要です。")
+    critical_styles = styles.split(marker)[0]
+    version = hashlib.sha256(styles.encode("utf-8")).hexdigest()[:12]
+    content = index_content
+    for attribute in ("data-site-styles", "data-site-styles-fallback"):
+        content, count = re.subn(
+            rf'(<link {attribute} [^>]*href=")[^"]+("[^>]*>)',
+            lambda match: match[1] + f"assets/weave/site.css?v={version}" + match[2],
+            content,
+        )
+        if count != 1:
+            raise ValueError(f"index.html の {attribute} は1つ必要です。")
     content, count = re.subn(
         r'<style id="site-styles">[\s\S]*?</style>',
-        lambda _: '<style id="site-styles">\n' + styles + "</style>",
-        index_content,
+        lambda _: '<style id="site-styles">\n' + critical_styles + "</style>",
+        content,
     )
     if count != 1:
         raise ValueError('index.html の <style id="site-styles"> は1つ必要です。')
