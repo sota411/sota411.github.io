@@ -78,7 +78,17 @@ const scans = [...document.querySelectorAll('[data-sig]')].map(element => {
   if (!color || images.length !== 2 || ![x, y].every(Number.isFinite)) throw new Error('A watercolor needs two images and a numeric origin.');
   const id = `scan-${element.dataset.sig}`;
   const scan = { element, progress: 0, painted: null, ready: false, hero: !!element.closest('.hero-orbit') };
-  Promise.all(images.map(image => image.decode())).then(() => {
+  // A replaced request can reject decode() even when the image later loads successfully.
+  Promise.all(images.map(image => new Promise((resolve, reject) => {
+    const failed = () => reject(new Error(`Could not load ${image.currentSrc || image.src}.`));
+    if (image.complete) {
+      if (image.naturalWidth > 0) resolve();
+      else failed();
+    } else {
+      image.addEventListener('load', resolve, { once: true });
+      image.addEventListener('error', failed, { once: true });
+    }
+  }))).then(() => {
     // Native gradients update synchronously; SVG mask resources can disappear or decode late in WebKit.
     const radius = 100 * (Math.hypot(Math.max(x, 1 - x), Math.max(y, 1 - y)) + .06);
     color.style.maskImage = `radial-gradient(ellipse 100% 100% at ${x * 100}% ${y * 100}%, #000 calc(var(--wash-progress, 0) * ${radius}% - 2%), transparent calc(var(--wash-progress, 0) * ${radius}% + 2%))`;
