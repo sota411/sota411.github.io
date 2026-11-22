@@ -16,21 +16,19 @@ async (page) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   const response = await page.goto(base);
   check(response.status() === 200, '/mycareer/ must return HTTP 200.');
-  await page.locator('[data-node-btn="root"]').waitFor();
+  await page.locator('[data-node-id="root"]').waitFor();
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(150);
 
-  const assertNoNodeOverlap = async (contextLabel) => {
-    const overlap = await page.evaluate(() => {
-      const cards = [...document.querySelectorAll('.node-wrap')].map((wrap) => {
-        const card = wrap.querySelector('.node-card');
-        const toggle = wrap.querySelector('.node-toggle');
-        const cr = card.getBoundingClientRect();
-        const tr = toggle ? toggle.getBoundingClientRect() : null;
+  const assertNoCardOverlapAndTrueFontSize = async (contextLabel) => {
+    const result = await page.evaluate(() => {
+      const cards = [...document.querySelectorAll('.node-root, .node-branch, .node-group, .leaf-card')].map((el) => {
+        const rect = el.getBoundingClientRect();
+        const fontSize = parseFloat(getComputedStyle(el).fontSize);
         return {
-          id: wrap.dataset.id,
-          card: { left: cr.left, top: cr.top, right: cr.right, bottom: cr.bottom },
-          toggle: tr ? { left: tr.left, top: tr.top, right: tr.right, bottom: tr.bottom } : null,
+          id: el.dataset.nodeId,
+          fontSize,
+          rect: { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom },
         };
       });
 
@@ -38,103 +36,103 @@ async (page) => {
         !(a.right <= b.left + 0.5 || b.right <= a.left + 0.5 || a.bottom <= b.top + 0.5 || b.bottom <= a.top + 0.5);
 
       for (let i = 0; i < cards.length; i++) {
+        if (cards[i].fontSize < 14) {
+          return `Card ${cards[i].id} fontSize too small: ${cards[i].fontSize}px`;
+        }
         for (let j = i + 1; j < cards.length; j++) {
-          if (intersects(cards[i].card, cards[j].card)) {
-            return `${cards[i].id} card overlaps ${cards[j].id} card`;
-          }
-          if (cards[i].toggle && intersects(cards[i].toggle, cards[j].card)) {
-            return `${cards[i].id} toggle overlaps ${cards[j].id} card`;
-          }
-          if (cards[j].toggle && intersects(cards[j].toggle, cards[i].card)) {
-            return `${cards[j].id} toggle overlaps ${cards[i].id} card`;
+          if (intersects(cards[i].rect, cards[j].rect)) {
+            return `${cards[i].id} overlaps ${cards[j].id}`;
           }
         }
       }
       return null;
     });
-    check(overlap === null, `No overlap (${contextLabel}): ${overlap}`);
+    check(result === null, `Layout check (${contextLabel}): ${result}`);
   };
 
-  await assertNoNodeOverlap('initial overview');
+  const assertConnectorsValid = async (contextLabel) => {
+    const lineCheck = await page.evaluate(() => {
+      const expectedCount = document.querySelectorAll('.node-branch, .node-group, .leaf-card').length;
+      const paths = [...document.querySelectorAll('#tree-lines .tree-line')];
+      if (paths.length !== expectedCount) {
+        return `Expected ${expectedCount} connector lines, got ${paths.length}`;
+      }
+      const stageRect = document.querySelector('#tree-stage').getBoundingClientRect();
+      for (const path of paths) {
+        const d = path.getAttribute('d') || '';
+        if (!d || d.includes('NaN')) {
+          return `Invalid path d for ${path.dataset.parent}->${path.dataset.child}: ${d}`;
+        }
+        const pEl = document.querySelector(`[data-node-id="${path.dataset.parent}"]`);
+        const cEl = document.querySelector(`[data-node-id="${path.dataset.child}"]`);
+        const pRect = pEl.getBoundingClientRect();
+        const cRect = cEl.getBoundingClientRect();
+        const expectedX1 = pRect.right - stageRect.left;
+        const expectedX2 = cRect.left - stageRect.left;
+        const match = d.match(/^M\s+([\d.-]+),([\d.-]+).*\s([\d.-]+),([\d.-]+)$/);
+        if (!match) return `Unparseable path: ${d}`;
+        if (Math.abs(parseFloat(match[1]) - expectedX1) > 1.5 || Math.abs(parseFloat(match[3]) - expectedX2) > 1.5) {
+          return `Connector endpoint mismatch for ${path.dataset.parent}->${path.dataset.child}`;
+        }
+      }
+      return null;
+    });
+    check(lineCheck === null, `Connectors (${contextLabel}): ${lineCheck}`);
+  };
+
+  await assertNoCardOverlapAndTrueFontSize('1440 full');
+  await assertConnectorsValid('1440 full');
   await page.screenshot({ path: 'output/playwright/mycareer/mycareer-1440.png' });
 
-  // Node selection updates detail panel & highlights active thinking path
-  await page.locator('[data-node-btn="exp-team"]').click();
-  await page.waitForTimeout(120);
-  const detailText = await page.locator('#detail-body').textContent();
+  // Hovering/focusing a leaf lights up the full path back to root
+  await page.locator('[data-node-id="exp-team"]').hover();
+  await page.waitForTimeout(100);
   check(
-    detailText.includes('かかる工数') && detailText.includes('期待できる価値'),
-    'Clicking exp-team shows its detail content.',
+    (await page.locator('#tree-lines .tree-line.is-active').count()) === 3,
+    'Hovering leaf highlights 3 connector edges along path to root.',
   );
   check(
-    (await page.locator('.edge-path.is-active').count()) >= 2,
-    'Active path edges highlight from root to selected node.',
+    await page.locator('[data-node-id="branch-gap"]').evaluate((el) => el.classList.contains('is-active')),
+    'Hovering leaf highlights ancestor branch card.',
   );
 
-  // Expand single node branch via toggle button
-  const initialCount = await page.locator('.node-wrap').count();
-  await page.locator('.node-wrap[data-id="exp-team"] .node-toggle').click();
-  await page.waitForTimeout(120);
-  check((await page.locator('.node-wrap').count()) > initialCount, 'Expanding exp-team shows child nodes.');
-  await assertNoNodeOverlap('after single expand');
+  // Switch to outline skeleton mode
+  const fullHeight = await page.locator('#tree-stage').evaluate((el) => el.getBoundingClientRect().height);
+  await page.locator('#btn-mode-outline').click();
+  await page.waitForTimeout(150);
+  const outlineHeight = await page.locator('#tree-stage').evaluate((el) => el.getBoundingClientRect().height);
+  check(outlineHeight < fullHeight * 0.65, `Outline mode shrinks tree height (${outlineHeight} < ${fullHeight}).`);
+  await assertConnectorsValid('1440 outline');
+  await page.screenshot({ path: 'output/playwright/mycareer/mycareer-1440-outline.png' });
 
-  // Expand all
-  await page.locator('#btn-expand-all').click();
-  await page.waitForTimeout(350);
-  const fullCount = await page.locator('.node-wrap').count();
-  check(fullCount >= 60, `Expand all renders full tree (got ${fullCount}).`);
-  await assertNoNodeOverlap('expand all');
-  await page.screenshot({ path: 'output/playwright/mycareer/mycareer-1440-expanded.png' });
+  // Clicking single leaf in outline mode expands it inline
+  await page.locator('[data-leaf-btn="exp-team"]').click();
+  await page.waitForTimeout(150);
+  check(
+    await page.locator('[data-node-id="exp-team"] .leaf-body').isVisible(),
+    'Clicking a card in outline mode expands its body inline.',
+  );
+  await assertConnectorsValid('1440 outline single expanded');
 
-  // Collapse back to overview
-  await page.locator('#btn-collapse-overview').click();
-  await page.waitForTimeout(350);
-  check((await page.locator('.node-wrap').count()) === initialCount, 'Overview restores collapsed state.');
+  // Switch back to full mode
+  await page.locator('#btn-mode-full').click();
+  await page.waitForTimeout(150);
+  await assertConnectorsValid('1440 back to full');
 
-  // Search: hit, auto-expand, and empty state
+  // Search hit & empty state
   await page.locator('#search-input').fill('不登校');
-  await page.waitForTimeout(200);
-  check(
-    (await page.locator('#search-status').textContent()).includes('件'),
-    'Search displays hit count.',
-  );
-  check((await page.locator('.node-wrap.is-match').count()) >= 1, 'Search highlights matching nodes.');
-  await assertNoNodeOverlap('search hit');
+  await page.waitForTimeout(120);
+  check((await page.locator('#search-status').textContent()).includes('件'), 'Search displays hit count.');
+  check((await page.locator('.leaf-card.is-match').count()) >= 1, 'Search highlights matching leaf.');
 
   await page.locator('#search-input').fill('存在しない検索語xyz123');
-  await page.waitForTimeout(150);
-  check(await page.locator('#search-empty').isVisible(), 'Empty search state toast is visible.');
+  await page.waitForTimeout(120);
+  check(await page.locator('#search-empty').isVisible(), 'Empty search notice is shown.');
   await page.locator('#search-empty-reset').click();
-  await page.waitForTimeout(150);
-  check((await page.locator('#search-input').inputValue()) === '', 'Reset button clears search.');
+  await page.waitForTimeout(120);
+  check((await page.locator('#search-input').inputValue()) === '', 'Reset clears search.');
 
-  // Zoom controls
-  const zoomBefore = await page.locator('#zoom-reset').textContent();
-  await page.locator('#zoom-in').click();
-  await page.waitForTimeout(100);
-  const zoomAfterIn = await page.locator('#zoom-reset').textContent();
-  check(zoomAfterIn !== zoomBefore, 'Zoom in updates scale readout.');
-  await page.locator('#fit-view').click();
-  await page.waitForTimeout(350);
-
-  // Keyboard navigation
-  await page.locator('[data-node-btn="root"]').focus();
-  await page.keyboard.press('ArrowRight');
-  await page.waitForTimeout(150);
-  const selectedAfterRight = await page.locator('.node-wrap.is-selected').getAttribute('data-id');
-  check(selectedAfterRight !== 'root', 'ArrowRight navigates from root to right branch.');
-
-  // Reduced motion check
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.locator('#btn-expand-all').click();
-  await page.waitForTimeout(100);
-  await assertNoNodeOverlap('reduced motion expand all');
-  await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await page.locator('#btn-collapse-overview').click();
-  await page.locator('#fit-view').click();
-  await page.waitForTimeout(300);
-
-  // Responsive viewports and horizontal overflow checks
+  // Responsive viewports: 1024 horizontal, 768/390/320 vertical nested
   for (const [width, height] of [
     [1024, 768],
     [768, 1024],
@@ -148,22 +146,16 @@ async (page) => {
       win: window.innerWidth,
     }));
     check(overflow.doc <= overflow.win, `No horizontal overflow at ${width} (${overflow.doc} <= ${overflow.win})`);
-    await assertNoNodeOverlap(`viewport ${width}`);
+    await assertNoCardOverlapAndTrueFontSize(`viewport ${width}`);
+    if (width >= 1024) {
+      await assertConnectorsValid(`viewport ${width}`);
+    } else {
+      check((await page.locator('#tree-lines .tree-line').count()) === 0, `Hide SVG connectors below 1024px (${width})`);
+    }
     await page.screenshot({ path: `output/playwright/mycareer/mycareer-${width}.png` });
   }
 
-  // Mobile node tap opens bottom sheet
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.waitForTimeout(150);
-  await page.locator('[data-node-btn="branch-core"]').click();
-  await page.waitForTimeout(150);
-  check(await page.locator('#detail-panel').isVisible(), 'Tapping node on mobile opens detail sheet.');
-  await page.screenshot({ path: 'output/playwright/mycareer/mycareer-390-detail.png' });
-  await page.locator('#detail-close').click();
-  await page.waitForTimeout(100);
-  check(!(await page.locator('#detail-panel').isVisible()), 'Closing detail sheet hides it on mobile.');
-
   check(errors.length === 0, `No console/page errors: ${errors.join('; ')}`);
 
-  return 'PASS: /mycareer/ HTTP 200, unslop UI & active path verified, no overlaps, responsive 320-1440px & mobile sheet verified.';
+  return 'PASS: /mycareer/ left-to-right logic tree verified (true reading size, rounded orthogonal connectors, outline toggle, search, 320-1440px responsive).';
 }

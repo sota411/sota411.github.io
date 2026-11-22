@@ -21,19 +21,13 @@ function flattenTree(node, list = []) {
 
 function collectNodeText(node) {
   const parts = [node.label || ''];
-  if (node.copyText?.text) parts.push(node.copyText.text);
-  for (const sec of node.sections || []) {
-    if (sec.title) parts.push(sec.title);
-    if (sec.text) parts.push(sec.text);
-    for (const item of sec.items || []) {
-      if (typeof item === 'string') parts.push(item);
-      else if (item && typeof item === 'object') parts.push(item.label || '', item.value || '');
-    }
-  }
+  if (Array.isArray(node.paragraphs)) parts.push(...node.paragraphs);
+  if (node.quote) parts.push(node.quote);
+  if (node.copyText) parts.push(node.copyText);
   return parts.join('\n');
 }
 
-describe('/mycareer マインドマップページ', () => {
+describe('/mycareer ロジックツリーページ', () => {
   it('noindex, nofollow を設定し、外部CDN・外部JSに依存しない', () => {
     expect(mycareerHtml).toMatch(/<meta\s+name="robots"\s+content="noindex,\s*nofollow">/i);
     expect(mycareerHtml).not.toMatch(/https?:\/\/(?:cdn|unpkg|jsdelivr|fonts\.googleapis|fonts\.gstatic)/i);
@@ -49,8 +43,19 @@ describe('/mycareer マインドマップページ', () => {
     expect(articleTemplate).not.toContain('mycareer');
   });
 
-  it('セカンダリラベルや内部編集メモ・免責表現を露出しない', () => {
+  it('4大枝・11中枝・24末端カードのクリーンなロジックツリー構造を持つ', () => {
+    const branches = CAREER_TREE.children || [];
+    const groups = branches.flatMap((b) => b.children || []);
+    const leaves = groups.flatMap((g) => g.children || []);
+
+    expect(branches).toHaveLength(4);
+    expect(groups).toHaveLength(11);
+    expect(leaves).toHaveLength(24);
+
     const nodes = flattenTree(CAREER_TREE);
+    const idSet = new Set(nodes.map((n) => n.id));
+    expect(idSet.size).toBe(nodes.length);
+
     for (const node of nodes) {
       expect(node.badge).toBeUndefined();
       expect(node.sublabel).toBeUndefined();
@@ -58,17 +63,20 @@ describe('/mycareer マインドマップページ', () => {
       expect(node.accent).toBeUndefined();
       expect(node.priority).toBeUndefined();
     }
+  });
 
+  it('セカンダリラベルや内部編集メモ・免責表現を露出しない', () => {
     for (const bannedClass of ['node-badge', 'node-sub', 'subtitle-pill', 'detail-tags', 'map-hint', 'eyebrow']) {
       expect(mycareerHtml).not.toContain(bannedClass);
       expect(mycareerCss).not.toContain(bannedClass);
       expect(mycareerJs).not.toContain(bannedClass);
     }
 
+    const nodes = flattenTree(CAREER_TREE);
     const fullText = [
       CAREER_META.title,
       CAREER_META.createdAt,
-      CAREER_META.purpose,
+      CAREER_META.intro,
       CAREER_META.oneLiner,
       ...nodes.map(collectNodeText),
     ].join('\n');
@@ -92,28 +100,12 @@ describe('/mycareer マインドマップページ', () => {
     }
   });
 
-  it('全ノードIDが一意で、relatedIds の参照先がすべて実在する', () => {
-    const nodes = flattenTree(CAREER_TREE);
-    const idSet = new Set(nodes.map((n) => n.id));
-    expect(idSet.size).toBe(nodes.length);
-
-    for (const branch of CAREER_TREE.children || []) {
-      expect(['left', 'right']).toContain(branch.side);
-    }
-
-    for (const node of nodes) {
-      for (const relId of node.relatedIds || []) {
-        expect(idSet.has(relId), `broken relatedId: ${node.id} -> ${relId}`).toBe(true);
-      }
-    }
-  });
-
   it('4つの原体験・7つの質問・結論・強み・留保・1on1進行の観点をすべて網羅する', () => {
     const nodes = flattenTree(CAREER_TREE);
     const fullText = [
       CAREER_META.title,
       CAREER_META.createdAt,
-      CAREER_META.purpose,
+      CAREER_META.intro,
       CAREER_META.oneLiner,
       ...nodes.map(collectNodeText),
     ].join('\n');
@@ -123,9 +115,10 @@ describe('/mycareer マインドマップページ', () => {
       'リクルートのインターン1on1',
       '誰かの課題を解決することを軸に',
       '韓国の友人とのDiscord翻訳Bot',
-      'メディア系ベンチャーでの長期インターン',
+      'メディア系ベンチャーの長期インターン',
       'チーム開発での対立整理と目標達成',
-      '工数と期待できる価値',
+      'かかる工数',
+      '期待できる価値',
       '不登校',
       '技術と実装の経験をそのまま活かせる',
       '報酬',
@@ -150,7 +143,7 @@ describe('/mycareer マインドマップページ', () => {
     for (const qid of ['q-1', 'q-2', 'q-3', 'q-4', 'q-5', 'q-6', 'q-7']) {
       const qNode = nodes.find((n) => n.id === qid);
       expect(qNode).toBeDefined();
-      expect(qNode.copyText?.text).toBeTruthy();
+      expect(qNode.copyText).toBeTruthy();
     }
   });
 });

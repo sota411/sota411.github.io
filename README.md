@@ -14,7 +14,7 @@ sota411 の静的サイト用リポジトリです。ルートの `index.html` �
 - `_astro/`: 記事ページなどが使用する既存の配信資産です。
 - `articles/`: 記事の Markdown、生成済み HTML、テンプレートを置きます。詳しくは `articles/README.md` を参照してください。
 - `capture-worker/`: Vault への URL・メモ保存、自己理解質問、学習ページを扱います。詳しくは `capture-worker/README.md` を参照してください。
-- `mycareer/`: 1on1共有用のキャリア観マインドマップ（`noindex, nofollow`、標準 HTML / CSS / ES Modules 構成）を置いています。
+- `mycareer/`: 1on1共有用のキャリア観ロジックツリー（`noindex, nofollow`、標準 HTML / CSS / ES Modules 構成）を置いています。
 - `publish.py`: 記事 HTML とトップページの記事一覧を更新し、共通CSSと冒頭のSVG画像をトップページに埋め込みます。
 
 ## コマンド
@@ -159,11 +159,11 @@ playwright-cli -s=motion-gallery close
 
 SHIG の [33](https://www.sociomedia.co.jp/9323) を3方向・セクション名での分類に、[85](https://www.sociomedia.co.jp/9816) をプレビューと情報の整列に、[94](https://www.sociomedia.co.jp/9894) を操作対象のラベル付けに反映しています。
 
-## キャリア観マインドマップ（`/mycareer/`）
+## キャリア観ロジックツリー（`/mycareer/`）
 
-`mycareer/index.html`、`mycareer.css`、`mycareer.js`、`mycareer-data.js` で構成する、1on1共有向けのインタラクティブ・マインドマップです。外部CDNや外部JSライブラリは使わず、ポートフォリオと共通の紙面背景（`#f7f7f5`）・書体に単一のインクブルーアクセントと統一SVGアイコンを合わせた構成にしています。`<meta name="robots" content="noindex, nofollow">` を設定し、トップページからはリンクしていません。
+`mycareer/index.html`、`mycareer.css`、`mycareer.js`、`mycareer-data.js` で構成する、左→右のロジックツリー形式で読める1on1共有向けページです。外部CDNや外部JSライブラリは使わず、ポートフォリオと共通の紙面背景（`#f7f7f5`）・書体に単一のインクブルーアクセントと統一SVGアイコンを合わせています。PCでは4段階の水平ツリー＋角丸直交接続線、1024px未満では縦方向の樹形インデントへ切り替わり、実寸のまま縦スクロールで閲覧できます。`<meta name="robots" content="noindex, nofollow">` を設定し、トップページからはリンクしていません。
 
-上記のローカルサーバーを起動すると、`http://127.0.0.1:8765/mycareer/` で確認できます。ブラウザの操作・思考パス強調・重なり・表示幅の検証は次のコマンドで実行できます。
+上記のローカルサーバーを起動すると、`http://127.0.0.1:8765/mycareer/` で確認できます。ブラウザの操作・接続線・骨格表示切替・表示幅の検証は次のコマンドで実行できます。
 
 ```bash
 playwright-cli -s=mycareer open http://127.0.0.1:8765/mycareer/
