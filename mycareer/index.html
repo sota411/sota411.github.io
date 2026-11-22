@@ -6,8 +6,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="format-detection" content="telephone=no">
   <meta name="robots" content="noindex, nofollow">
-  <title>キャリア観の整理 — リクルート インターン 1on1用 | Sota411</title>
-  <meta name="description" content="メンターとの1on1で、自分の価値観・将来像を共有し、キャリアの選択肢について意見をもらうためのマインドマップ。">
+  <title>キャリア観の整理 — Sota411</title>
+  <meta name="description" content="誰かの課題を解決し、価値を届けたい。リクルートのインターン1on1で価値観・原体験・将来の選択肢と相談事項を共有するためのキャリアマップ。">
   <link rel="icon" href="../img/profile.jpg">
   <link rel="apple-touch-icon" href="../img/profile.jpg">
   <meta name="theme-color" content="#f7f7f5">
@@ -19,38 +19,38 @@
   <a class="skip-link" href="#detail-panel">詳細パネルへ移動</a>
 
   <header class="app-header">
-    <div class="brand-group">
-      <p class="eyebrow">MY CAREER MINDMAP / 2026-11-22</p>
-      <div class="title-row">
-        <h1>キャリア観の整理</h1>
-        <span class="subtitle-pill">リクルート インターン 1on1用</span>
-      </div>
-    </div>
+    <h1 class="app-title">キャリア観の整理</h1>
 
     <div class="toolbar" role="toolbar" aria-label="表示と検索の操作">
-      <div class="segmented" role="group" aria-label="表示の絞り込み">
-        <button type="button" class="seg-btn" data-part="all" aria-pressed="true">すべて</button>
-        <button type="button" class="seg-btn" data-part="1" aria-pressed="false">第1部：キャリア観</button>
-        <button type="button" class="seg-btn" data-part="2" aria-pressed="false">第2部：FB・1on1活用</button>
-      </div>
-
       <div class="segmented" role="group" aria-label="階層の展開状態">
         <button type="button" class="action-btn" id="btn-collapse-overview" aria-pressed="true">概要</button>
-        <button type="button" class="action-btn" id="btn-expand-all" aria-pressed="false">すべて展開</button>
+        <button type="button" class="action-btn" id="btn-expand-all" aria-pressed="false">すべて開く</button>
       </div>
 
-      <label class="search-box" aria-label="ノードと本文を検索">
-        <span class="search-icon" aria-hidden="true">⌕</span>
-        <input id="search-input" type="search" placeholder="検索（例：不登校、定量、LLM）" autocomplete="off">
-        <button id="search-clear" type="button" class="search-clear" aria-label="検索をクリア" hidden>×</button>
+      <label class="search-box" aria-label="マップ内を検索">
+        <svg class="ui-icon search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="7"></circle>
+          <path d="m20 20-3.5-3.5"></path>
+        </svg>
+        <input id="search-input" type="search" placeholder="検索" autocomplete="off">
+        <button id="search-clear" type="button" class="search-clear" aria-label="検索をクリア" hidden>
+          <svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 6 6 18"></path>
+            <path d="m6 6 12 12"></path>
+          </svg>
+        </button>
       </label>
 
       <p id="search-status" class="search-status" role="status" aria-live="polite"></p>
-
-      <button type="button" class="panel-toggle" id="panel-toggle" aria-expanded="true" aria-controls="detail-panel">
-        詳細パネル
-      </button>
     </div>
+
+    <button type="button" class="panel-toggle" id="panel-toggle" aria-expanded="true" aria-controls="detail-panel">
+      <svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="3" y="4" width="18" height="16" rx="2"></rect>
+        <path d="M15 4v16"></path>
+      </svg>
+      <span>詳細</span>
+    </button>
   </header>
 
   <main class="workspace" id="workspace">
@@ -63,30 +63,57 @@
       </div>
 
       <div class="map-empty-toast" id="search-empty" role="status" hidden>
-        <span>一致するノードが見つかりませんでした。</span>
-        <button type="button" id="search-empty-reset">検索をリセット</button>
+        <span>一致する項目が見つかりません</span>
+        <button type="button" id="search-empty-reset">検索を戻す</button>
       </div>
 
       <div class="map-controls" role="group" aria-label="ズームと位置のリセット">
-        <button type="button" id="zoom-out" aria-label="縮小">−</button>
+        <button type="button" id="zoom-out" aria-label="縮小">
+          <svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 12h14"></path>
+          </svg>
+        </button>
         <button type="button" id="zoom-reset" aria-label="倍率を100%に戻す">100%</button>
-        <button type="button" id="zoom-in" aria-label="拡大">+</button>
+        <button type="button" id="zoom-in" aria-label="拡大">
+          <svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 5v14"></path>
+            <path d="M5 12h14"></path>
+          </svg>
+        </button>
         <span class="controls-sep" aria-hidden="true"></span>
-        <button type="button" id="fit-view">全体表示</button>
-        <button type="button" id="focus-selected">選択へ移動</button>
+        <button type="button" id="fit-view">
+          <svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M15 3h6v6"></path>
+            <path d="M9 21H3v-6"></path>
+            <path d="m21 3-7 7"></path>
+            <path d="m3 21 7-7"></path>
+          </svg>
+          <span>全体表示</span>
+        </button>
+        <button type="button" id="focus-selected">
+          <svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="7"></circle>
+            <path d="M12 2v3"></path>
+            <path d="M12 19v3"></path>
+            <path d="M2 12h3"></path>
+            <path d="M19 12h3"></path>
+          </svg>
+          <span>選択へ移動</span>
+        </button>
       </div>
-
-      <p class="map-hint" aria-hidden="true">
-        ドラッグで移動 · スクロールで拡大縮小 · ノードクリックで詳細 · +/−で枝を開閉
-      </p>
     </section>
 
     <div class="detail-backdrop" id="detail-backdrop" hidden></div>
 
-    <aside class="detail-panel" id="detail-panel" aria-label="ノードの詳細" tabindex="-1">
+    <aside class="detail-panel" id="detail-panel" aria-label="選択項目の詳細" tabindex="-1">
       <div class="detail-header">
         <nav class="detail-breadcrumbs" id="detail-breadcrumbs" aria-label="選択中の階層"></nav>
-        <button type="button" class="detail-close" id="detail-close" aria-label="詳細パネルを閉じる">×</button>
+        <button type="button" class="detail-close" id="detail-close" aria-label="詳細パネルを閉じる">
+          <svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 6 6 18"></path>
+            <path d="m6 6 12 12"></path>
+          </svg>
+        </button>
       </div>
       <div class="detail-scroll" id="detail-body"></div>
     </aside>
@@ -106,147 +133,86 @@
     </style>
     <article class="noscript-doc">
       <header class="noscript-header">
-        <p class="eyebrow">MY CAREER / 2026年11月22日（追加エピソード反映版）</p>
-        <h1>キャリア観の整理 — リクルート インターン 1on1用（原文＆フィードバック統合版）</h1>
-        <p>目的：メンターとの1on1で、自分の価値観・将来像を共有し、キャリアの選択肢について意見をもらう。</p>
-        <p class="noscript-notice">インタラクティブなマインドマップを表示するには JavaScript を有効にしてください。以下に全内容を掲載しています。</p>
+        <h1>誰かの課題を解決し、価値を届けたい</h1>
+        <p>2026年11月22日 作成。リクルートのインターン1on1で、自分の価値観や将来像を共有し、キャリアの選択肢について意見をもらうためにまとめた。</p>
       </header>
 
       <section>
-        <h2>第1部：キャリア観の整理（原文）</h2>
-
-        <h3>1. 現時点の結論</h3>
+        <h2>一文で伝えるなら</h2>
         <blockquote>
-          自分が関わることで誰かの課題が解決され、価値が届くことに一番やりがいを感じる。その価値をより大きくするために、自分の技術だけでなく、他者の専門性や組織の力も活用したい。今はエンジニアとしてキャリアを始め、将来的にはマネジメントも有力な選択肢として考えている。ただし、役職や職種自体が目的ではなく、より価値を生み出せる立場がほかにあるなら柔軟に考えたい。
+          誰かの課題を解決することを軸に、相手の立場を理解する力と技術・事業の視点を組み合わせ、チームで生み出す価値を大きくしたい。今はエンジニアから始め、将来的なマネジメントや他職種への展開も柔軟に考えている。
         </blockquote>
-        <p>「管理職になりたい」と断言するよりも、<strong>管理職に合理性を感じているが、手段は限定したくない</strong>というスタンスが今の考えに近い。</p>
+        <p>自分が関わることで誰かの課題が解決され、価値が届くことに一番やりがいを感じる。その価値をより大きくするために、自分の技術だけでなく、他者の専門性や組織の力も活かしていきたい。新卒ではエンジニアとしてキャリアを始め、将来的にはマネジメントも有力な選択肢として考えている。ただし役職や職種そのものがゴールではなく、より大きな価値を生み出せる立場がほかにあるなら柔軟に選びたい。</p>
+      </section>
 
-        <h3>2. 価値観の構造（マインドマップ）</h3>
-        <pre>自分のキャリア観
-├─ 根本のやりがい
-│  ├─ 誰かの悩み・不便を解決する
-│  ├─ 誰かの体験を良くする／ワクワクさせる
-│  └─ 自分の関わった価値が相手に届いたと実感する
-├─ 価値を生み出す方法
-│  ├─ 課題を見つけ、解決方法を考える
-│  ├─ 必要なら自分で実装する
-│  ├─ より適任な人がいれば実装を任せる
-│  └─ 個人の能力だけでなく、チーム・仕組みで成果を広げる
-├─ キャリアの選択
-│  ├─ 新卒ではエンジニアを志望
-│  │  ├─ 現在の経験・技術的な強みを活かせる
-│  │  └─ 技術で課題を仕組みとして解決できる
-│  ├─ 将来は管理職／PMなども候補
-│  │  ├─ 優秀な人の強みを組み合わせる
-│  │  ├─ 技術と事業を橋渡しする
-│  │  └─ チームとして生む価値を大きくする
-│  └─ ほかの職種も検討余地あり
-│     └─ 人事・データサイエンス・営業など
-├─ 現実的な判断要因
-│  ├─ 報酬を高めたい
-│  ├─ LLMの進化と実装職の将来への不安
-│  └─ 自分の市場価値・選択肢を広げたい
-├─ 自分の強みとその背景
-│  ├─ 不登校経験を通じて育まれたと感じる対人理解
-│  ├─ 相手の負担・悩み・嫌だと感じる点を察する
-│  └─ 共感と工数・価値の比較を両立し、対立を整理した経験
-└─ 課題・問い
-   ├─ 技術的に優秀な人から信頼されるには？
-   ├─ 必要な技術的理解はどの程度か？
-   ├─ 心理的安全性やコミュニケーションをどう身につけるか？
-   ├─ 最大化したい「価値」をどう定義するか？
-   └─ 自分に最も適した役割はどれか？</pre>
+      <section>
+        <h2>やりがいと価値の出し方</h2>
+        <ul>
+          <li>誰かの悩みや不便を解決し、体験を良くしたりワクワクさせたりした上で、自分の関わった価値が相手に届いたと実感するときに手応えがある。</li>
+          <li>まず課題を見つけて解決の筋道を考え、必要なら自分で実装する。より適任な人がいればその人の専門性に任せ、個人の力だけでなくチームや仕組みで成果を広げる。</li>
+          <li>マネジメントに合理性を感じているのも肩書きのためではなく、価値を大きくするための手段として納得しているからだ。</li>
+        </ul>
+      </section>
 
-        <h3>3. 価値観の根拠になった原体験</h3>
-        <h4>① 韓国の友人とのDiscord翻訳Bot</h4>
-        <ul>
-          <li>韓国の友人と通話やゲームをするとき、言語の違いで意思疎通が難しかった。</li>
-          <li>双方がDiscordを利用していたため、リアルタイムに翻訳するBotを自作した。</li>
-          <li>結果としてコミュニケーションが取りやすくなり、お互いに喜べた。</li>
-          <li><strong>面白かったのは単に実装できたことではなく、身近な人の困りごとを技術で解決できたこと。</strong></li>
-        </ul>
-        <h4>② メディア系ベンチャーでの長期インターン</h4>
-        <ul>
-          <li>人を楽しませたり、ワクワクさせたりすることが事業の目的にある。</li>
-          <li>自分が関わったプロダクトについて、X（Twitter）などでユーザーの生の感想を見られる。</li>
-          <li>「楽しい」「いいね」といった反応を見て、作ってよかったと感じる。</li>
-          <li><strong>自分の仕事がユーザーの体験につながったと分かることがやりがい。</strong></li>
-        </ul>
-        <h4>③ 別のインターンでのチーム開発：対立の整理と目標達成</h4>
-        <ul>
-          <li>技術力の高いエンジニア志望のインターン生が集まり、それぞれにやりたいことがあった。</li>
-          <li>意見が対立して方向性が決まらず、何日もチームとして進捗が出ない状況になっていた。</li>
-          <li>そこで、それぞれの気持ちや希望を汲み取りながら議論を交通整理した。</li>
-          <li>単に折衷するのではなく、<strong>工数と期待できる価値を定量的な観点で比較</strong>し、より少ない工数で成果につながりやすい案を説明した。</li>
-          <li>メンバーに納得してもらったうえで優先順位を決め、タスクを進めてチームの目標を達成した。</li>
-          <li><strong>相手の感情を理解することと、合理的な意思決定を促すことを両立した経験</strong>として語れる。</li>
-        </ul>
-        <p>※「納得させた」ことを強調するよりも、「各自の希望を尊重したうえで、判断基準を共有し納得を得た」と説明する方が、どのように協働したかが伝わる。</p>
-        <h4>④ 不登校だった経験と対人理解</h4>
-        <ul>
-          <li>過去に不登校だった経験がある。</li>
-          <li>その経験が関係しているのか、相手が「ここはつらいのでは」「何か悩みがあるのでは」「こういうことが嫌なのでは」といった、表面に出ていない感情を想像しやすいと感じている。</li>
-          <li>そのため、人と打ち解けたり、相手の立場を考えてコミュニケーションを取ったりすることを自分の強みだと捉えている。</li>
-          <li>これは「人が好きだから管理職になりたい」という意味ではなく、<strong>相手への理解をチームの協働と成果につなげられる可能性がある</strong>という自己認識。</li>
-          <li>不登校経験が必ずしも対人理解を生んだと断定するのではなく、本人が感じているつながりとして表現する。</li>
-        </ul>
+      <section>
+        <h2>価値観をつくった4つの原体験</h2>
+        <h3>韓国の友人とのDiscord翻訳Bot</h3>
+        <p>韓国の友人と通話しながらゲームをする際、言葉の壁で意思疎通がうまくいかなかった。お互いにDiscordを使っていたため、会話をリアルタイムで翻訳するBotを自作したところ、やり取りが格段にしやすくなり双方で喜べた。心に残ったのは、コードを書けたこと自体よりも、身近な人の困りごとを技術で解消できた手応えだった。</p>
 
-        <h3>4. なぜエンジニアとして就職するのか</h3>
-        <ul>
-          <li>現時点でのスキル・経験を活かしやすい職種であり、新卒としての入り口として納得感がある。</li>
-          <li>以前から、技術や仕組みによって課題を解決することに関心がある。</li>
-          <li>一方で、エンジニアであり続けること自体を最終目的にはしていない。</li>
-          <li>将来、より大きな価値を提供できるなら、職種を変える可能性も残しておきたい。</li>
-        </ul>
-        <p>※「学歴がないから」という自己評価を前面に出すよりも、「これまで培った技術経験を活かせるため」という説明が、1on1では意図を正確に伝えやすい。</p>
+        <h3>メディア系ベンチャーでの長期インターン</h3>
+        <p>人を楽しませたりワクワクさせたりすることを事業目的にした環境で開発に関わった。自分の手がけたプロダクトに対して、X（Twitter）上で「楽しい」「いいね」といったユーザーの生の感想を目にでき、作ってよかったと強く実感した。仕事が誰かの体験につながったと確かめられることが、自分のやりがいの芯になっている。</p>
 
-        <h3>5. なぜ管理職・マネジメントに魅力を感じるのか</h3>
-        <h4>前向きな理由</h4>
-        <ul>
-          <li>一人で実装するより、各分野に強い人の能力を組み合わせる方が、より大きな価値を生み出せる場合がある。</li>
-          <li>自分が必ずしも実装担当である必要はなく、課題設定や解決方法の検討だけに関わる形でも、課題が解決されるなら満足できる。</li>
-          <li>エンジニアとビジネスの両方を理解し、適切な役割分担や意思決定を通してチームの成果に貢献したい。</li>
-        </ul>
-        <h4>現実的・防衛的な理由</h4>
-        <ul>
-          <li>管理職の方が報酬面で魅力的に見えるという本音がある。</li>
-          <li>今後LLMが高品質なコードを書くようになる可能性を考え、実装能力だけをキャリアの中心に据えることには不安がある。</li>
-          <li>ただし、<strong>管理職ならAIの影響を受けないとは限らない</strong>。この不安だけでキャリアを決めるべきかは考える余地がある。</li>
-        </ul>
-        <h4>留保</h4>
-        <ul>
-          <li>管理職という肩書きそのものを欲しているわけではない。</li>
-          <li>もし自分がエンジニアとして手を動かす方が成果に直結するなら、それでも構わない。</li>
-          <li>マネジメント以外にも、プロダクトマネジメント、事業企画、データサイエンス、人事、営業など、価値の生み出し方は複数ある。</li>
-        </ul>
+        <h3>チーム開発での対立整理と目標達成</h3>
+        <p>技術力の高いエンジニア志望のインターン生が集まったチーム開発で、各自のやりたいことがぶつかり、方向性が決まらないまま数日間進捗が止まったことがある。そこで一人ひとりの希望を丁寧に聞き取ったうえで、それぞれの案を「かかる工数」と「期待できる価値」という共通の基準で比べられる形に整理した。より少ない工数で成果につながりやすい案を一緒に確認したことで、各自の希望を尊重したまま納得感を持って優先順位を合意でき、チームの目標を達成できた。</p>
 
-        <h3>6. マネジメントに進むうえで感じている課題</h3>
-        <h4>技術的な信頼</h4>
-        <ul>
-          <li>自分が専門性の高いエンジニアの立場なら、技術を理解している上司の方が信頼しやすいと思う。</li>
-          <li>技術的に優秀なメンバーと協働するためには、ある程度の技術力・知識が必要だと感じる。</li>
-          <li>ただし、誰よりも優れた実装者である必要があるのか、必要な理解の水準はどこなのかは分かっていない。</li>
-        </ul>
-        <h4>人・組織への働きかけ</h4>
-        <ul>
-          <li>メンバーの専門性、個性、やりたいことを尊重しながら方向性をそろえる力が必要。</li>
-          <li>心理的安全性や円滑なコミュニケーションも重要だと考えている。</li>
-          <li>自分には、相手が感じている負担や言語化されていない気持ちを察しやすいという強みがあると感じる。</li>
-          <li>チーム開発では、その理解を踏まえつつ定量的な判断基準を提示し、対立していた意見を整理して目標達成につなげた。</li>
-          <li>ただし、<strong>共感力とマネジメント能力は同一ではない</strong>。今後も再現性を持ってチームに貢献できるかを検証したい。</li>
-          <li>技術力も対人スキルも単一の絶対的指標では測りづらく、どう成長・評価すべきかは悩んでいる。</li>
-        </ul>
+        <h3>不登校の経験から育った対人理解</h3>
+        <p>過去に不登校だった時期がある。その経験も影響しているのか、相手が言葉にしていないつらさや悩み、「ここは負担に感じていそうだな」という気配に気づきやすいと感じている。相手の立場を想像しながら打ち解け、無理のないコミュニケーションを取ることは自分の強みだ。この感覚を、チームメンバーが力を発揮しやすい協働や成果づくりに活かせるのではないかと考えている。</p>
+      </section>
 
-        <h3>7. まだ断定しないこと</h3>
+      <section>
+        <h2>自分の強みと、これから確かめたいこと</h2>
         <ul>
-          <li>「管理職になる」とは言い切らない。<strong>現在有力だと考える選択肢</strong>として位置づける。</li>
-          <li>感謝やレビューがない状況でも同じ喜びを感じるかは、想像が難しく、まだ分からない。</li>
-          <li>「価値の最大化」がユーザー数、課題の深さ、事業成果、顧客満足のどれを重視するのかは未整理。</li>
-          <li>将来LLMがエンジニアを全面的に代替するとは断定しない。あくまで自身の不安・仮説。</li>
-          <li>役職や職種は目的ではなく、課題解決のための手段。</li>
+          <li>対人理解と、工数と期待できる価値の定量比較を組み合わせてチームの合意をつくる力は、マネージャーやプロダクトマネージャーにも通じる強みだと捉えている。</li>
+          <li>報酬への関心やLLMの進化による実装の変化への危機感といった現実的な本音も隠さずに整理しつつ、管理職もAIの影響を受けることや共感力だけではマネジメントにならないことも踏まえて、対話の中で仮説を磨いていきたい。</li>
+          <li>感謝やレビューが届きにくい領域でも同じ喜びを持てるか、そして自分が最大化したい「価値」をユーザー数・課題の深さ・事業成果・顧客満足のどれで測るかは、これからの経験で輪郭をはっきりさせたい。</li>
         </ul>
+      </section>
 
-        <h3>8. 1on1で伝える話し方の例</h3>
+      <section>
+        <h2>これからのキャリア選択と課題</h2>
+        <h3>新卒では技術経験を活かしてエンジニアから始める</h3>
+        <p>これまで個人開発やインターンで培ってきた技術と実装の経験をそのまま活かせるため、新卒の入口として最も納得感がある。一方で、エンジニアであり続けること自体を最終ゴールにはせず、より大きな価値を出せるなら将来的に役割を広げる可能性も残しておきたい。</p>
+
+        <h3>将来はマネジメントや他の職種も視野に入れる</h3>
+        <p>一人で実装するよりも、各分野に強いメンバーの力を組み合わせた方が大きな価値を生み出せる場面がある。技術とビジネスの両方を理解し、適切な役割分担と意思決定でチームの成果を伸ばせる点にマネジメントの魅力を感じている。同時に、プロダクトマネジメント、事業企画、データサイエンス、人事、営業など、価値を出せる立場も広く探りたい。</p>
+
+        <h3>マネジメントを見据えた課題</h3>
+        <ul>
+          <li>技術的に優秀なエンジニアから信頼されるにはどの水準の技術理解が必要か、最も優れた実装者である必要があるのかがまだ掴めていない。</li>
+          <li>メンバーの専門性や個性を尊重しながら方向性をそろえ、心理的安全性と円滑なコミュニケーションを築く力をどう身につけるかが課題だ。</li>
+          <li>対人理解と定量基準でチームを前進させた経験を他でも再現できるか検証しつつ、単一指標で測りにくい技術力と対人スキルの成長・評価方法も模索している。</li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>1on1で相談したいこと</h2>
+        <p>冒頭は一文の結論から共有して会話のキャッチボールから入り、反応を見ながら経験や迷いを補足していく流れで進めたい。</p>
+        <h3>まず相談したい3つの問い</h3>
+        <ol>
+          <li>技術的に優秀なエンジニアをマネジメントする人には、どの水準の技術的理解が求められると思いますか？</li>
+          <li>エンジニアリングマネージャー、PdM、事業側の役割では、課題設定・意思決定・組織づくりへの関与がどう違いますか？</li>
+          <li>相手の感情を汲み取りつつ、客観的な判断基準でチームを前に進めることに手応えがあります。この強みはどんな役割で活きると思いますか？</li>
+        </ol>
+
+        <h3>時間があれば聞いてみたい問い</h3>
+        <ol>
+          <li>自分のように、実装そのものよりも顧客の課題解決と価値の実現にやりがいを感じる人には、エンジニアやマネージャー以外にどんなキャリアが考えられますか？</li>
+          <li>エンジニアとして入社した後に、人事・データサイエンス・営業など異なる職種へ進む人には、どんな共通点がありますか？</li>
+          <li>将来の選択肢を広く持つために、若手エンジニアのうちに優先して経験しておくべきことは何でしょうか？</li>
+          <li>自分はマネジメントが価値を最大化する合理的な選択肢だと考えていますが、この考え方に見落としている点はありますか？</li>
+        </ol>
+
+        <h3>全体を通して話すときの流れ</h3>
         <blockquote>
           <p>自分は、誰かの抱えている課題を解決して、その人の体験が良くなったと実感できることに一番やりがいを感じます。たとえば韓国の友人との言葉の壁を解消するためにDiscordのリアルタイム翻訳Botを作った経験や、インターンで自分の関わったプロダクトへのユーザーの反応を見られた経験が印象に残っています。</p>
           <p>そのため、実装すること自体に強くこだわっているわけではなく、課題の発見や解決策の検討、チームでの実現なども含めて、結果としてより大きな価値を生み出せる役割を担いたいと思っています。</p>
@@ -255,38 +221,6 @@
           <p>こうした対人理解と合理的な判断を組み合わせる強みも、チームの価値を高めるために活かせるのではないかと考えています。</p>
           <p>まだ自分にとって最も適したキャリアが何なのかは模索中です。今の考え方を踏まえて、ほかにどのような職種やキャリアの選択肢があり得るのか、またそのために今からどのような経験を積むべきか、意見を伺いたいです。</p>
         </blockquote>
-
-        <h3>9. メンターに聞きたいこと</h3>
-        <ol>
-          <li><strong>職種の選択肢：</strong>「自分のように、実装そのものよりも顧客の課題解決と価値の実現にやりがいを感じる人には、エンジニアやマネージャー以外にどんなキャリアが考えられますか？」</li>
-          <li><strong>技術力と信頼：</strong>「技術的に優秀なエンジニアをマネジメントする人には、どの水準の技術的理解が求められると思いますか？」</li>
-          <li><strong>仕事の実態：</strong>「エンジニアリングマネージャー、PdM、事業側の役割では、課題設定・意思決定・組織づくりへの関与がどう違いますか？」</li>
-          <li><strong>キャリアの広がり：</strong>「エンジニアとして入社した後に、人事・データサイエンス・営業など異なる職種へ進む人には、どんな共通点がありますか？」</li>
-          <li><strong>今から積むべき経験：</strong>「将来の選択肢を広く持つために、若手エンジニアのうちに優先して経験しておくべきことは何でしょうか？」</li>
-          <li><strong>自分の強みの活かし方：</strong>「相手の感情を汲み取りつつ、客観的な判断基準でチームを前に進めることに手応えがあります。この強みはどんな役割で活きると思いますか？」</li>
-          <li><strong>現時点の仮説へのFB：</strong>「自分はマネジメントが価値を最大化する合理的な選択肢だと考えていますが、この考え方に見落としている点はありますか？」</li>
-        </ol>
-
-        <h3>10. 一文で伝えるなら</h3>
-        <p><strong>「誰かの課題を解決することを軸に、相手の立場を理解する力と技術・事業の視点を組み合わせ、チームで生み出す価値を大きくしたい。今はエンジニアから始め、将来的なマネジメントや他職種への展開も柔軟に考えている。」</strong></p>
-      </section>
-
-      <section>
-        <h2>第2部：客観的レビュー・フィードバックと1on1活用のポイント</h2>
-        <h3>1. この整理の優れている点（強み・一貫性）</h3>
-        <ul>
-          <li><strong>① 「管理職になりたい」から「価値最大化のための手段」への昇華：</strong>役職や職種を目的にせず、「誰かの課題が解決され、価値が届くこと」を軸に据え、管理職はそのための有力な選択肢の一つと位置づけられています。この整理によって、「手段を選ばないこと」と「管理職志向」の間の論理的な矛盾がきれいに解消されています。</li>
-          <li><strong>② 「共感 × 合理的な判断基準」という具体的な武器の言語化：</strong>チーム開発のエピソードにおいて、単に意見を折衷するのではなく、各自の希望を汲み取ったうえで「工数と期待できる価値を定量的な観点で比較」し、納得感を持って優先順位を決めた点が具体化されています。専門性の高いエンジニアは感情論だけでは動きにくいからこそ、対人理解と客観的基準を両立できた経験は、現場のマネージャーやPdMに求められる資質そのものです。</li>
-          <li><strong>③ 原体験④（不登校経験と対人理解）の誠実で的確な位置づけ：</strong>過去の不登校経験から、相手の表面に出ていない負担や悩みを想像しやすいと感じている点を、「人が好きだから」ではなく「チームの協働と成果につなげられる可能性」として整理できています。また、経験と強みの因果関係を断定しすぎず、本人が感じているつながりとして表現しているバランス感覚も非常に優れています。</li>
-          <li><strong>④ メタ認知と留保のバランス：</strong>報酬面やLLMの進化に対する不安といった本音を隠さず整理しつつも、「管理職ならAIの影響を受けないとは限らない」「共感力とマネジメント能力は同一ではない」「まだ断定しない」と一歩引いて客観視できており、メンターから見ても非常に誠実で対話しやすいスタンスになっています。</li>
-        </ul>
-
-        <h3>2. 1on1本番をさらに実りあるものにするための活用ポイント</h3>
-        <ul>
-          <li><strong>ポイント①：質問は「絶対に聞きたい2〜3個」に優先順位をつけておく：</strong>② 技術力と信頼、③ 仕事の実態、⑥ 自分の強みの活かし方の3つを軸にし、残りは話の流れで聞く予備にしておくと議論が深まります。</li>
-          <li><strong>ポイント②：「感謝やレビューが見えにくい領域」への感覚も話題に出してみる：</strong>「感謝やレビューがない状況でも同じ喜びを感じるかはまだ分からない」という気づきは、今後の配属やキャリア（ユーザーに近いプロダクト側か、基盤・インフラ側か）を選ぶ上で本質的な分岐点になります。</li>
-          <li><strong>ポイント③：冒頭の共有は「会話のキャッチボール」を意識して区切る：</strong>まずは「一文で伝えるなら」や結論部分を共有し、メンターの反応を見ながら原体験③・④を補足していく形にすると自然な対話になりやすいです。</li>
-        </ul>
       </section>
     </article>
   </noscript>

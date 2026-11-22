@@ -1,345 +1,229 @@
 export const CAREER_META = {
-  title: 'キャリア観の整理 — リクルート インターン 1on1用（原文＆フィードバック統合版）',
-  shortTitle: '自分のキャリア観',
-  createdAt: '2026年11月22日（追加エピソード反映版）',
-  purpose: 'メンターとの1on1で、自分の価値観・将来像を共有し、キャリアの選択肢について意見をもらう。',
+  title: 'キャリア観の整理',
+  createdAt: '2026年11月22日',
+  purpose:
+    'リクルートのインターン1on1で、自分の価値観や将来像を共有し、キャリアの選択肢について意見をもらうためにまとめた。',
   oneLiner:
     '誰かの課題を解決することを軸に、相手の立場を理解する力と技術・事業の視点を組み合わせ、チームで生み出す価値を大きくしたい。今はエンジニアから始め、将来的なマネジメントや他職種への展開も柔軟に考えている。',
-  partLabels: {
-    all: 'すべて',
-    '1': '第1部：キャリア観',
-    '2': '第2部：FB・1on1活用',
-  },
-  accentPalette: {
-    ink: { label: '中心', stroke: '#252528', tint: '#252528' },
-    blue: { label: '価値観・結論', stroke: '#2464a6', tint: '#edf3fa' },
-    teal: { label: '原体験', stroke: '#1f7a6e', tint: '#ebf6f4' },
-    purple: { label: '強みと留保', stroke: '#5b528c', tint: '#f1eff9' },
-    amber: { label: 'キャリア選択', stroke: '#9a6324', tint: '#faf3e8' },
-    rose: { label: '課題と質問', stroke: '#a63a50', tint: '#fbeff2' },
-    moss: { label: '1on1実践・FB', stroke: '#4d7042', tint: '#eff5ed' },
-  },
 };
 
 export const CAREER_TREE = {
   id: 'root',
-  label: '自分のキャリア観',
-  sublabel: 'リクルート インターン 1on1用',
-  accent: 'ink',
-  part: 'both',
+  label: '誰かの課題を解決し、価値を届けたい',
   sections: [
     {
-      kind: 'meta',
-      items: [
-        { label: 'ドキュメント', value: CAREER_META.title },
-        { label: '作成日', value: CAREER_META.createdAt },
-        { label: '目的', value: CAREER_META.purpose },
-      ],
+      kind: 'paragraph',
+      text: '2026年11月22日 作成。リクルートのインターン1on1で、自分の価値観や将来像を共有し、キャリアの選択肢について意見をもらうためにまとめた。',
     },
     {
       kind: 'quote',
-      title: '第1部 1. 現時点の結論',
-      text: '自分が関わることで誰かの課題が解決され、価値が届くことに一番やりがいを感じる。その価値をより大きくするために、自分の技術だけでなく、他者の専門性や組織の力も活用したい。今はエンジニアとしてキャリアを始め、将来的にはマネジメントも有力な選択肢として考えている。ただし、役職や職種自体が目的ではなく、より価値を生み出せる立場がほかにあるなら柔軟に考えたい。',
+      title: '一文で伝えるなら',
+      text: CAREER_META.oneLiner,
     },
     {
       kind: 'paragraph',
-      text: '「管理職になりたい」と断言するよりも、管理職に合理性を感じているが、手段は限定したくないというスタンスが今の考えに近い。',
-    },
-    {
-      kind: 'quote',
-      title: '第1部 10. 一文で伝えるなら',
-      text: CAREER_META.oneLiner,
+      title: '現時点の考え',
+      text: '自分が関わることで誰かの課題が解決され、価値が届くことに一番やりがいを感じる。その価値をより大きくするために、自分の技術だけでなく、他者の専門性や組織の力も活かしていきたい。新卒ではエンジニアとしてキャリアを始め、将来的にはマネジメントも有力な選択肢として考えている。ただし役職や職種そのものがゴールではなく、より大きな価値を生み出せる立場がほかにあるなら柔軟に選びたい。',
     },
   ],
   copyText: {
     label: '一文まとめをコピー',
     text: CAREER_META.oneLiner,
   },
-  relatedIds: ['core-conclusion', 'core-one-liner', 'script-overview', 'tactics-p3'],
+  relatedIds: ['core-stance', 'talk-oneliner', 'talk-flow'],
   children: [
     {
       id: 'branch-core',
       side: 'left',
-      label: '結論・やりがい・価値の出し方',
-      sublabel: '第1部 §1, §2, §10',
-      accent: 'blue',
-      part: '1',
-      badge: '第1部',
+      label: 'やりがいと価値の出し方',
       sections: [
         {
           kind: 'paragraph',
-          title: 'この枝のまとめ',
-          text: 'キャリア全体の原点となる結論、根本のやりがい、価値を生み出す方法、そして一言で伝える要約をまとめています。',
+          text: '自分が何に一番手応えを感じるのか、そしてその価値を個人とチームの両面からどう広げていくかという、キャリア選択の原点。',
         },
         {
           kind: 'quote',
-          title: '現時点の結論',
-          text: '自分が関わることで誰かの課題が解決され、価値が届くことに一番やりがいを感じる。その価値をより大きくするために、自分の技術だけでなく、他者の専門性や組織の力も活用したい。今はエンジニアとしてキャリアを始め、将来的にはマネジメントも有力な選択肢として考えている。ただし、役職や職種自体が目的ではなく、より価値を生み出せる立場がほかにあるなら柔軟に考えたい。',
+          title: '結論',
+          text: '自分が関わることで誰かの課題が解決され、価値が届くことに一番やりがいを感じる。管理職になること自体が目的ではなく、価値を大きくするための有力な選択肢として合理性を感じている。',
         },
       ],
-      relatedIds: ['branch-experiences', 'choice-mgmt', 'review-1'],
+      relatedIds: ['branch-experiences', 'choice-management', 'strength-honesty'],
       children: [
         {
-          id: 'core-conclusion',
-          label: '現時点の結論（スタンス）',
-          sublabel: '手段は限定しない',
-          accent: 'blue',
-          part: '1',
+          id: 'core-stance',
+          label: '役職ではなく、価値を届けることが軸',
           sections: [
             {
-              kind: 'quote',
-              title: '1. 現時点の結論',
-              text: '自分が関わることで誰かの課題が解決され、価値が届くことに一番やりがいを感じる。その価値をより大きくするために、自分の技術だけでなく、他者の専門性や組織の力も活用したい。今はエンジニアとしてキャリアを始め、将来的にはマネジメントも有力な選択肢として考えている。ただし、役職や職種自体が目的ではなく、より価値を生み出せる立場がほかにあるなら柔軟に考えたい。',
-            },
-            {
               kind: 'paragraph',
-              title: 'スタンスの補足',
-              text: '「管理職になりたい」と断言するよりも、管理職に合理性を感じているが、手段は限定したくないというスタンスが今の考えに近い。',
+              text: '役職や職種をゴールにするのではなく、「誰かの課題が解決され、価値が届くこと」をすべての出発点に置いている。マネジメントに関心があるのも肩書きが欲しいからではなく、チームの力を引き出して価値を大きくする合理的な手段だと感じているからだ。自分で手を動かす方が成果に直結する場面なら、そのまま実装に向き合うことも自然に選べる。',
             },
           ],
-          relatedIds: ['review-1', 'open-points'],
+          relatedIds: ['choice-management', 'strength-honesty'],
           children: [
             {
-              id: 'core-conclusion-1',
-              label: '価値が届くことに一番やりがい',
-              accent: 'blue',
-              part: '1',
+              id: 'core-stance-1',
+              label: '課題が解決され、価値が届くことに一番やりがいを感じる',
               sections: [
                 {
                   kind: 'paragraph',
-                  text: '自分が関わることで誰かの課題が解決され、価値が届くことに一番やりがいを感じる。',
+                  text: '自分が関わることで目の前の不便や困りごとが解消され、相手のもとに確かな価値が届いたと感じられる瞬間に一番のやりがいがある。',
                 },
               ],
-              relatedIds: ['core-motivation', 'exp-discord', 'exp-media'],
+              relatedIds: ['core-joy', 'exp-discord', 'exp-media'],
             },
             {
-              id: 'core-conclusion-2',
-              label: '技術と他者・組織の力を活用',
-              accent: 'blue',
-              part: '1',
+              id: 'core-stance-2',
+              label: 'マネジメントは手段であり、職種や役職にこだわらない',
               sections: [
                 {
                   kind: 'paragraph',
-                  text: 'その価値をより大きくするために、自分の技術だけでなく、他者の専門性や組織の力も活用したい。',
+                  text: 'マネジメントに関心を持っているのは、生み出せる価値を大きくする合理的な手段だと感じているからだ。自分で手を動かす方が成果に直結するなら実装を続けるし、より大きな価値を出せる別の役割があるなら柔軟に選びたい。',
                 },
               ],
-              relatedIds: ['core-method', 'choice-mgmt'],
-            },
-            {
-              id: 'core-conclusion-3',
-              label: '管理職に合理性／手段は柔軟に',
-              accent: 'blue',
-              part: '1',
-              sections: [
-                {
-                  kind: 'paragraph',
-                  text: '今はエンジニアとしてキャリアを始め、将来的にはマネジメントも有力な選択肢として考えている。ただし、役職や職種自体が目的ではなく、より価値を生み出せる立場がほかにあるなら柔軟に考えたい。',
-                },
-                {
-                  kind: 'paragraph',
-                  text: '「管理職になりたい」と断言するよりも、管理職に合理性を感じているが、手段は限定したくないというスタンスが今の考えに近い。',
-                },
-              ],
-              relatedIds: ['review-1', 'open-points'],
+              relatedIds: ['choice-management', 'choice-other'],
             },
           ],
         },
         {
-          id: 'core-motivation',
-          label: '根本のやりがい',
-          sublabel: '誰かの課題と体験',
-          accent: 'blue',
-          part: '1',
+          id: 'core-joy',
+          label: '悩みや不便を解消し、良い体験を届ける',
           sections: [
             {
-              kind: 'list',
-              title: '2. 価値観の構造 — 根本のやりがい',
-              items: [
-                '誰かの悩み・不便を解決する',
-                '誰かの体験を良くする／ワクワクさせる',
-                '自分の関わった価値が相手に届いたと実感する',
-              ],
+              kind: 'paragraph',
+              text: '誰かの困りごとが軽くなったり、使った人が楽しんだりワクワクしたりする瞬間に手応えがある。さらに、自分の関わった仕事が相手に届いたと実感できたとき、作ってよかったと心から思える。',
             },
           ],
-          relatedIds: ['exp-discord', 'exp-media', 'open-2'],
+          relatedIds: ['exp-discord', 'exp-media', 'open-questions'],
           children: [
             {
-              id: 'mot-1',
-              label: '誰かの悩み・不便を解決する',
-              accent: 'blue',
-              part: '1',
-              sections: [{ kind: 'paragraph', text: '誰かの悩み・不便を解決する。' }],
+              id: 'joy-1',
+              label: '誰かの悩みや不便を解決する',
+              sections: [
+                {
+                  kind: 'paragraph',
+                  text: '身近な人やユーザーが抱えている困りごと・不便さに気づき、使える形で取り除くこと。',
+                },
+              ],
               relatedIds: ['exp-discord'],
             },
             {
-              id: 'mot-2',
-              label: '体験を良くする／ワクワクさせる',
-              accent: 'blue',
-              part: '1',
-              sections: [{ kind: 'paragraph', text: '誰かの体験を良くする／ワクワクさせる。' }],
-              relatedIds: ['exp-media'],
-            },
-            {
-              id: 'mot-3',
-              label: '価値が届いたと実感する',
-              accent: 'blue',
-              part: '1',
-              sections: [
-                { kind: 'paragraph', text: '自分の関わった価値が相手に届いたと実感する。' },
-              ],
-              relatedIds: ['exp-media', 'open-2', 'tactics-p2'],
-            },
-          ],
-        },
-        {
-          id: 'core-method',
-          label: '価値を生み出す方法',
-          sublabel: '実装も委任もチームも',
-          accent: 'blue',
-          part: '1',
-          sections: [
-            {
-              kind: 'list',
-              title: '2. 価値観の構造 — 価値を生み出す方法',
-              items: [
-                '課題を見つけ、解決方法を考える',
-                '必要なら自分で実装する',
-                'より適任な人がいれば実装を任せる',
-                '個人の能力だけでなく、チーム・仕組みで成果を広げる',
-              ],
-            },
-          ],
-          relatedIds: ['choice-mgmt', 'exp-team'],
-          children: [
-            {
-              id: 'method-1',
-              label: '課題を見つけ解決方法を考える',
-              accent: 'blue',
-              part: '1',
-              sections: [{ kind: 'paragraph', text: '課題を見つけ、解決方法を考える。' }],
-            },
-            {
-              id: 'method-2',
-              label: '必要なら自分で実装する',
-              accent: 'blue',
-              part: '1',
-              sections: [{ kind: 'paragraph', text: '必要なら自分で実装する。' }],
-              relatedIds: ['exp-discord', 'choice-eng'],
-            },
-            {
-              id: 'method-3',
-              label: 'より適任な人がいれば実装を任せる',
-              accent: 'blue',
-              part: '1',
-              sections: [{ kind: 'paragraph', text: 'より適任な人がいれば実装を任せる。' }],
-              relatedIds: ['choice-mgmt'],
-            },
-            {
-              id: 'method-4',
-              label: 'チーム・仕組みで成果を広げる',
-              accent: 'blue',
-              part: '1',
+              id: 'joy-2',
+              label: '誰かの体験を良くし、ワクワクさせる',
               sections: [
                 {
                   kind: 'paragraph',
-                  text: '個人の能力だけでなく、チーム・仕組みで成果を広げる。',
+                  text: '課題をゼロに戻すだけでなく、触れた人の体験を前向きに動かしたりワクワクさせたりすること。',
                 },
               ],
-              relatedIds: ['exp-team', 'choice-mgmt'],
+              relatedIds: ['exp-media'],
+            },
+            {
+              id: 'joy-3',
+              label: '自分の関わった価値が相手に届いたと実感する',
+              sections: [
+                {
+                  kind: 'paragraph',
+                  text: '相手が喜んでくれたり、反応として届いたりすることで「価値を生み出せた」と手応えを得ること。',
+                },
+              ],
+              relatedIds: ['exp-media', 'open-1', 'talk-blindspot'],
             },
           ],
         },
         {
-          id: 'core-one-liner',
-          label: '一文で伝えるなら',
-          sublabel: '第1部 §10（冒頭共有用）',
-          accent: 'blue',
-          part: '1',
-          badge: 'コピー可',
+          id: 'core-how',
+          label: '自分の実装だけでなく、チームと仕組みで広げる',
           sections: [
             {
-              kind: 'quote',
-              title: '10. 一文で伝えるなら',
-              text: CAREER_META.oneLiner,
+              kind: 'paragraph',
+              text: 'まず課題を見つけて解決の筋道を考える。必要なら自分で実装するが、より適任な人がいればその人の専門性を活かしてもらう方が成果は大きい。個人の力だけで完結させず、チームや仕組みの力で価値を広げたい。',
             },
           ],
-          copyText: {
-            label: '一文まとめをコピー',
-            text: CAREER_META.oneLiner,
-          },
-          relatedIds: ['tactics-p3', 'script-overview'],
+          relatedIds: ['choice-management', 'exp-team'],
+          children: [
+            {
+              id: 'how-1',
+              label: '課題を見つけ、解決方法を考える',
+              sections: [
+                {
+                  kind: 'paragraph',
+                  text: '作り始める前に「何が本当の課題か」「どう解けば価値につながるか」を見極める。',
+                },
+              ],
+            },
+            {
+              id: 'how-2',
+              label: '必要なら自分で実装する',
+              sections: [
+                {
+                  kind: 'paragraph',
+                  text: '自分が手を動かすことで早く・確実に解決できるなら、自ら技術を使って実装する。',
+                },
+              ],
+              relatedIds: ['exp-discord', 'choice-engineer'],
+            },
+            {
+              id: 'how-3',
+              label: 'より適任な人がいれば実装を任せる',
+              sections: [
+                {
+                  kind: 'paragraph',
+                  text: 'すべてを自分で抱え込まず、その領域に強い人に実装を委ねることで全体の質と速度を高める。',
+                },
+              ],
+              relatedIds: ['choice-management'],
+            },
+            {
+              id: 'how-4',
+              label: '個人の力だけでなく、チームと仕組みで成果を広げる',
+              sections: [
+                {
+                  kind: 'paragraph',
+                  text: '一人の出力には限界があるため、チームの協働や仕組み化を通じて生み出せる価値を大きくする。',
+                },
+              ],
+              relatedIds: ['exp-team', 'choice-management'],
+            },
+          ],
         },
       ],
     },
     {
       id: 'branch-experiences',
       side: 'left',
-      label: '価値観の根拠になった原体験',
-      sublabel: '第1部 §3（①〜④）',
-      accent: 'teal',
-      part: '1',
-      badge: '4つの原体験',
+      label: '価値観をつくった4つの原体験',
       sections: [
         {
           kind: 'paragraph',
-          title: '3. 価値観の根拠になった原体験',
-          text: '「課題解決と価値の実感」「対人理解と客観的な判断基準の両立」という現在のキャリア観をかたちづくった4つの原体験です。',
+          text: '「誰かの困りごとを解決し、良い体験として届けたい」「対人理解と客観的な基準でチームを前に進めたい」という価値観は、これまで経験した4つの場面に根ざしている。',
         },
       ],
-      relatedIds: ['core-motivation', 'strength-bg'],
+      relatedIds: ['core-joy', 'strength-core'],
       children: [
         {
           id: 'exp-discord',
-          label: '① 韓国の友人とのDiscord翻訳Bot',
-          sublabel: '身近な困りごとを技術で解決',
-          accent: 'teal',
-          part: '1',
+          label: '韓国の友人とのDiscord翻訳Bot',
           sections: [
             {
-              kind: 'list',
-              title: '① 韓国の友人とのDiscord翻訳Bot',
-              items: [
-                '韓国の友人と通話やゲームをするとき、言語の違いで意思疎通が難しかった。',
-                '双方がDiscordを利用していたため、リアルタイムに翻訳するBotを自作した。',
-                '結果としてコミュニケーションが取りやすくなり、お互いに喜べた。',
-                '面白かったのは単に実装できたことではなく、身近な人の困りごとを技術で解決できたこと。',
-              ],
+              kind: 'paragraph',
+              text: '韓国の友人と通話しながらゲームをする際、言葉の壁で意思疎通がうまくいかなかった。お互いにDiscordを使っていたため、会話をリアルタイムで翻訳するBotを自作したところ、やり取りが格段にしやすくなり双方で喜べた。心に残ったのは、コードを書けたこと自体よりも、身近な人の困りごとを技術で解消できた手応えだった。',
             },
           ],
-          relatedIds: ['mot-1', 'script-1', 'choice-eng'],
+          relatedIds: ['joy-1', 'choice-engineer'],
           children: [
             {
               id: 'exp-discord-1',
-              label: '言語の壁による意思疎通の難しさ',
-              accent: 'teal',
-              part: '1',
+              label: '通話やゲームでの言葉の壁をリアルタイム翻訳Botで解消',
               sections: [
                 {
                   kind: 'paragraph',
-                  text: '韓国の友人と通話やゲームをするとき、言語の違いで意思疎通が難しかった。',
+                  text: '韓国の友人と遊ぶ中で生じていた言語の壁に対し、双方が使っていたDiscord上で動くリアルタイム翻訳Botを自作し、会話をスムーズにした。',
                 },
               ],
             },
             {
               id: 'exp-discord-2',
-              label: 'リアルタイム翻訳Bot自作で喜びを共有',
-              accent: 'teal',
-              part: '1',
-              sections: [
-                {
-                  kind: 'list',
-                  items: [
-                    '双方がDiscordを利用していたため、リアルタイムに翻訳するBotを自作した。',
-                    '結果としてコミュニケーションが取りやすくなり、お互いに喜べた。',
-                  ],
-                },
-              ],
-            },
-            {
-              id: 'exp-discord-3',
-              label: '本質：実装自体より身近な困りごと解決',
-              accent: 'teal',
-              part: '1',
+              label: '実装自体より、身近な困りごとを解決できたことが面白かった',
               sections: [
                 {
                   kind: 'quote',
@@ -351,56 +235,28 @@ export const CAREER_TREE = {
         },
         {
           id: 'exp-media',
-          label: '② メディア系ベンチャー長期インターン',
-          sublabel: 'ユーザー反応による価値の実感',
-          accent: 'teal',
-          part: '1',
+          label: 'メディア系ベンチャーの長期インターン',
           sections: [
             {
-              kind: 'list',
-              title: '② メディア系ベンチャーでの長期インターン',
-              items: [
-                '人を楽しませたり、ワクワクさせたりすることが事業の目的にある。',
-                '自分が関わったプロダクトについて、X（Twitter）などでユーザーの生の感想を見られる。',
-                '「楽しい」「いいね」といった反応を見て、作ってよかったと感じる。',
-                '自分の仕事がユーザーの体験につながったと分かることがやりがい。',
-              ],
+              kind: 'paragraph',
+              text: 'メディア系ベンチャーでの長期インターンでは、人を楽しませたりワクワクさせたりすることを事業目的にした環境で開発に関わった。自分の手がけたプロダクトに対して、X（Twitter）上で「楽しい」「いいね」といったユーザーの生の感想を目にでき、作ってよかったと強く実感した。仕事が誰かの体験につながったと確かめられることが、自分のやりがいの芯になっている。',
             },
           ],
-          relatedIds: ['mot-2', 'mot-3', 'open-2', 'tactics-p2'],
+          relatedIds: ['joy-2', 'joy-3', 'open-1', 'talk-blindspot'],
           children: [
             {
               id: 'exp-media-1',
-              label: '楽しませ・ワクワクさせる事業目的',
-              accent: 'teal',
-              part: '1',
+              label: '人を楽しませるプロダクト開発で、X上の生の反応を目にした',
               sections: [
                 {
                   kind: 'paragraph',
-                  text: '人を楽しませたり、ワクワクさせたりすることが事業の目的にある。',
+                  text: '自分が開発に関わったプロダクトについて、X（Twitter）でユーザーの「楽しい」「いいね」といった率直な感想を直接見られた。',
                 },
               ],
             },
             {
               id: 'exp-media-2',
-              label: 'Xで「楽しい」「いいね」の生の感想',
-              accent: 'teal',
-              part: '1',
-              sections: [
-                {
-                  kind: 'list',
-                  items: [
-                    '自分が関わったプロダクトについて、X（Twitter）などでユーザーの生の感想を見られる。',
-                    '「楽しい」「いいね」といった反応を見て、作ってよかったと感じる。',
-                  ],
-                },
-              ],
-            },
-            {
-              id: 'exp-media-3',
-              label: '本質：ユーザー体験につながった実感',
-              accent: 'teal',
-              part: '1',
+              label: '自分の仕事がユーザー体験に届いた実感がやりがいになった',
               sections: [
                 {
                   kind: 'quote',
@@ -412,317 +268,218 @@ export const CAREER_TREE = {
         },
         {
           id: 'exp-team',
-          label: '③ 別インターンでのチーム開発：対立整理',
-          sublabel: '共感 × 工数と価値の定量比較',
-          accent: 'teal',
-          part: '1',
-          badge: '※表現補足あり',
+          label: 'チーム開発での対立整理と目標達成',
           sections: [
             {
-              kind: 'list',
-              title: '③ 別のインターンでのチーム開発：対立の整理と目標達成',
-              items: [
-                '技術力の高いエンジニア志望のインターン生が集まり、それぞれにやりたいことがあった。',
-                '意見が対立して方向性が決まらず、何日もチームとして進捗が出ない状況になっていた。',
-                'そこで、それぞれの気持ちや希望を汲み取りながら議論を交通整理した。',
-                '単に折衷するのではなく、工数と期待できる価値を定量的な観点で比較し、より少ない工数で成果につながりやすい案を説明した。',
-                'メンバーに納得してもらったうえで優先順位を決め、タスクを進めてチームの目標を達成した。',
-                '相手の感情を理解することと、合理的な意思決定を促すことを両立した経験として語れる。',
-              ],
-            },
-            {
-              kind: 'note',
-              title: '※ 1on1での伝え方の補足',
-              text: '「納得させた」ことを強調するよりも、「各自の希望を尊重したうえで、判断基準を共有し納得を得た」と説明する方が、どのように協働したかが伝わる。',
+              kind: 'paragraph',
+              text: '技術力の高いエンジニア志望のインターン生が集まったチーム開発で、各自のやりたいことがぶつかり、方向性が決まらないまま数日間進捗が止まったことがある。そこで一人ひとりの希望を丁寧に聞き取ったうえで、それぞれの案を「かかる工数」と「期待できる価値」という共通の基準で比べられる形に整理した。より少ない工数で成果につながりやすい案を一緒に確認したことで、各自の希望を尊重したまま納得感を持って優先順位を合意でき、チームの目標を達成できた。',
             },
           ],
-          relatedIds: ['strength-bg', 'review-2', 'q-6', 'challenge-people'],
+          relatedIds: ['strength-core', 'q-6', 'challenge-eval'],
           children: [
             {
               id: 'exp-team-1',
-              label: 'メンバー間で方向性が対立し停滞',
-              accent: 'teal',
-              part: '1',
+              label: '技術力の高いメンバー間でやりたいことが対立し進捗が停滞',
               sections: [
                 {
-                  kind: 'list',
-                  items: [
-                    '技術力の高いエンジニア志望のインターン生が集まり、それぞれにやりたいことがあった。',
-                    '意見が対立して方向性が決まらず、何日もチームとして進捗が出ない状況になっていた。',
-                  ],
+                  kind: 'paragraph',
+                  text: '技術力の高いエンジニア志望のインターン生が集まり、それぞれに実現したいことがあったため意見がぶつかり、何日も進捗が出ない状態が続いていた。',
                 },
               ],
             },
             {
               id: 'exp-team-2',
-              label: '気持ち・希望を汲み取り議論を交通整理',
-              accent: 'teal',
-              part: '1',
+              label: '一人ひとりの希望を汲み取り、議論を交通整理した',
               sections: [
                 {
                   kind: 'paragraph',
-                  text: 'そこで、それぞれの気持ちや希望を汲み取りながら議論を交通整理した。',
+                  text: '対立する意見を無理に押し切るのではなく、それぞれの気持ちや希望を汲み取って議論の論点を整理した。',
                 },
               ],
             },
             {
               id: 'exp-team-3',
-              label: '工数と期待価値を定量比較し優先順位合意',
-              accent: 'teal',
-              part: '1',
+              label: '工数と期待できる価値を定量的に比べ、納得して優先順位を合意',
               sections: [
                 {
-                  kind: 'list',
-                  items: [
-                    '単に折衷するのではなく、工数と期待できる価値を定量的な観点で比較し、より少ない工数で成果につながりやすい案を説明した。',
-                    'メンバーに納得してもらったうえで優先順位を決め、タスクを進めてチームの目標を達成した。',
-                  ],
-                },
-                {
-                  kind: 'note',
-                  title: '※ 伝え方のポイント',
-                  text: '「納得させた」ことを強調するよりも、「各自の希望を尊重したうえで、判断基準を共有し納得を得た」と説明する方が、どのように協働したかが伝わる。',
+                  kind: 'paragraph',
+                  text: '単に折衷案を取るのではなく、工数と期待できる価値を定量的な観点で比較して判断基準を共有した。より少ない工数で成果につながりやすい案に各自が納得したうえで優先順位を決め、目標を達成した。',
                 },
               ],
             },
             {
               id: 'exp-team-4',
-              label: '本質：感情理解と合理的意思決定の両立',
-              accent: 'teal',
-              part: '1',
+              label: '相手の感情を受け止めることと、合理的な判断を両立した',
               sections: [
                 {
-                  kind: 'quote',
-                  text: '相手の感情を理解することと、合理的な意思決定を促すことを両立した経験として語れる。',
+                  kind: 'paragraph',
+                  text: '気持ちへの寄り添いと定量基準による合理的な意思決定を両立し、専門性の高いメンバーと協働して成果を出した経験になっている。',
                 },
               ],
-              relatedIds: ['review-2'],
+              relatedIds: ['strength-core'],
             },
           ],
         },
         {
           id: 'exp-school',
-          label: '④ 不登校だった経験と対人理解',
-          sublabel: '表面に出ていない感情を想像する力',
-          accent: 'teal',
-          part: '1',
+          label: '不登校の経験から育った対人理解',
           sections: [
             {
-              kind: 'list',
-              title: '④ 不登校だった経験と対人理解',
-              items: [
-                '過去に不登校だった経験がある。',
-                'その経験が関係しているのか、相手が「ここはつらいのでは」「何か悩みがあるのでは」「こういうことが嫌なのでは」といった、表面に出ていない感情を想像しやすいと感じている。',
-                'そのため、人と打ち解けたり、相手の立場を考えてコミュニケーションを取ったりすることを自分の強みだと捉えている。',
-                'これは「人が好きだから管理職になりたい」という意味ではなく、相手への理解をチームの協働と成果につなげられる可能性があるという自己認識。',
-                '不登校経験が必ずしも対人理解を生んだと断定するのではなく、本人が感じているつながりとして表現する。',
-              ],
+              kind: 'paragraph',
+              text: '過去に不登校だった時期がある。その経験も影響しているのか、相手が言葉にしていないつらさや悩み、「ここは負担に感じていそうだな」という気配に気づきやすいと感じている。相手の立場を想像しながら打ち解け、無理のないコミュニケーションを取ることは自分の強みだ。この感覚を、チームメンバーが力を発揮しやすい協働や成果づくりに活かせるのではないかと考えている。',
             },
           ],
-          relatedIds: ['strength-bg', 'review-3', 'challenge-people'],
+          relatedIds: ['strength-core', 'challenge-org'],
           children: [
             {
               id: 'exp-school-1',
-              label: '表面に出ないつらさ・悩みを想像しやすい',
-              accent: 'teal',
-              part: '1',
+              label: '表に出ていないつらさや負担、嫌だと感じる点を察しやすい',
               sections: [
                 {
-                  kind: 'list',
-                  items: [
-                    '過去に不登校だった経験がある。',
-                    'その経験が関係しているのか、相手が「ここはつらいのでは」「何か悩みがあるのでは」「こういうことが嫌なのでは」といった、表面に出ていない感情を想像しやすいと感じている。',
-                  ],
+                  kind: 'paragraph',
+                  text: '相手が「ここはつらいのでは」「何か悩みがあるのでは」「こういうことが嫌なのでは」と抱えている、表面に出ていない感情を想像しやすいと感じている。',
                 },
               ],
             },
             {
               id: 'exp-school-2',
-              label: '相手の立場を考えた対話を強みと認識',
-              accent: 'teal',
-              part: '1',
+              label: '相手の立場を考えた対話を、チームの協働と成果へつなげたい',
               sections: [
                 {
                   kind: 'paragraph',
-                  text: 'そのため、人と打ち解けたり、相手の立場を考えてコミュニケーションを取ったりすることを自分の強みだと捉えている。',
+                  text: '人と打ち解け、相手の立場を想像して接する力を、メンバー同士が力を発揮してチームの成果を出すための協働の土台にしたい。',
                 },
               ],
-            },
-            {
-              id: 'exp-school-3',
-              label: 'チーム協働・成果へつなぐ可能性（非断定）',
-              accent: 'teal',
-              part: '1',
-              sections: [
-                {
-                  kind: 'quote',
-                  text: 'これは「人が好きだから管理職になりたい」という意味ではなく、相手への理解をチームの協働と成果につなげられる可能性があるという自己認識。',
-                },
-                {
-                  kind: 'paragraph',
-                  text: '不登校経験が必ずしも対人理解を生んだと断定するのではなく、本人が感じているつながりとして表現する。',
-                },
-              ],
-              relatedIds: ['review-3'],
+              relatedIds: ['str-1'],
             },
           ],
         },
       ],
     },
     {
-      id: 'branch-strength-open',
+      id: 'branch-strength',
       side: 'left',
-      label: '自分の強みとまだ断定しないこと',
-      sublabel: '第1部 §2（強み）, §7',
-      accent: 'purple',
-      part: '1',
-      badge: 'メタ認知',
+      label: '強みと、これから確かめたいこと',
       sections: [
         {
           kind: 'paragraph',
-          title: '強みと留保の両面',
-          text: '対人理解と合理的判断を掛け合わせた強みの整理と、現時点では断定せずに検証したい留保事項をまとめています。',
+          text: '経験から見えてきた強みと、本音や迷いを含めてまだ固めきれていない論点を正直に整理している。',
         },
       ],
-      relatedIds: ['review-3', 'review-4'],
+      relatedIds: ['exp-team', 'exp-school', 'q-6'],
       children: [
         {
-          id: 'strength-bg',
-          label: '自分の強みとその背景',
-          sublabel: '対人理解 × 定量比較',
-          accent: 'purple',
-          part: '1',
+          id: 'strength-core',
+          label: '対人理解と、工数・価値の定量比較の両立',
           sections: [
             {
-              kind: 'list',
-              title: '2. 価値観の構造 — 自分の強みとその背景',
-              items: [
-                '不登校経験を通じて育まれたと感じる対人理解',
-                '相手の負担・悩み・嫌だと感じる点を察する',
-                '共感と工数・価値の比較を両立し、対立を整理した経験',
-              ],
+              kind: 'paragraph',
+              text: '専門性の高いエンジニアが集まる現場では、気持ちに寄り添うだけでも、正論をぶつけるだけでもチームは前に進みにくい。相手の負担や希望を汲み取りながら、工数と期待できる価値という客観的な判断基準を示して合意をつくった経験は、マネージャーやプロダクトマネージャーに通じる自分の強みだと捉えている。',
             },
           ],
-          relatedIds: ['exp-team', 'exp-school', 'review-2', 'review-3', 'q-6'],
+          relatedIds: ['exp-team', 'exp-school', 'q-6'],
           children: [
             {
               id: 'str-1',
-              label: '不登校経験を通じたと感じる対人理解',
-              accent: 'purple',
-              part: '1',
-              sections: [
-                { kind: 'paragraph', text: '不登校経験を通じて育まれたと感じる対人理解。' },
-              ],
-              relatedIds: ['exp-school', 'review-3'],
-            },
-            {
-              id: 'str-2',
-              label: '相手の負担・悩み・嫌な点を察する',
-              accent: 'purple',
-              part: '1',
-              sections: [
-                { kind: 'paragraph', text: '相手の負担・悩み・嫌だと感じる点を察する。' },
-              ],
-            },
-            {
-              id: 'str-3',
-              label: '共感と工数・価値比較の両立で対立整理',
-              accent: 'purple',
-              part: '1',
+              label: '相手の表に出ていない負担や悩みを察する対人理解',
               sections: [
                 {
                   kind: 'paragraph',
-                  text: '共感と工数・価値の比較を両立し、対立を整理した経験。',
+                  text: '不登校だった経験ともつながりを感じている、相手の表情や言葉の裏にある負担・気がかりを汲み取る力。',
                 },
               ],
-              relatedIds: ['exp-team', 'review-2', 'q-6'],
+              relatedIds: ['exp-school'],
+            },
+            {
+              id: 'str-2',
+              label: '感情論で折衷せず、工数と期待価値の比較で合意をつくる',
+              sections: [
+                {
+                  kind: 'paragraph',
+                  text: '各自の希望を尊重したうえで、工数と期待できる価値を比較できる基準を提示し、納得感のある意思決定へつなぐ力。',
+                },
+              ],
+              relatedIds: ['exp-team', 'q-6'],
             },
           ],
         },
         {
-          id: 'open-points',
-          label: 'まだ断定しないこと（留保・仮説）',
-          sublabel: '第1部 §7（5つの留保）',
-          accent: 'purple',
-          part: '1',
+          id: 'strength-honesty',
+          label: '本音や不確実性を踏まえて見極める',
           sections: [
             {
-              kind: 'list',
-              title: '7. まだ断定しないこと',
-              items: [
-                '「管理職になる」とは言い切らない。現在有力だと考える選択肢として位置づける。',
-                '感謝やレビューがない状況でも同じ喜びを感じるかは、想像が難しく、まだ分からない。',
-                '「価値の最大化」がユーザー数、課題の深さ、事業成果、顧客満足のどれを重視するのかは未整理。',
-                '将来LLMがエンジニアを全面的に代替するとは断定しない。あくまで自身の不安・仮説。',
-                '役職や職種は目的ではなく、課題解決のための手段。',
-              ],
+              kind: 'paragraph',
+              text: '報酬への関心やAIによる実装の変化への危機感といった現実的な本音も隠さず整理している。同時に、管理職もAIの影響を受けることや、共感できるだけではマネジメントにならないことも意識しながら、今の考えを一つの仮説として対話の中で磨いていきたい。',
             },
           ],
-          relatedIds: ['tactics-p2', 'review-4', 'choice-mgmt'],
+          relatedIds: ['choice-reality', 'challenge-eval', 'q-7'],
+          children: [
+            {
+              id: 'hon-1',
+              label: '価値の最大化を軸に、柔軟なキャリア選択とマネジメント志向をつなぐ',
+              sections: [
+                {
+                  kind: 'paragraph',
+                  text: 'マネジメントへの関心は肩書きへの固執ではなく「価値を大きくする手段」として位置づけているため、エンジニアや他職種の可能性も開いたまま一貫した軸になっている。',
+                },
+              ],
+              relatedIds: ['core-stance'],
+            },
+            {
+              id: 'hon-2',
+              label: '本音と不確実性をそのまま共有し、対話で仮説を磨く',
+              sections: [
+                {
+                  kind: 'paragraph',
+                  text: '報酬やLLMへの不安といった本音と、それだけで進路を決めてよいのかという問いの両方を隠さずに置き、メンターとの対話を通じて視野を広げたい。',
+                },
+              ],
+              relatedIds: ['choice-reality', 'q-7'],
+            },
+          ],
+        },
+        {
+          id: 'open-questions',
+          label: '感謝が見えにくい仕事と、「価値」の軸',
+          sections: [
+            {
+              kind: 'paragraph',
+              text: 'これまでやりがいを感じてきたのは、友人やユーザーから直接反応が見える場面が多かった。感謝やレビューが届きにくい領域でも同じ喜びを持てるかは、ユーザーに近いプロダクト側か基盤・インフラ側かを選ぶ分岐点にもなるため、まだ確かめきれていない。また、自分が最大化したい「価値」を、ユーザー数・課題の深さ・事業成果・顧客満足のどれで測るかも、これからの経験を通じて輪郭をはっきりさせたい。',
+            },
+          ],
+          relatedIds: ['exp-media', 'talk-blindspot', 'q-1'],
           children: [
             {
               id: 'open-1',
-              label: '「管理職になる」とは言い切らない',
-              accent: 'purple',
-              part: '1',
+              label: '感謝やレビューが直接見えにくい領域でも同じ喜びを感じるか',
               sections: [
                 {
                   kind: 'paragraph',
-                  text: '「管理職になる」とは言い切らない。現在有力だと考える選択肢として位置づける。',
+                  text: 'プロダクト開発のようにユーザーの声が直接返ってくる場所以外で、手応えをどう感じられるかはこれから確かめたい。',
                 },
               ],
+              relatedIds: ['talk-blindspot', 'exp-media'],
             },
             {
               id: 'open-2',
-              label: '感謝・レビュー不在時のやりがいは未検証',
-              accent: 'purple',
-              part: '1',
+              label: '「価値」をユーザー数・課題の深さ・事業成果・顧客満足のどれで捉えるか',
               sections: [
                 {
                   kind: 'paragraph',
-                  text: '感謝やレビューがない状況でも同じ喜びを感じるかは、想像が難しく、まだ分からない。',
+                  text: '最大化したい「価値」の定義として何を最も重視するのか、実務を通して優先軸を定めていく必要がある。',
                 },
               ],
-              relatedIds: ['tactics-p2', 'exp-media'],
             },
             {
               id: 'open-3',
-              label: '「価値の最大化」の評価軸が未整理',
-              accent: 'purple',
-              part: '1',
+              label: '自分の強みが最も活きる役割はどれか',
               sections: [
                 {
                   kind: 'paragraph',
-                  text: '「価値の最大化」がユーザー数、課題の深さ、事業成果、顧客満足のどれを重視するのかは未整理。',
+                  text: '対人理解と合理的判断の組み合わせが、エンジニア、EM、PdM、あるいは別の職種のどこで一番活きるかを見極めたい。',
                 },
               ],
-              relatedIds: ['ch-q-1'],
-            },
-            {
-              id: 'open-4',
-              label: 'LLMによるエンジニア代替は仮説に留める',
-              accent: 'purple',
-              part: '1',
-              sections: [
-                {
-                  kind: 'paragraph',
-                  text: '将来LLMがエンジニアを全面的に代替するとは断定しない。あくまで自身の不安・仮説。',
-                },
-              ],
-              relatedIds: ['mgmt-real-2', 'review-4'],
-            },
-            {
-              id: 'open-5',
-              label: '役職や職種は課題解決のための手段',
-              accent: 'purple',
-              part: '1',
-              sections: [
-                {
-                  kind: 'paragraph',
-                  text: '役職や職種は目的ではなく、課題解決のための手段。',
-                },
-              ],
-              relatedIds: ['review-1'],
+              relatedIds: ['q-1', 'q-6'],
             },
           ],
         },
@@ -731,113 +488,53 @@ export const CAREER_TREE = {
     {
       id: 'branch-choices',
       side: 'right',
-      label: 'キャリアの選択と判断要因',
-      sublabel: '第1部 §2, §4, §5',
-      accent: 'amber',
-      part: '1',
-      badge: '第1部',
+      label: 'これからのキャリア選択',
       sections: [
         {
           kind: 'paragraph',
-          title: '入口としてのエンジニアと将来の選択肢',
-          text: '新卒ではこれまでの経験・スキルを活かせるエンジニアを選びつつ、将来的にはマネジメント・PdMや他職種も含めて最も価値を出せる立ち位置を模索しています。',
-        },
-        {
-          kind: 'list',
-          title: '2. 価値観の構造 — 現実的な判断要因',
-          items: [
-            '報酬を高めたい',
-            'LLMの進化と実装職の将来への不安',
-            '自分の市場価値・選択肢を広げたい',
-          ],
+          text: '新卒ではこれまでの技術経験を活かせるエンジニアから始めつつ、長期的にはマネジメントやプロダクトマネジメント、他職種も含めて最も価値を出せる立場を見極めたい。',
         },
       ],
-      relatedIds: ['core-conclusion', 'open-points', 'review-1'],
+      relatedIds: ['core-stance', 'branch-challenges'],
       children: [
         {
-          id: 'choice-eng',
-          label: '新卒ではエンジニアを志望',
-          sublabel: '第1部 §4（技術経験を活かす入口）',
-          accent: 'amber',
-          part: '1',
-          badge: '※表現補足あり',
+          id: 'choice-engineer',
+          label: '新卒は技術経験を活かせるエンジニアから',
           sections: [
             {
-              kind: 'list',
-              title: '2. 価値観の構造 — 新卒エンジニア志望',
-              items: [
-                '現在の経験・技術的な強みを活かせる',
-                '技術で課題を仕組みとして解決できる',
-              ],
-            },
-            {
-              kind: 'list',
-              title: '4. なぜエンジニアとして就職するのか',
-              items: [
-                '現時点でのスキル・経験を活かしやすい職種であり、新卒としての入り口として納得感がある。',
-                '以前から、技術や仕組みによって課題を解決することに関心がある。',
-                '一方で、エンジニアであり続けること自体を最終目的にはしていない。',
-                '将来、より大きな価値を提供できるなら、職種を変える可能性も残しておきたい。',
-              ],
-            },
-            {
-              kind: 'note',
-              title: '※ 1on1での伝え方の補足',
-              text: '「学歴がないから」という自己評価を前面に出すよりも、「これまで培った技術経験を活かせるため」という説明が、1on1では意図を正確に伝えやすい。',
+              kind: 'paragraph',
+              text: 'これまで個人開発やインターンで培ってきた技術と実装の経験をそのまま活かせるため、新卒の入口として最も納得感がある。技術や仕組みで課題を解決すること自体にも強い関心がある。一方で、エンジニアであり続けること自体を最終ゴールにはせず、より大きな価値を出せるなら将来的に役割を広げる可能性も残しておきたい。',
             },
           ],
           relatedIds: ['exp-discord', 'choice-other'],
           children: [
             {
               id: 'eng-1',
-              label: '現在のスキル・技術経験を活かせる入口',
-              accent: 'amber',
-              part: '1',
+              label: 'これまでの技術・実装経験を活かせる納得感のある入口',
               sections: [
                 {
                   kind: 'paragraph',
-                  text: '現時点でのスキル・経験を活かしやすい職種であり、新卒としての入り口として納得感がある。',
-                },
-                {
-                  kind: 'note',
-                  title: '※ 伝え方のポイント',
-                  text: '「学歴がないから」という自己評価を前面に出すよりも、「これまで培った技術経験を活かせるため」という説明が、1on1では意図を正確に伝えやすい。',
+                  text: '現時点で積み上げてきたスキルや開発経験をそのまま力に変えられる職種として、新卒で選ぶことに納得している。',
                 },
               ],
             },
             {
               id: 'eng-2',
-              label: '技術や仕組みで課題を解決する関心',
-              accent: 'amber',
-              part: '1',
+              label: '技術や仕組みで課題を解決することへの関心',
               sections: [
                 {
                   kind: 'paragraph',
-                  text: '以前から、技術や仕組みによって課題を解決することに関心がある。',
+                  text: '以前から、技術やシステムの仕組みによって人の困りごとを解くことに関心を持ち続けている。',
                 },
               ],
             },
             {
               id: 'eng-3',
-              label: 'エンジニア継続自体は最終目的にしない',
-              accent: 'amber',
-              part: '1',
+              label: 'エンジニアに固定せず、より大きな価値へ役割を広げる余地',
               sections: [
                 {
                   kind: 'paragraph',
-                  text: '一方で、エンジニアであり続けること自体を最終目的にはしていない。',
-                },
-              ],
-            },
-            {
-              id: 'eng-4',
-              label: '大きな価値を出せるなら職種転換も可',
-              accent: 'amber',
-              part: '1',
-              sections: [
-                {
-                  kind: 'paragraph',
-                  text: '将来、より大きな価値を提供できるなら、職種を変える可能性も残しておきたい。',
+                  text: 'エンジニアであり続けること自体を目的にせず、キャリアの中でより価値を出せる役割へ広げる選択肢を持っている。',
                 },
               ],
               relatedIds: ['choice-other'],
@@ -845,150 +542,100 @@ export const CAREER_TREE = {
           ],
         },
         {
-          id: 'choice-mgmt',
-          label: '将来は管理職／PMなども有力候補',
-          sublabel: '第1部 §2, §5（前向き・現実的・留保）',
-          accent: 'amber',
-          part: '1',
+          id: 'choice-management',
+          label: '将来はマネジメントも有力な選択肢として見極める',
           sections: [
             {
-              kind: 'list',
-              title: '2. 価値観の構造 — 将来の候補と現実的要因',
-              items: [
-                '優秀な人の強みを組み合わせる',
-                '技術と事業を橋渡しする',
-                'チームとして生む価値を大きくする',
-                '報酬を高めたい / 市場価値・選択肢を広げたい',
-                'LLMの進化と実装職の将来への不安',
-              ],
-            },
-            {
-              kind: 'list',
-              title: '5. 前向きな理由',
-              items: [
-                '一人で実装するより、各分野に強い人の能力を組み合わせる方が、より大きな価値を生み出せる場合がある。',
-                '自分が必ずしも実装担当である必要はなく、課題設定や解決方法の検討だけに関わる形でも、課題が解決されるなら満足できる。',
-                'エンジニアとビジネスの両方を理解し、適切な役割分担や意思決定を通してチームの成果に貢献したい。',
-              ],
-            },
-            {
-              kind: 'list',
-              title: '5. 現実的・防衛的な理由',
-              items: [
-                '管理職の方が報酬面で魅力的に見えるという本音がある。',
-                '今後LLMが高品質なコードを書くようになる可能性を考え、実装能力だけをキャリアの中心に据えることには不安がある。',
-                'ただし、管理職ならAIの影響を受けないとは限らない。この不安だけでキャリアを決めるべきかは考える余地がある。',
-              ],
-            },
-            {
-              kind: 'list',
-              title: '5. 留保',
-              items: [
-                '管理職という肩書きそのものを欲しているわけではない。',
-                'もし自分がエンジニアとして手を動かす方が成果に直結するなら、それでも構わない。',
-                'マネジメント以外にも、プロダクトマネジメント、事業企画、データサイエンス、人事、営業など、価値の生み出し方は複数ある。',
-              ],
+              kind: 'paragraph',
+              text: '一人で実装するよりも、各分野に強いメンバーの力を組み合わせた方が大きな価値を生み出せる場面がある。自分が実装を担当しなくても、課題設定や解決方法の検討を通じて課題が解決されるなら十分に満足できる。技術とビジネスの両方を理解し、適切な役割分担と意思決定でチームの成果を伸ばせる点にマネジメントの魅力を感じている。',
             },
           ],
-          relatedIds: ['review-1', 'review-4', 'q-7', 'open-1'],
+          relatedIds: ['core-stance', 'branch-challenges', 'q-7'],
           children: [
             {
-              id: 'mgmt-pos-1',
-              label: '前向き：優秀な人の強みを組み合わせる',
-              accent: 'amber',
-              part: '1',
+              id: 'mgmt-1',
+              label: '各分野に強い人の能力を組み合わせ、チームの価値を大きくする',
               sections: [
                 {
                   kind: 'paragraph',
-                  text: '一人で実装するより、各分野に強い人の能力を組み合わせる方が、より大きな価値を生み出せる場合がある。',
+                  text: '優秀なメンバーそれぞれの強みを掛け合わせることで、個人の実装だけでは届かない大きな成果を生み出したい。',
                 },
               ],
             },
             {
-              id: 'mgmt-pos-2',
-              label: '前向き：課題設定・検討の関与でも満足',
-              accent: 'amber',
-              part: '1',
+              id: 'mgmt-2',
+              label: '実装担当でなくても、課題設定と解決策の検討で成果に貢献したい',
               sections: [
                 {
                   kind: 'paragraph',
-                  text: '自分が必ずしも実装担当である必要はなく、課題設定や解決方法の検討だけに関わる形でも、課題が解決されるなら満足できる。',
+                  text: '自分がコードを書かなくても、適切な課題設定や解決アプローチの検討を通じて課題が解決されるなら高い満足感を得られる。',
                 },
               ],
             },
             {
-              id: 'mgmt-pos-3',
-              label: '前向き：技術と事業を橋渡しする',
-              accent: 'amber',
-              part: '1',
+              id: 'mgmt-3',
+              label: '技術と事業を橋渡しし、役割分担と意思決定を担う',
               sections: [
                 {
                   kind: 'paragraph',
-                  text: 'エンジニアとビジネスの両方を理解し、適切な役割分担や意思決定を通してチームの成果に貢献したい。',
+                  text: 'エンジニアリングとビジネスの両方の視点を持ち、チーム内の役割分担や優先順位の意思決定で成果を最大化したい。',
                 },
               ],
               relatedIds: ['q-3'],
             },
+          ],
+        },
+        {
+          id: 'choice-reality',
+          label: '報酬やLLMの変化も踏まえ、市場価値を広げたい',
+          sections: [
             {
-              id: 'mgmt-real-1',
-              label: '現実的：報酬の魅力と市場価値の拡大',
-              accent: 'amber',
-              part: '1',
-              sections: [
-                {
-                  kind: 'list',
-                  items: [
-                    '管理職の方が報酬面で魅力的に見えるという本音がある。',
-                    '自分の市場価値・選択肢を広げたい。',
-                  ],
-                },
-              ],
+              kind: 'paragraph',
+              text: '前向きなやりがいだけでなく、現実的な視点もキャリア選びの要因にある。管理職の方が報酬面で魅力的に見える本音があり、今後LLMが高品質なコードを書く時代を見据えると、実装力だけにキャリアを依存させることには危機感もある。もちろんマネジメントもAIの変化と無縁ではないため、不安から逃げるためではなく、市場価値と選択肢を広げながら価値を出せる立場を見極めたい。',
             },
+          ],
+          relatedIds: ['strength-honesty', 'q-7'],
+          children: [
             {
-              id: 'mgmt-real-2',
-              label: '現実的：LLM進化への不安（要再考）',
-              accent: 'amber',
-              part: '1',
+              id: 'real-1',
+              label: '報酬を高め、自分の市場価値と将来の選択肢を広げたい',
               sections: [
                 {
                   kind: 'paragraph',
-                  text: '今後LLMが高品質なコードを書くようになる可能性を考え、実装能力だけをキャリアの中心に据えることには不安がある。',
-                },
-                {
-                  kind: 'quote',
-                  text: 'ただし、管理職ならAIの影響を受けないとは限らない。この不安だけでキャリアを決めるべきかは考える余地がある。',
+                  text: '管理職の方が報酬面で魅力的に見えるという率直な本音と、将来のキャリアの選択肢を広げておきたいという現実的な狙いがある。',
                 },
               ],
-              relatedIds: ['open-4', 'review-4'],
             },
             {
-              id: 'mgmt-reserve',
-              label: '留保：肩書き目的でなく成果直結重視',
-              accent: 'amber',
-              part: '1',
+              id: 'real-2',
+              label: 'LLMの進化を見据え、実装力だけに閉じない軸を持つ',
               sections: [
                 {
-                  kind: 'list',
-                  items: [
-                    '管理職という肩書きそのものを欲しているわけではない。',
-                    'もし自分がエンジニアとして手を動かす方が成果に直結するなら、それでも構わない。',
-                  ],
+                  kind: 'paragraph',
+                  text: 'LLMが高品質なコードを書けるようになる変化を考え、実装能力だけを中心にするのではなく、課題設定やチーム連携を含めた価値の出し方を磨きたい。',
                 },
               ],
-              relatedIds: ['review-1'],
+            },
+            {
+              id: 'real-3',
+              label: 'AIの進化で管理職も変わる前提に立ち、不安だけで進路を決めない',
+              sections: [
+                {
+                  kind: 'paragraph',
+                  text: 'AIの進化によって開発だけでなくマネジメントの役割も変わっていく前提に立ち、防衛的な不安から逃げるのではなく「どこで価値を出せるか」を軸に選びたい。',
+                },
+              ],
+              relatedIds: ['strength-honesty'],
             },
           ],
         },
         {
           id: 'choice-other',
-          label: 'ほかの職種も検討余地あり',
-          sublabel: 'PdM・事業企画・DS・人事・営業',
-          accent: 'amber',
-          part: '1',
+          label: 'マネジメント以外の職種も視野に入れる',
           sections: [
             {
               kind: 'paragraph',
-              text: 'マネジメント以外にも、プロダクトマネジメント、事業企画、データサイエンス、人事、営業など、価値の生み出し方は複数ある。',
+              text: '価値を生み出す立場はエンジニアと管理職だけではない。プロダクトマネジメントや事業企画、データサイエンス、人事、営業など、課題の発見から解決まで関わり方は多様にある。視野を狭めず、自分の強みとやりがいが噛み合う役割を広く探りたい。',
             },
           ],
           relatedIds: ['q-1', 'q-3', 'q-4'],
@@ -996,25 +643,21 @@ export const CAREER_TREE = {
             {
               id: 'other-1',
               label: 'プロダクトマネジメント・事業企画',
-              accent: 'amber',
-              part: '1',
               sections: [
                 {
                   kind: 'paragraph',
-                  text: '技術と事業をつなぎ、課題設定やプロダクトの意思決定を担う役割として候補に挙げている。',
+                  text: '技術と事業をつなぎ、どの課題を解くかというプロダクトや事業の意思決定を担う選択肢。',
                 },
               ],
               relatedIds: ['q-3'],
             },
             {
               id: 'other-2',
-              label: 'データサイエンス・人事・営業など',
-              accent: 'amber',
-              part: '1',
+              label: 'データサイエンス・人事・営業などの他職種',
               sections: [
                 {
                   kind: 'paragraph',
-                  text: 'エンジニアとして入社した後の展開も含め、人事・データサイエンス・営業など他職種の可能性も開いている。',
+                  text: 'エンジニアとして経験を積んだ後の展開も含め、データサイエンス、人事、営業といった異なる職種で価値を出す可能性も視野に入れている。',
                 },
               ],
               relatedIds: ['q-1', 'q-4'],
@@ -1026,63 +669,43 @@ export const CAREER_TREE = {
     {
       id: 'branch-challenges',
       side: 'right',
-      label: '課題とメンターに聞きたいこと',
-      sublabel: '第1部 §2, §6, §9',
-      accent: 'rose',
-      part: '1',
-      badge: '質問全7問',
+      label: 'マネジメントを見据えた課題',
       sections: [
         {
           kind: 'paragraph',
-          title: '6. マネジメントに進むうえで感じている課題と、9. 質問リスト',
-          text: '現時点で言語化されている課題・問いと、メンターとの1on1で意見をもらいたい7つの質問をまとめています。',
+          text: '将来的にマネジメントやチームをリードする役割へ進むにあたって、いま自分の前に見えている3つの課題。',
         },
       ],
-      relatedIds: ['tactics-p1', 'open-points'],
+      relatedIds: ['choice-management', 'q-priority'],
       children: [
         {
           id: 'challenge-tech',
-          label: '課題① 技術的な信頼',
-          sublabel: '必要な技術理解の水準',
-          accent: 'rose',
-          part: '1',
+          label: '優秀なエンジニアから信頼される技術理解の水準',
           sections: [
             {
-              kind: 'list',
-              title: '6. マネジメントに進むうえで感じている課題 — 技術的な信頼',
-              items: [
-                '自分が専門性の高いエンジニアの立場なら、技術を理解している上司の方が信頼しやすいと思う。',
-                '技術的に優秀なメンバーと協働するためには、ある程度の技術力・知識が必要だと感じる。',
-                'ただし、誰よりも優れた実装者である必要があるのか、必要な理解の水準はどこなのかは分かっていない。',
-              ],
+              kind: 'paragraph',
+              text: '自分が専門性の高いエンジニアの立場なら、技術を理解している上司の方が信頼しやすいと感じる。優秀なメンバーと対等に議論し協働するには確かな技術力や知識が必要だが、チームで一番の実装者であるべきなのか、どの水準の理解が信頼につながるのかはまだ掴めていない。',
             },
           ],
           relatedIds: ['q-2'],
           children: [
             {
               id: 'ch-tech-1',
-              label: '技術を理解する上司の方が信頼しやすい',
-              accent: 'rose',
-              part: '1',
+              label: '技術を理解している上司の方が信頼しやすいという実感',
               sections: [
                 {
-                  kind: 'list',
-                  items: [
-                    '自分が専門性の高いエンジニアの立場なら、技術を理解している上司の方が信頼しやすいと思う。',
-                    '技術的に優秀なメンバーと協働するためには、ある程度の技術力・知識が必要だと感じる。',
-                  ],
+                  kind: 'paragraph',
+                  text: '専門性の高いエンジニアほど、技術の背景や難しさを分かっている相手と組みたいと感じるはずだと思っている。',
                 },
               ],
             },
             {
               id: 'ch-tech-2',
-              label: '必要な技術理解の水準が未把握',
-              accent: 'rose',
-              part: '1',
+              label: '最も優れた実装者である必要があるのか、求める水準が未把握',
               sections: [
                 {
                   kind: 'paragraph',
-                  text: '誰よりも優れた実装者である必要があるのか、必要な理解の水準はどこなのかは分かっていない。',
+                  text: '誰よりもコードが書ける必要があるのか、アーキテクチャや設計の議論ができる水準でよいのか、必要な技術的理解の基準を現場の視点で知りたい。',
                 },
               ],
               relatedIds: ['q-2'],
@@ -1090,546 +713,281 @@ export const CAREER_TREE = {
           ],
         },
         {
-          id: 'challenge-people',
-          label: '課題② 人・組織への働きかけ',
-          sublabel: '共感力 ≠ マネジメント能力',
-          accent: 'rose',
-          part: '1',
+          id: 'challenge-org',
+          label: '個性を尊重して方向性をそろえ、心理的安全性を築く力',
           sections: [
             {
-              kind: 'list',
-              title: '6. マネジメントに進むうえで感じている課題 — 人・組織への働きかけ',
-              items: [
-                'メンバーの専門性、個性、やりたいことを尊重しながら方向性をそろえる力が必要。',
-                '心理的安全性や円滑なコミュニケーションも重要だと考えている。',
-                '自分には、相手が感じている負担や言語化されていない気持ちを察しやすいという強みがあると感じる。',
-                'チーム開発では、その理解を踏まえつつ定量的な判断基準を提示し、対立していた意見を整理して目標達成につなげた。',
-                'ただし、共感力とマネジメント能力は同一ではない。今後も再現性を持ってチームに貢献できるかを検証したい。',
-                '技術力も対人スキルも単一の絶対的指標では測りづらく、どう成長・評価すべきかは悩んでいる。',
-              ],
+              kind: 'paragraph',
+              text: 'メンバー一人ひとりの専門性や個性、やりたいことを尊重しながら、チーム全体の方向性をそろえる力が求められる。安心して意見を交わせる心理的安全性や円滑なコミュニケーションを、日々の振る舞いとしてどう身につけていくかが課題だ。',
             },
           ],
-          relatedIds: ['exp-team', 'exp-school', 'q-6'],
+          relatedIds: ['exp-school', 'q-6'],
           children: [
             {
-              id: 'ch-ppl-1',
-              label: '個性を尊重し方向性をそろえる力',
-              accent: 'rose',
-              part: '1',
+              id: 'ch-org-1',
+              label: '専門性・個性・やりたいことを尊重しながら方向性をそろえる',
               sections: [
                 {
                   kind: 'paragraph',
-                  text: 'メンバーの専門性、個性、やりたいことを尊重しながら方向性をそろえる力が必要。',
+                  text: '多様な強みを持つメンバーの意欲を削がず、共通の目標に向かって力を合わせる進め方を磨きたい。',
                 },
               ],
             },
             {
-              id: 'ch-ppl-2',
-              label: '心理的安全性・対話の身につけ方',
-              accent: 'rose',
-              part: '1',
+              id: 'ch-org-2',
+              label: '心理的安全性と円滑なコミュニケーションを実践で身につける',
               sections: [
                 {
                   kind: 'paragraph',
-                  text: '心理的安全性や円滑なコミュニケーションも重要だと考えている（2. 課題・問い：「心理的安全性やコミュニケーションをどう身につけるか？」）。',
-                },
-              ],
-            },
-            {
-              id: 'ch-ppl-3',
-              label: '共感力≠マネジメント能力の再現性検証',
-              accent: 'rose',
-              part: '1',
-              sections: [
-                {
-                  kind: 'quote',
-                  text: 'ただし、共感力とマネジメント能力は同一ではない。今後も再現性を持ってチームに貢献できるかを検証したい。',
-                },
-              ],
-              relatedIds: ['exp-team', 'q-6'],
-            },
-            {
-              id: 'ch-ppl-4',
-              label: '単一指標がなく成長・評価に悩む',
-              accent: 'rose',
-              part: '1',
-              sections: [
-                {
-                  kind: 'paragraph',
-                  text: '技術力も対人スキルも単一の絶対的指標では測りづらく、どう成長・評価すべきかは悩んでいる。',
+                  text: 'メンバーが率直に意見や懸念を口にできる心理的安全性を、どのように作っていくべきかを学びたい。',
                 },
               ],
             },
           ],
         },
         {
-          id: 'challenge-core-q',
-          label: '根本の問い（価値定義・最適役割）',
-          sublabel: '第1部 §2（課題・問い）',
-          accent: 'rose',
-          part: '1',
+          id: 'challenge-eval',
+          label: '再現性の検証と、測りにくいスキルの成長・評価方法',
           sections: [
             {
-              kind: 'list',
-              title: '2. 価値観の構造 — 課題・問い',
-              items: [
-                '技術的に優秀な人から信頼されるには？',
-                '必要な技術的理解はどの程度か？',
-                '心理的安全性やコミュニケーションをどう身につけるか？',
-                '最大化したい「価値」をどう定義するか？',
-                '自分に最も適した役割はどれか？',
-              ],
+              kind: 'paragraph',
+              text: '相手の気持ちを察する力とチームを導くマネジメント能力は同じではない。インターンで対立を整理できた経験を一度きりで終わらせず、別の環境でも再現できるか試していきたい。また、技術力も対人スキルも単一の絶対指標では測りにくいため、どう成長を確かめ評価していくかにも悩んでいる。',
             },
           ],
-          relatedIds: ['open-points', 'q-1'],
+          relatedIds: ['exp-team', 'strength-honesty', 'q-6'],
           children: [
             {
-              id: 'ch-q-1',
-              label: '最大化したい「価値」の定義',
-              accent: 'rose',
-              part: '1',
+              id: 'ch-eval-1',
+              label: '共感と定量基準でチームを前進させる再現性を検証したい',
               sections: [
                 {
                   kind: 'paragraph',
-                  text: '最大化したい「価値」をどう定義するか？（ユーザー数、課題の深さ、事業成果、顧客満足のどれを重視するか）',
+                  text: '対人理解をベースにしつつ定量的な基準で合意をつくった経験を、異なるメンバーや条件の環境でも再現できるか確かめたい。',
                 },
               ],
-              relatedIds: ['open-3'],
+              relatedIds: ['exp-team'],
             },
             {
-              id: 'ch-q-2',
-              label: '自分に最も適した役割はどれか',
-              accent: 'rose',
-              part: '1',
+              id: 'ch-eval-2',
+              label: '単一の指標で測りにくい技術力と対人スキルの成長・評価に悩む',
               sections: [
                 {
                   kind: 'paragraph',
-                  text: '自分に最も適した役割はどれか？',
+                  text: '実装力も対人スキルも一つの数値で測りきれないため、自分が伸びているか・どこを伸ばすべきかをどう捉えるか迷いがある。',
                 },
               ],
-              relatedIds: ['q-1', 'q-6'],
-            },
-          ],
-        },
-        {
-          id: 'mentor-questions',
-          label: 'メンターに聞きたいこと（全7問）',
-          sublabel: '第1部 §9（★＝優先3問）',
-          accent: 'rose',
-          part: '1',
-          badge: '★ 優先3問あり',
-          sections: [
-            {
-              kind: 'list',
-              ordered: true,
-              title: '9. メンターに聞きたいこと',
-              items: [
-                '職種の選択肢：「自分のように、実装そのものよりも顧客の課題解決と価値の実現にやりがいを感じる人には、エンジニアやマネージャー以外にどんなキャリアが考えられますか？」',
-                '★ 技術力と信頼：「技術的に優秀なエンジニアをマネジメントする人には、どの水準の技術的理解が求められると思いますか？」',
-                '★ 仕事の実態：「エンジニアリングマネージャー、PdM、事業側の役割では、課題設定・意思決定・組織づくりへの関与がどう違いますか？」',
-                'キャリアの広がり：「エンジニアとして入社した後に、人事・データサイエンス・営業など異なる職種へ進む人には、どんな共通点がありますか？」',
-                '今から積むべき経験：「将来の選択肢を広く持つために、若手エンジニアのうちに優先して経験しておくべきことは何でしょうか？」',
-                '★ 自分の強みの活かし方：「相手の感情を汲み取りつつ、客観的な判断基準でチームを前に進めることに手応えがあります。この強みはどんな役割で活きると思いますか？」',
-                '現時点の仮説へのFB：「自分はマネジメントが価値を最大化する合理的な選択肢だと考えていますが、この考え方に見落としている点はありますか？」',
-              ],
-            },
-          ],
-          relatedIds: ['tactics-p1'],
-          children: [
-            {
-              id: 'q-1',
-              label: '1. 職種の選択肢',
-              sublabel: '課題解決志向のキャリア',
-              accent: 'rose',
-              part: '1',
-              sections: [
-                {
-                  kind: 'quote',
-                  title: '1. 職種の選択肢',
-                  text: '自分のように、実装そのものよりも顧客の課題解決と価値の実現にやりがいを感じる人には、エンジニアやマネージャー以外にどんなキャリアが考えられますか？',
-                },
-              ],
-              copyText: {
-                label: '質問1をコピー',
-                text: '自分のように、実装そのものよりも顧客の課題解決と価値の実現にやりがいを感じる人には、エンジニアやマネージャー以外にどんなキャリアが考えられますか？',
-              },
-              relatedIds: ['choice-other'],
-            },
-            {
-              id: 'q-2',
-              label: '★ 2. 技術力と信頼',
-              sublabel: '求められる技術理解の水準',
-              accent: 'rose',
-              part: '1',
-              priority: true,
-              badge: '優先質問',
-              sections: [
-                {
-                  kind: 'quote',
-                  title: '2. 技術力と信頼（優先質問）',
-                  text: '技術的に優秀なエンジニアをマネジメントする人には、どの水準の技術的理解が求められると思いますか？',
-                },
-              ],
-              copyText: {
-                label: '質問2をコピー',
-                text: '技術的に優秀なエンジニアをマネジメントする人には、どの水準の技術的理解が求められると思いますか？',
-              },
-              relatedIds: ['challenge-tech', 'tactics-p1'],
-            },
-            {
-              id: 'q-3',
-              label: '★ 3. 仕事の実態',
-              sublabel: 'EM・PdM・事業側の違い',
-              accent: 'rose',
-              part: '1',
-              priority: true,
-              badge: '優先質問',
-              sections: [
-                {
-                  kind: 'quote',
-                  title: '3. 仕事の実態（優先質問）',
-                  text: 'エンジニアリングマネージャー、PdM、事業側の役割では、課題設定・意思決定・組織づくりへの関与がどう違いますか？',
-                },
-              ],
-              copyText: {
-                label: '質問3をコピー',
-                text: 'エンジニアリングマネージャー、PdM、事業側の役割では、課題設定・意思決定・組織づくりへの関与がどう違いますか？',
-              },
-              relatedIds: ['choice-mgmt', 'choice-other', 'tactics-p1'],
-            },
-            {
-              id: 'q-4',
-              label: '4. キャリアの広がり',
-              sublabel: '他職種へ進む人の共通点',
-              accent: 'rose',
-              part: '1',
-              sections: [
-                {
-                  kind: 'quote',
-                  title: '4. キャリアの広がり',
-                  text: 'エンジニアとして入社した後に、人事・データサイエンス・営業など異なる職種へ進む人には、どんな共通点がありますか？',
-                },
-              ],
-              copyText: {
-                label: '質問4をコピー',
-                text: 'エンジニアとして入社した後に、人事・データサイエンス・営業など異なる職種へ進む人には、どんな共通点がありますか？',
-              },
-              relatedIds: ['other-2'],
-            },
-            {
-              id: 'q-5',
-              label: '5. 今から積むべき経験',
-              sublabel: '若手エンジニア期の優先事項',
-              accent: 'rose',
-              part: '1',
-              sections: [
-                {
-                  kind: 'quote',
-                  title: '5. 今から積むべき経験',
-                  text: '将来の選択肢を広く持つために、若手エンジニアのうちに優先して経験しておくべきことは何でしょうか？',
-                },
-              ],
-              copyText: {
-                label: '質問5をコピー',
-                text: '将来の選択肢を広く持つために、若手エンジニアのうちに優先して経験しておくべきことは何でしょうか？',
-              },
-              relatedIds: ['script-5'],
-            },
-            {
-              id: 'q-6',
-              label: '★ 6. 自分の強みの活かし方',
-              sublabel: '対人理解×客観的判断基準',
-              accent: 'rose',
-              part: '1',
-              priority: true,
-              badge: '優先質問',
-              sections: [
-                {
-                  kind: 'quote',
-                  title: '6. 自分の強みの活かし方（優先質問）',
-                  text: '相手の感情を汲み取りつつ、客観的な判断基準でチームを前に進めることに手応えがあります。この強みはどんな役割で活きると思いますか？',
-                },
-              ],
-              copyText: {
-                label: '質問6をコピー',
-                text: '相手の感情を汲み取りつつ、客観的な判断基準でチームを前に進めることに手応えがあります。この強みはどんな役割で活きると思いますか？',
-              },
-              relatedIds: ['exp-team', 'strength-bg', 'review-2', 'tactics-p1'],
-            },
-            {
-              id: 'q-7',
-              label: '7. 現時点の仮説へのFB',
-              sublabel: 'マネジメント合理性の見落とし',
-              accent: 'rose',
-              part: '1',
-              sections: [
-                {
-                  kind: 'quote',
-                  title: '7. 現時点の仮説へのFB',
-                  text: '自分はマネジメントが価値を最大化する合理的な選択肢だと考えていますが、この考え方に見落としている点はありますか？',
-                },
-              ],
-              copyText: {
-                label: '質問7をコピー',
-                text: '自分はマネジメントが価値を最大化する合理的な選択肢だと考えていますが、この考え方に見落としている点はありますか？',
-              },
-              relatedIds: ['choice-mgmt', 'review-1'],
             },
           ],
         },
       ],
     },
     {
-      id: 'branch-1on1-review',
+      id: 'branch-1on1',
       side: 'right',
-      label: '1on1の実践と客観レビュー',
-      sublabel: '第1部 §8 ＆ 第2部 §1, §2',
-      accent: 'moss',
-      part: 'both',
-      badge: '第1部§8 / 第2部',
+      label: '1on1で相談したいことと進め方',
       sections: [
         {
           kind: 'paragraph',
-          title: '1on1本番での伝え方と客観フィードバック',
-          text: '第1部§8の「1on1で伝える話し方の例」と、第2部全体の「客観的レビュー（強み・一貫性）」「1on1本番を実りあるものにする活用ポイント」をまとめています。',
+          text: '限られた1on1の時間の中で、冒頭の伝え方から優先して相談したい3つの問い、さらに時間が許せば聞きたい論点まで整理している。',
         },
       ],
-      relatedIds: ['core-one-liner', 'mentor-questions'],
+      relatedIds: ['root', 'branch-challenges'],
       children: [
         {
-          id: 'script-overview',
-          label: '1on1で伝える話し方の例',
-          sublabel: '第1部 §8（6段落全文）',
-          accent: 'moss',
-          part: '1',
-          badge: '第1部 / コピー可',
+          id: 'q-priority',
+          label: 'まず相談したい3つの問い',
           sections: [
             {
-              kind: 'quote',
-              title: '8. 1on1で伝える話し方の例',
-              text: [
-                '自分は、誰かの抱えている課題を解決して、その人の体験が良くなったと実感できることに一番やりがいを感じます。たとえば韓国の友人との言葉の壁を解消するためにDiscordのリアルタイム翻訳Botを作った経験や、インターンで自分の関わったプロダクトへのユーザーの反応を見られた経験が印象に残っています。',
-                'そのため、実装すること自体に強くこだわっているわけではなく、課題の発見や解決策の検討、チームでの実現なども含めて、結果としてより大きな価値を生み出せる役割を担いたいと思っています。',
-                '新卒では、これまでの経験やスキルを活かせるエンジニアを志望しています。一方、長期的には、技術とビジネスの両方を理解した上で、専門性の高い人たちの力を引き出せるマネジメントにも魅力を感じています。ただ、それが絶対の目標というわけではありません。',
-                'また、過去に不登校だった経験もあってか、相手が何に悩んでいるのか、どんなことを負担に感じているのかを察することは、自分の強みだと感じています。実際に別のインターンのチーム開発では、技術力の高いメンバーのやりたいことが対立して進捗が止まった際に、意向を整理し、工数や期待できる価値を比較する判断基準を示して、納得感を持って優先順位を決められるようにしました。結果としてチームの目標を達成できた経験があります。',
-                'こうした対人理解と合理的な判断を組み合わせる強みも、チームの価値を高めるために活かせるのではないかと考えています。',
-                'まだ自分にとって最も適したキャリアが何なのかは模索中です。今の考え方を踏まえて、ほかにどのような職種やキャリアの選択肢があり得るのか、またそのために今からどのような経験を積むべきか、意見を伺いたいです。',
-              ].join('\n\n'),
+              kind: 'paragraph',
+              text: '30分〜1時間の1on1ですべてを深掘りするのは難しいため、いまの迷いと自分の強みに直結する3つの問いを軸にして対話を深めたい。',
             },
           ],
-          copyText: {
-            label: '話し方の例をコピー',
-            text: [
-              '自分は、誰かの抱えている課題を解決して、その人の体験が良くなったと実感できることに一番やりがいを感じます。たとえば韓国の友人との言葉の壁を解消するためにDiscordのリアルタイム翻訳Botを作った経験や、インターンで自分の関わったプロダクトへのユーザーの反応を見られた経験が印象に残っています。',
-              'そのため、実装すること自体に強くこだわっているわけではなく、課題の発見や解決策の検討、チームでの実現なども含めて、結果としてより大きな価値を生み出せる役割を担いたいと思っています。',
-              '新卒では、これまでの経験やスキルを活かせるエンジニアを志望しています。一方、長期的には、技術とビジネスの両方を理解した上で、専門性の高い人たちの力を引き出せるマネジメントにも魅力を感じています。ただ、それが絶対の目標というわけではありません。',
-              'また、過去に不登校だった経験もあってか、相手が何に悩んでいるのか、どんなことを負担に感じているのかを察することは、自分の強みだと感じています。実際に別のインターンのチーム開発では、技術力の高いメンバーのやりたいことが対立して進捗が止まった際に、意向を整理し、工数や期待できる価値を比較する判断基準を示して、納得感を持って優先順位を決められるようにしました。結果としてチームの目標を達成できた経験があります。',
-              'こうした対人理解と合理的な判断を組み合わせる強みも、チームの価値を高めるために活かせるのではないかと考えています。',
-              'まだ自分にとって最も適したキャリアが何なのかは模索中です。今の考え方を踏まえて、ほかにどのような職種やキャリアの選択肢があり得るのか、またそのために今からどのような経験を積むべきか、意見を伺いたいです。',
-            ].join('\n\n'),
-          },
-          relatedIds: ['core-one-liner', 'tactics-p3'],
+          relatedIds: ['branch-challenges', 'strength-core'],
           children: [
             {
-              id: 'script-1',
-              label: '導入：課題解決・体験向上＋原体験①②',
-              accent: 'moss',
-              part: '1',
+              id: 'q-2',
+              label: '優秀なエンジニアを導くのに必要な技術理解の水準',
               sections: [
                 {
                   kind: 'quote',
-                  text: '自分は、誰かの抱えている課題を解決して、その人の体験が良くなったと実感できることに一番やりがいを感じます。たとえば韓国の友人との言葉の壁を解消するためにDiscordのリアルタイム翻訳Botを作った経験や、インターンで自分の関わったプロダクトへのユーザーの反応を見られた経験が印象に残っています。',
+                  text: '技術的に優秀なエンジニアをマネジメントする人には、どの水準の技術的理解が求められると思いますか？',
                 },
               ],
+              copyText: {
+                label: '質問をコピー',
+                text: '技術的に優秀なエンジニアをマネジメントする人には、どの水準の技術的理解が求められると思いますか？',
+              },
+              relatedIds: ['challenge-tech'],
             },
             {
-              id: 'script-2',
-              label: '立場：実装に固執せず大きな価値の役割へ',
-              accent: 'moss',
-              part: '1',
+              id: 'q-3',
+              label: 'EM・PdM・事業側での課題設定や意思決定の違い',
               sections: [
                 {
                   kind: 'quote',
-                  text: 'そのため、実装すること自体に強くこだわっているわけではなく、課題の発見や解決策の検討、チームでの実現なども含めて、結果としてより大きな価値を生み出せる役割を担いたいと思っています。',
+                  text: 'エンジニアリングマネージャー、PdM、事業側の役割では、課題設定・意思決定・組織づくりへの関与がどう違いますか？',
                 },
               ],
+              copyText: {
+                label: '質問をコピー',
+                text: 'エンジニアリングマネージャー、PdM、事業側の役割では、課題設定・意思決定・組織づくりへの関与がどう違いますか？',
+              },
+              relatedIds: ['choice-management', 'choice-other'],
             },
             {
-              id: 'script-3',
-              label: 'キャリア像：新卒エンジニア→長期的管理職',
-              accent: 'moss',
-              part: '1',
+              id: 'q-6',
+              label: '対人理解と客観的な判断基準が活きる役割',
               sections: [
                 {
                   kind: 'quote',
-                  text: '新卒では、これまでの経験やスキルを活かせるエンジニアを志望しています。一方、長期的には、技術とビジネスの両方を理解した上で、専門性の高い人たちの力を引き出せるマネジメントにも魅力を感じています。ただ、それが絶対の目標というわけではありません。',
+                  text: '相手の感情を汲み取りつつ、客観的な判断基準でチームを前に進めることに手応えがあります。この強みはどんな役割で活きると思いますか？',
                 },
               ],
-            },
-            {
-              id: 'script-4',
-              label: '強みと根拠：不登校経験×定量比較で対立整理',
-              accent: 'moss',
-              part: '1',
-              sections: [
-                {
-                  kind: 'quote',
-                  text: 'また、過去に不登校だった経験もあってか、相手が何に悩んでいるのか、どんなことを負担に感じているのかを察することは、自分の強みだと感じています。実際に別のインターンのチーム開発では、技術力の高いメンバーのやりたいことが対立して進捗が止まった際に、意向を整理し、工数や期待できる価値を比較する判断基準を示して、納得感を持って優先順位を決められるようにしました。結果としてチームの目標を達成できた経験があります。\n\nこうした対人理解と合理的な判断を組み合わせる強みも、チームの価値を高めるために活かせるのではないかと考えています。',
-                },
-              ],
-            },
-            {
-              id: 'script-5',
-              label: '相談：他職種の選択肢と今から積む経験',
-              accent: 'moss',
-              part: '1',
-              sections: [
-                {
-                  kind: 'quote',
-                  text: 'まだ自分にとって最も適したキャリアが何なのかは模索中です。今の考え方を踏まえて、ほかにどのような職種やキャリアの選択肢があり得るのか、またそのために今からどのような経験を積むべきか、意見を伺いたいです。',
-                },
-              ],
-              relatedIds: ['q-1', 'q-5'],
+              copyText: {
+                label: '質問をコピー',
+                text: '相手の感情を汲み取りつつ、客観的な判断基準でチームを前に進めることに手応えがあります。この強みはどんな役割で活きると思いますか？',
+              },
+              relatedIds: ['exp-team', 'strength-core'],
             },
           ],
         },
         {
-          id: 'review-strengths',
-          label: '客観的レビュー：優れている点',
-          sublabel: '第2部 §1（強み・一貫性4点）',
-          accent: 'moss',
-          part: '2',
-          badge: '第2部',
+          id: 'q-more',
+          label: '時間があれば聞いてみたい問い',
           sections: [
             {
               kind: 'paragraph',
-              title: '第2部 1. この整理の優れている点（強み・一貫性）',
-              text: '第1部のキャリア観の整理を客観的に評価した4つの強み・一貫性のポイントです。',
+              text: '3つの問いを深めたあと、会話の流れや残り時間に合わせて職種の広がりや若手のうちに積むべき経験、仮説へのフィードバックも伺いたい。',
             },
           ],
           children: [
             {
-              id: 'review-1',
-              label: '① 「管理職志向」から「価値最大化手段」へ昇華',
-              accent: 'moss',
-              part: '2',
+              id: 'q-1',
+              label: '課題解決志向に合う、エンジニアや管理職以外のキャリア',
               sections: [
                 {
-                  kind: 'paragraph',
-                  title: '① 「管理職になりたい」から「価値最大化のための手段」への昇華',
-                  text: '役職や職種を目的にせず、「誰かの課題が解決され、価値が届くこと」を軸に据え、管理職はそのための有力な選択肢の一つと位置づけられています。この整理によって、「手段を選ばないこと」と「管理職志向」の間の論理的な矛盾がきれいに解消されています。',
+                  kind: 'quote',
+                  text: '自分のように、実装そのものよりも顧客の課題解決と価値の実現にやりがいを感じる人には、エンジニアやマネージャー以外にどんなキャリアが考えられますか？',
                 },
               ],
-              relatedIds: ['core-conclusion-3', 'mgmt-reserve', 'open-5'],
+              copyText: {
+                label: '質問をコピー',
+                text: '自分のように、実装そのものよりも顧客の課題解決と価値の実現にやりがいを感じる人には、エンジニアやマネージャー以外にどんなキャリアが考えられますか？',
+              },
+              relatedIds: ['choice-other', 'open-3'],
             },
             {
-              id: 'review-2',
-              label: '② 「共感 × 合理的な判断基準」という武器の言語化',
-              accent: 'moss',
-              part: '2',
+              id: 'q-4',
+              label: 'エンジニアから人事・データサイエンス・営業へ進む人の共通点',
               sections: [
                 {
-                  kind: 'paragraph',
-                  title: '② 「共感 × 合理的な判断基準」という具体的な武器の言語化',
-                  text: 'チーム開発のエピソードにおいて、単に意見を折衷するのではなく、各自の希望を汲み取ったうえで「工数と期待できる価値を定量的な観点で比較」し、納得感を持って優先順位を決めた点が具体化されています。専門性の高いエンジニアは感情論だけでは動きにくいからこそ、対人理解と客観的基準を両立できた経験は、現場のマネージャーやPdMに求められる資質そのものです。',
+                  kind: 'quote',
+                  text: 'エンジニアとして入社した後に、人事・データサイエンス・営業など異なる職種へ進む人には、どんな共通点がありますか？',
                 },
               ],
-              relatedIds: ['exp-team', 'str-3', 'q-6'],
+              copyText: {
+                label: '質問をコピー',
+                text: 'エンジニアとして入社した後に、人事・データサイエンス・営業など異なる職種へ進む人には、どんな共通点がありますか？',
+              },
+              relatedIds: ['other-2'],
             },
             {
-              id: 'review-3',
-              label: '③ 原体験④の誠実で的確な位置づけ',
-              accent: 'moss',
-              part: '2',
+              id: 'q-5',
+              label: '将来の選択肢を広げるため若手のうちに積むべき経験',
               sections: [
                 {
-                  kind: 'paragraph',
-                  title: '③ 原体験④（不登校経験と対人理解）の誠実で的確な位置づけ',
-                  text: '過去の不登校経験から、相手の表面に出ていない負担や悩みを想像しやすいと感じている点を、「人が好きだから」ではなく「チームの協働と成果につなげられる可能性」として整理できています。また、経験と強みの因果関係を断定しすぎず、本人が感じているつながりとして表現しているバランス感覚も非常に優れています。',
+                  kind: 'quote',
+                  text: '将来の選択肢を広く持つために、若手エンジニアのうちに優先して経験しておくべきことは何でしょうか？',
                 },
               ],
-              relatedIds: ['exp-school', 'str-1'],
+              copyText: {
+                label: '質問をコピー',
+                text: '将来の選択肢を広く持つために、若手エンジニアのうちに優先して経験しておくべきことは何でしょうか？',
+              },
+              relatedIds: ['talk-script'],
             },
             {
-              id: 'review-4',
-              label: '④ メタ認知と留保のバランス',
-              accent: 'moss',
-              part: '2',
+              id: 'q-7',
+              label: 'マネジメントを合理的と見る今の仮説への見落とし',
               sections: [
                 {
-                  kind: 'paragraph',
-                  title: '④ メタ認知と留保のバランス',
-                  text: '報酬面やLLMの進化に対する不安といった本音を隠さず整理しつつも、「管理職ならAIの影響を受けないとは限らない」「共感力とマネジメント能力は同一ではない」「まだ断定しない」と一歩引いて客観視できており、メンターから見ても非常に誠実で対話しやすいスタンスになっています。',
+                  kind: 'quote',
+                  text: '自分はマネジメントが価値を最大化する合理的な選択肢だと考えていますが、この考え方に見落としている点はありますか？',
                 },
               ],
-              relatedIds: ['open-points', 'mgmt-real-2', 'ch-ppl-3'],
+              copyText: {
+                label: '質問をコピー',
+                text: '自分はマネジメントが価値を最大化する合理的な選択肢だと考えていますが、この考え方に見落としている点はありますか？',
+              },
+              relatedIds: ['choice-management', 'strength-honesty'],
             },
           ],
         },
         {
-          id: 'tactics-1on1',
-          label: '1on1本番の活用ポイント',
-          sublabel: '第2部 §2（3つの実践ポイント）',
-          accent: 'moss',
-          part: '2',
-          badge: '第2部',
+          id: 'talk-flow',
+          label: '冒頭は一文の結論から話し、会話の中で広げる',
           sections: [
             {
               kind: 'paragraph',
-              title: '第2部 2. 1on1本番をさらに実りあるものにするための活用ポイント',
-              text: '限られた1on1の時間（30分〜1時間）で対話を深めるための3つの実践ポイントです。',
+              text: '最初から長文を一気に話し切るのではなく、まず一文の結論だけを共有して会話のキャッチボールから入りたい。メンターの反応を見ながら、チーム開発での対立整理や不登校経験に根ざした対人理解、そして感謝やレビューが見えにくい領域への迷いを自然に補足していく。',
             },
           ],
+          relatedIds: ['root', 'open-1'],
           children: [
             {
-              id: 'tactics-p1',
-              label: 'ポイント① 質問は②③⑥の2〜3個に絞って優先順位',
-              accent: 'moss',
-              part: '2',
+              id: 'talk-oneliner',
+              label: '一文で伝える結論',
               sections: [
                 {
-                  kind: 'paragraph',
-                  title: 'ポイント①：質問は「絶対に聞きたい2〜3個」に優先順位をつけておく',
-                  text: 'セクション9の質問はどれも鋭いですが、1on1が30分〜1時間だとすべてを深掘りするのは時間的に厳しくなりがちです。特に今のモヤモヤや強みに直結する以下の3つを軸にし、残りは話の流れで聞く予備にしておくと議論が深まります。',
-                },
-                {
-                  kind: 'list',
-                  items: [
-                    '② 技術力と信頼（どの水準の技術的理解が求められるか）',
-                    '③ 仕事の実態（EM、PdM、事業側の関与の違い）',
-                    '⑥ 自分の強みの活かし方（対人理解×客観的判断基準がどんな役割で活きるか）',
-                  ],
+                  kind: 'quote',
+                  text: CAREER_META.oneLiner,
                 },
               ],
-              relatedIds: ['q-2', 'q-3', 'q-6'],
+              copyText: {
+                label: '一文まとめをコピー',
+                text: CAREER_META.oneLiner,
+              },
+              relatedIds: ['root'],
             },
             {
-              id: 'tactics-p2',
-              label: 'ポイント② 感謝やレビューが見えにくい領域も話題に',
-              accent: 'moss',
-              part: '2',
+              id: 'talk-script',
+              label: '全体を通して話すときの流れ',
               sections: [
                 {
-                  kind: 'paragraph',
-                  title: 'ポイント②：「感謝やレビューが見えにくい領域」への感覚も話題に出してみる',
-                  text: 'セクション7にある「感謝やレビューがない状況でも同じ喜びを感じるかはまだ分からない」という気づきは、今後の配属やキャリア（ユーザーに近いプロダクト側か、基盤・インフラ側か）を選ぶ上で本質的な分岐点になります。ここをそのままメンターにぶつけてみると、現場ならではのリアルな視点が返ってくるはずです。',
+                  kind: 'quote',
+                  text: [
+                    '自分は、誰かの抱えている課題を解決して、その人の体験が良くなったと実感できることに一番やりがいを感じます。たとえば韓国の友人との言葉の壁を解消するためにDiscordのリアルタイム翻訳Botを作った経験や、インターンで自分の関わったプロダクトへのユーザーの反応を見られた経験が印象に残っています。',
+                    'そのため、実装すること自体に強くこだわっているわけではなく、課題の発見や解決策の検討、チームでの実現なども含めて、結果としてより大きな価値を生み出せる役割を担いたいと思っています。',
+                    '新卒では、これまでの経験やスキルを活かせるエンジニアを志望しています。一方、長期的には、技術とビジネスの両方を理解した上で、専門性の高い人たちの力を引き出せるマネジメントにも魅力を感じています。ただ、それが絶対の目標というわけではありません。',
+                    'また、過去に不登校だった経験もあってか、相手が何に悩んでいるのか、どんなことを負担に感じているのかを察することは、自分の強みだと感じています。実際に別のインターンのチーム開発では、技術力の高いメンバーのやりたいことが対立して進捗が止まった際に、意向を整理し、工数や期待できる価値を比較する判断基準を示して、納得感を持って優先順位を決められるようにしました。結果としてチームの目標を達成できた経験があります。',
+                    'こうした対人理解と合理的な判断を組み合わせる強みも、チームの価値を高めるために活かせるのではないかと考えています。',
+                    'まだ自分にとって最も適したキャリアが何なのかは模索中です。今の考え方を踏まえて、ほかにどのような職種やキャリアの選択肢があり得るのか、またそのために今からどのような経験を積むべきか、意見を伺いたいです。',
+                  ].join('\n\n'),
                 },
               ],
-              relatedIds: ['open-2', 'exp-media'],
+              copyText: {
+                label: '話し方の例をコピー',
+                text: [
+                  '自分は、誰かの抱えている課題を解決して、その人の体験が良くなったと実感できることに一番やりがいを感じます。たとえば韓国の友人との言葉の壁を解消するためにDiscordのリアルタイム翻訳Botを作った経験や、インターンで自分の関わったプロダクトへのユーザーの反応を見られた経験が印象に残っています。',
+                  'そのため、実装すること自体に強くこだわっているわけではなく、課題の発見や解決策の検討、チームでの実現なども含めて、結果としてより大きな価値を生み出せる役割を担いたいと思っています。',
+                  '新卒では、これまでの経験やスキルを活かせるエンジニアを志望しています。一方、長期的には、技術とビジネスの両方を理解した上で、専門性の高い人たちの力を引き出せるマネジメントにも魅力を感じています。ただ、それが絶対の目標というわけではありません。',
+                  'また、過去に不登校だった経験もあってか、相手が何に悩んでいるのか、どんなことを負担に感じているのかを察することは、自分の強みだと感じています。実際に別のインターンのチーム開発では、技術力の高いメンバーのやりたいことが対立して進捗が止まった際に、意向を整理し、工数や期待できる価値を比較する判断基準を示して、納得感を持って優先順位を決められるようにしました。結果としてチームの目標を達成できた経験があります。',
+                  'こうした対人理解と合理的な判断を組み合わせる強みも、チームの価値を高めるために活かせるのではないかと考えています。',
+                  'まだ自分にとって最も適したキャリアが何なのかは模索中です。今の考え方を踏まえて、ほかにどのような職種やキャリアの選択肢があり得るのか、またそのために今からどのような経験を積むべきか、意見を伺いたいです。',
+                ].join('\n\n'),
+              },
+              relatedIds: ['talk-oneliner', 'q-5'],
             },
             {
-              id: 'tactics-p3',
-              label: 'ポイント③ 冒頭は一文・結論で区切りキャッチボール',
-              accent: 'moss',
-              part: '2',
+              id: 'talk-blindspot',
+              label: '感謝やレビューが見えにくい領域のリアルを聞く',
               sections: [
                 {
                   kind: 'paragraph',
-                  title: 'ポイント③：冒頭の共有は「会話のキャッチボール」を意識して区切る',
-                  text: 'セクション8の「話し方の例」は内容が充実しているため、一気にすべて話し切るよりも、まずはセクション10の「一文で伝えるなら」や結論部分を共有し、メンターの反応を見ながら原体験③・④を補足していく形にすると、より自然な対話になりやすいです。',
+                  text: 'ユーザーに近いプロダクト開発か、基盤・インフラのように反応が見えにくい領域かで、自分のやりがいがどう変わるかは今後の配属やキャリアの大きな分岐点になる。現場で働くメンターから見たリアルな手応えも聞いてみたい。',
                 },
               ],
-              relatedIds: ['core-one-liner', 'script-overview', 'exp-team', 'exp-school'],
+              relatedIds: ['open-1', 'exp-media'],
             },
           ],
         },

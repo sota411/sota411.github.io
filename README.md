@@ -161,9 +161,9 @@ SHIG の [33](https://www.sociomedia.co.jp/9323) を3方向・セクション名
 
 ## キャリア観マインドマップ（`/mycareer/`）
 
-`mycareer/index.html`、`mycareer.css`、`mycareer.js`、`mycareer-data.js` で構成する、1on1共有向けのインタラクティブ・マインドマップです。外部CDNや外部JSライブラリは使わず、ポートフォリオと共通の書体・配色で実装しています。`<meta name="robots" content="noindex, nofollow">` を設定し、トップページからはリンクしていません。
+`mycareer/index.html`、`mycareer.css`、`mycareer.js`、`mycareer-data.js` で構成する、1on1共有向けのインタラクティブ・マインドマップです。外部CDNや外部JSライブラリは使わず、ポートフォリオと共通の紙面背景（`#f7f7f5`）・書体に単一のインクブルーアクセントと統一SVGアイコンを合わせた構成にしています。`<meta name="robots" content="noindex, nofollow">` を設定し、トップページからはリンクしていません。
 
-上記のローカルサーバーを起動すると、`http://127.0.0.1:8765/mycareer/` で確認できます。ブラウザの操作・重なり・表示幅の検証は次のコマンドで実行できます。
+上記のローカルサーバーを起動すると、`http://127.0.0.1:8765/mycareer/` で確認できます。ブラウザの操作・思考パス強調・重なり・表示幅の検証は次のコマンドで実行できます。
 
 ```bash
 playwright-cli -s=mycareer open http://127.0.0.1:8765/mycareer/

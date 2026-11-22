@@ -1,12 +1,25 @@
-import { CAREER_META, CAREER_TREE } from './mycareer-data.js';
+import { CAREER_TREE } from './mycareer-data.js';
 
-const COL_GAP = 82;
-const ROW_GAP = 14;
-const BRANCH_GAP = 32;
-const WORLD_PADDING = 120;
-const FIT_MARGIN = 36;
+const COL_GAP = 80;
+const ROW_GAP = 16;
+const BRANCH_GAP = 36;
+const WORLD_PADDING = 128;
+const FIT_MARGIN = 40;
 const MIN_SCALE = 0.25;
 const MAX_SCALE = 2.0;
+
+const SVG_NS = 'http://www.w3.org/2000/svg';
+const ICON_PATHS = {
+  minus: ['M5 12h14'],
+  chevronRight: ['m9 18 6-6-6-6'],
+  arrowRight: ['M5 12h14', 'm12 5 7 7-7 7'],
+  arrowUpRight: ['M7 17 17 7', 'M7 7h10v10'],
+  copy: [
+    'M9 9h10v10H9z',
+    'M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1',
+  ],
+  check: ['M20 6 9 17l-5-5'],
+};
 
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const mobileMedia = window.matchMedia('(max-width: 960px)');
@@ -29,24 +42,43 @@ const searchEmptyEl = document.querySelector('#search-empty');
 const searchEmptyResetBtn = document.querySelector('#search-empty-reset');
 const overviewBtn = document.querySelector('#btn-collapse-overview');
 const expandAllBtn = document.querySelector('#btn-expand-all');
-const partButtons = [...document.querySelectorAll('.seg-btn[data-part]')];
 const zoomOutBtn = document.querySelector('#zoom-out');
 const zoomResetBtn = document.querySelector('#zoom-reset');
 const zoomInBtn = document.querySelector('#zoom-in');
 const fitViewBtn = document.querySelector('#fit-view');
 const focusSelectedBtn = document.querySelector('#focus-selected');
 
-/** Indexing structures built once from CAREER_TREE */
 const nodeMap = new Map();
 const parentMap = new Map();
 const depthMap = new Map();
 const sideMap = new Map();
 const searchTextMap = new Map();
-const partPresenceMap = new Map();
 const allNodeIds = [];
 
+function createSvgIcon(name) {
+  const svg = document.createElementNS(SVG_NS, 'svg');
+  svg.setAttribute('class', 'ui-icon');
+  svg.setAttribute('width', '16');
+  svg.setAttribute('height', '16');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('fill', 'none');
+  svg.setAttribute('stroke', 'currentColor');
+  svg.setAttribute('stroke-width', '1.5');
+  svg.setAttribute('stroke-linecap', 'round');
+  svg.setAttribute('stroke-linejoin', 'round');
+  svg.setAttribute('aria-hidden', 'true');
+
+  for (const d of ICON_PATHS[name] || []) {
+    const path = document.createElementNS(SVG_NS, 'path');
+    path.setAttribute('d', d);
+    svg.append(path);
+  }
+  return svg;
+}
+
 function extractSearchableText(node) {
-  const chunks = [node.label, node.sublabel || '', node.badge || ''];
+  const chunks = [node.label];
+  if (node.copyText?.text) chunks.push(node.copyText.text);
   if (Array.isArray(node.sections)) {
     for (const sec of node.sections) {
       if (sec.title) chunks.push(sec.title);
@@ -74,21 +106,11 @@ function indexTree(node, parentId, depth, inheritedSide) {
   searchTextMap.set(node.id, extractSearchableText(node));
   allNodeIds.push(node.id);
 
-  const presence = {
-    has1: node.part === '1' || node.part === 'both',
-    has2: node.part === '2' || node.part === 'both',
-  };
-
   if (Array.isArray(node.children)) {
     for (const child of node.children) {
-      const childPresence = indexTree(child, node.id, depth + 1, side);
-      if (childPresence.has1) presence.has1 = true;
-      if (childPresence.has2) presence.has2 = true;
+      indexTree(child, node.id, depth + 1, side);
     }
   }
-
-  partPresenceMap.set(node.id, presence);
-  return presence;
 }
 
 indexTree(CAREER_TREE, null, 0, 'center');
@@ -130,20 +152,12 @@ function expandAncestors(id, targetSet) {
   }
 }
 
-function nodeMatchesPart(id, part) {
-  if (part === 'all') return true;
-  const presence = partPresenceMap.get(id);
-  if (!presence) return true;
-  return part === '1' ? presence.has1 : presence.has2;
-}
-
 const initialHashId = decodeURIComponent(window.location.hash.replace(/^#/, ''));
 const initialSelectedId = nodeMap.has(initialHashId) ? initialHashId : 'root';
 
 const state = {
   expandedIds: getDefaultExpandedIds(),
   selectedId: initialSelectedId,
-  partFilter: 'all',
   searchQuery: '',
   matchedIds: new Set(),
   panelOpen: !mobileMedia.matches || Boolean(initialHashId && nodeMap.has(initialHashId)),
@@ -151,7 +165,6 @@ const state = {
   view: { x: 0, y: 0, scale: 1 },
   positions: new Map(),
   contentBounds: { minX: 0, minY: 0, maxX: 0, maxY: 0 },
-  worldSize: { width: 1200, height: 800 },
   visibleIds: [],
 };
 
@@ -261,11 +274,9 @@ function getVisibleChildren(node) {
   return node.children;
 }
 
-function buildNodeElement(node, depth, side) {
+function buildNodeElement(node, depth, side, activeChain) {
   const wrap = createEl('div', `node-wrap depth-${Math.min(depth, 3)} side-${side}`);
   wrap.dataset.id = node.id;
-  wrap.dataset.accent = node.accent || 'ink';
-  wrap.dataset.part = node.part || 'both';
   wrap.setAttribute('role', 'treeitem');
   wrap.setAttribute('aria-level', String(depth + 1));
 
@@ -276,32 +287,18 @@ function buildNodeElement(node, depth, side) {
   }
   wrap.setAttribute('aria-selected', String(node.id === state.selectedId));
 
-  if (node.priority) wrap.classList.add('is-priority');
   if (node.id === state.selectedId) wrap.classList.add('is-selected');
+  if (activeChain.has(node.id)) wrap.classList.add('is-active-path');
 
   const matchesSearch = state.matchedIds.has(node.id);
   const hasSearch = state.searchQuery.length > 0;
-  const matchesPart = nodeMatchesPart(node.id, state.partFilter);
-
   if (matchesSearch) wrap.classList.add('is-match');
-  if ((hasSearch && !matchesSearch) || (!hasSearch && !matchesPart)) {
-    wrap.classList.add('is-dimmed');
-  }
+  if (hasSearch && !matchesSearch) wrap.classList.add('is-dimmed');
 
   const card = createEl('button', 'node-card');
   card.type = 'button';
   card.dataset.nodeBtn = node.id;
-
-  if (node.badge) {
-    const topRow = createEl('span', 'node-top-row');
-    topRow.append(createEl('span', 'node-badge', node.badge));
-    card.append(topRow);
-  }
-
   card.append(createEl('span', 'node-title', node.label));
-  if (node.sublabel) {
-    card.append(createEl('span', 'node-sub', node.sublabel));
-  }
 
   card.addEventListener('click', (event) => {
     if (suppressNextClick) {
@@ -316,15 +313,16 @@ function buildNodeElement(node, depth, side) {
   wrap.append(card);
 
   if (hasChildren && depth > 0) {
-    const toggle = createEl(
-      'button',
-      'node-toggle',
-      isExpanded ? '−' : `+${node.children.length}`,
-    );
+    const toggle = createEl('button', 'node-toggle');
     toggle.type = 'button';
+    if (isExpanded) {
+      toggle.append(createSvgIcon('minus'));
+    } else {
+      toggle.textContent = String(node.children.length);
+    }
     toggle.setAttribute(
       'aria-label',
-      `${node.label}の子項目を${isExpanded ? '折りたたむ' : '展開する'}（${node.children.length}件）`,
+      `${node.label}の下位項目を${isExpanded ? '閉じる' : '開く'}（${node.children.length}件）`,
     );
     toggle.addEventListener('click', (event) => {
       event.stopPropagation();
@@ -384,6 +382,7 @@ function placeSubtree(tree, anchorX, centerY, direction, positions) {
 
 function renderMap() {
   const activeFocusedNodeId = document.activeElement?.dataset?.nodeBtn || null;
+  const activeChain = new Set(getAncestorIds(state.selectedId));
   const elMap = new Map();
   const visibleList = [];
   const fragment = document.createDocumentFragment();
@@ -391,7 +390,7 @@ function renderMap() {
   function collectVisible(node) {
     const depth = depthMap.get(node.id);
     const side = sideMap.get(node.id);
-    const el = buildNodeElement(node, depth, side);
+    const el = buildNodeElement(node, depth, side, activeChain);
     elMap.set(node.id, el);
     visibleList.push(node.id);
     fragment.append(el);
@@ -454,8 +453,8 @@ function renderMap() {
     const node = nodeMap.get(id);
     const side = sideMap.get(id);
     const hasToggle = Boolean(node.children && node.children.length > 0 && id !== 'root');
-    const leftPad = hasToggle && side === 'left' ? 40 : 0;
-    const rightPad = hasToggle && side === 'right' ? 40 : 0;
+    const leftPad = hasToggle && side === 'left' ? 36 : 0;
+    const rightPad = hasToggle && side === 'right' ? 36 : 0;
 
     if (pos.x - leftPad < minX) minX = pos.x - leftPad;
     if (pos.y < minY) minY = pos.y;
@@ -484,7 +483,6 @@ function renderMap() {
 
   state.positions = normalizedPositions;
   state.visibleIds = visibleList;
-  state.worldSize = { width: worldWidth, height: worldHeight };
   state.contentBounds = {
     minX: minX + offsetX,
     minY: minY + offsetY,
@@ -499,7 +497,6 @@ function renderMap() {
   edgesSvg.setAttribute('height', String(worldHeight));
   edgesSvg.setAttribute('viewBox', `0 0 ${worldWidth} ${worldHeight}`);
 
-  const activeChain = new Set(getAncestorIds(state.selectedId));
   const hasSearch = state.searchQuery.length > 0;
   const edgeFrag = document.createDocumentFragment();
 
@@ -510,41 +507,28 @@ function renderMap() {
     const childPos = normalizedPositions.get(id);
     if (!parentPos || !childPos) continue;
 
-    const childNode = nodeMap.get(id);
     const side = sideMap.get(id);
-    const accentKey = childNode.accent || 'ink';
-    const stroke = CAREER_META.accentPalette[accentKey]?.stroke || '#595959';
-
-    let x1;
-    let x2;
     const y1 = parentPos.y + parentPos.height / 2;
     const y2 = childPos.y + childPos.height / 2;
-
-    if (side === 'right') {
-      x1 = parentPos.x + parentPos.width;
-      x2 = childPos.x;
-    } else {
-      x1 = parentPos.x;
-      x2 = childPos.x + childPos.width;
-    }
+    const x1 = side === 'right' ? parentPos.x + parentPos.width : parentPos.x;
+    const x2 = side === 'right' ? childPos.x : childPos.x + childPos.width;
 
     const dx = Math.abs(x2 - x1) * 0.5;
     const c1x = side === 'right' ? x1 + dx : x1 - dx;
     const c2x = side === 'right' ? x2 - dx : x2 + dx;
 
-    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-    path.setAttribute('d', `M ${x1.toFixed(1)},${y1.toFixed(1)} C ${c1x.toFixed(1)},${y1.toFixed(1)} ${c2x.toFixed(1)},${y2.toFixed(1)} ${x2.toFixed(1)},${y2.toFixed(1)}`);
-    path.setAttribute('stroke', stroke);
+    const path = document.createElementNS(SVG_NS, 'path');
+    path.setAttribute(
+      'd',
+      `M ${x1.toFixed(1)},${y1.toFixed(1)} C ${c1x.toFixed(1)},${y1.toFixed(1)} ${c2x.toFixed(1)},${y2.toFixed(1)} ${x2.toFixed(1)},${y2.toFixed(1)}`,
+    );
     path.setAttribute('class', 'edge-path');
     path.dataset.edgeTarget = id;
 
     if (activeChain.has(id) && activeChain.has(parentId)) {
       path.classList.add('is-active');
     }
-
-    const dimmedBySearch = hasSearch && !state.matchedIds.has(id);
-    const dimmedByPart = !hasSearch && !nodeMatchesPart(id, state.partFilter);
-    if (dimmedBySearch || dimmedByPart) {
+    if (hasSearch && !state.matchedIds.has(id)) {
       path.classList.add('is-dimmed');
     }
 
@@ -565,9 +549,10 @@ function updateExpandControlButtons() {
     const node = nodeMap.get(id);
     return !node.children || node.children.length === 0 || state.expandedIds.has(id);
   });
+  const defaults = getDefaultExpandedIds();
   const isOverview =
-    state.expandedIds.size === getDefaultExpandedIds().size &&
-    [...getDefaultExpandedIds()].every((id) => state.expandedIds.has(id));
+    state.expandedIds.size === defaults.size &&
+    [...defaults].every((id) => state.expandedIds.has(id));
 
   overviewBtn.setAttribute('aria-pressed', String(isOverview));
   expandAllBtn.setAttribute('aria-pressed', String(allExpanded));
@@ -581,7 +566,9 @@ function renderDetail() {
   ancestors.forEach((ancestorId, index) => {
     const item = nodeMap.get(ancestorId);
     if (index > 0) {
-      crumbFrag.append(createEl('span', 'crumb-sep', '›'));
+      const sep = createEl('span', 'crumb-sep');
+      sep.append(createSvgIcon('chevronRight'));
+      crumbFrag.append(sep);
     }
     if (index === ancestors.length - 1) {
       crumbFrag.append(createEl('span', 'crumb-current', item.label));
@@ -597,42 +584,27 @@ function renderDetail() {
   detailBreadcrumbs.replaceChildren(crumbFrag);
 
   const frag = document.createDocumentFragment();
-
   const hero = createEl('div', 'detail-hero');
-  hero.dataset.accent = node.accent || 'ink';
-
-  const tags = createEl('div', 'detail-tags');
-  const paletteLabel = CAREER_META.accentPalette[node.accent || 'ink']?.label;
-  if (paletteLabel) {
-    tags.append(createEl('span', 'detail-pill', paletteLabel));
-  }
-  const partText = node.part === '1' ? '第1部：キャリア観' : node.part === '2' ? '第2部：FB・1on1活用' : '全体';
-  tags.append(createEl('span', 'detail-pill detail-pill-muted', partText));
-  if (node.badge) {
-    tags.append(createEl('span', 'detail-pill', node.badge));
-  }
-  hero.append(tags);
-
   hero.append(createEl('h2', 'detail-title', node.label));
-  if (node.sublabel) {
-    hero.append(createEl('p', 'detail-subtitle', node.sublabel));
-  }
 
   if (node.copyText) {
-    const copyBtn = createEl('button', 'copy-button', node.copyText.label || 'コピー');
+    const labelText = node.copyText.label || 'コピー';
+    const copyBtn = createEl('button', 'copy-button');
     copyBtn.type = 'button';
+    const setCopyButtonState = (copied, text) => {
+      copyBtn.classList.toggle('is-copied', copied);
+      copyBtn.replaceChildren(createSvgIcon(copied ? 'check' : 'copy'), createEl('span', '', text));
+    };
+    setCopyButtonState(false, labelText);
+
     copyBtn.addEventListener('click', async () => {
       try {
         await navigator.clipboard.writeText(node.copyText.text);
-        copyBtn.textContent = 'コピーしました';
-        copyBtn.classList.add('is-copied');
+        setCopyButtonState(true, 'コピーしました');
       } catch {
-        copyBtn.textContent = 'コピーできませんでした';
+        setCopyButtonState(false, 'コピーできませんでした');
       }
-      window.setTimeout(() => {
-        copyBtn.textContent = node.copyText.label || 'コピー';
-        copyBtn.classList.remove('is-copied');
-      }, 1800);
+      window.setTimeout(() => setCopyButtonState(false, labelText), 1800);
     });
     hero.append(copyBtn);
   }
@@ -646,33 +618,14 @@ function renderDetail() {
         block.append(createEl('h3', '', sec.title));
       }
 
-      if (sec.kind === 'meta' && Array.isArray(sec.items)) {
-        const dl = createEl('dl', 'detail-meta-list');
-        for (const row of sec.items) {
-          const rowDiv = createEl('div', 'detail-meta-row');
-          rowDiv.append(createEl('dt', '', row.label));
-          rowDiv.append(createEl('dd', '', row.value));
-          dl.append(rowDiv);
-        }
-        block.append(dl);
-      } else if (sec.kind === 'quote') {
+      if (sec.kind === 'quote') {
         block.append(createEl('blockquote', 'detail-quote', sec.text));
-      } else if (sec.kind === 'note') {
-        const noteBox = createEl('div', 'detail-note');
-        if (sec.title) {
-          block.replaceChildren();
-          noteBox.append(createEl('span', 'detail-note-title', sec.title));
-        }
-        noteBox.append(createEl('p', '', sec.text));
-        block.append(noteBox);
       } else if (sec.kind === 'list' && Array.isArray(sec.items)) {
         const listEl = createEl(sec.ordered ? 'ol' : 'ul', 'detail-list');
         for (const text of sec.items) {
           listEl.append(createEl('li', '', text));
         }
         block.append(listEl);
-      } else if (sec.kind === 'code') {
-        block.append(createEl('pre', 'detail-code', sec.text));
       } else if (sec.text) {
         block.append(createEl('p', '', sec.text));
       }
@@ -683,13 +636,13 @@ function renderDetail() {
 
   if (node.children && node.children.length > 0) {
     const childSec = createEl('section', 'detail-links-section');
-    childSec.append(createEl('h3', '', `下位の項目（${node.children.length}件）`));
+    childSec.append(createEl('h3', '', `含まれる項目（${node.children.length}件）`));
     const chips = createEl('div', 'detail-chips');
     for (const child of node.children) {
       const chip = createEl('button', 'jump-chip');
       chip.type = 'button';
       chip.append(createEl('span', '', child.label));
-      chip.append(createEl('span', 'jump-chip-arrow', '→'));
+      chip.append(createSvgIcon('arrowRight'));
       chip.addEventListener('click', () => {
         state.expandedIds.add(node.id);
         selectNode(child.id, { focus: true });
@@ -704,13 +657,13 @@ function renderDetail() {
     const relItems = node.relatedIds.map((id) => nodeMap.get(id)).filter(Boolean);
     if (relItems.length > 0) {
       const relSec = createEl('section', 'detail-links-section');
-      relSec.append(createEl('h3', '', '関連するノード'));
+      relSec.append(createEl('h3', '', 'つながる項目'));
       const chips = createEl('div', 'detail-chips');
       for (const target of relItems) {
         const chip = createEl('button', 'jump-chip');
         chip.type = 'button';
         chip.append(createEl('span', '', target.label));
-        chip.append(createEl('span', 'jump-chip-arrow', '↗'));
+        chip.append(createSvgIcon('arrowUpRight'));
         chip.addEventListener('click', () => {
           expandAncestors(target.id, state.expandedIds);
           selectNode(target.id, { focus: true });
@@ -757,44 +710,6 @@ function toggleExpand(id) {
   renderMap();
 }
 
-function applyPartFilter(part) {
-  state.partFilter = part;
-  for (const btn of partButtons) {
-    btn.setAttribute('aria-pressed', String(btn.dataset.part === part));
-  }
-
-  if (part === 'all') {
-    state.expandedIds = getDefaultExpandedIds();
-    expandAncestors(state.selectedId, state.expandedIds);
-  } else if (part === '1') {
-    state.expandedIds = new Set(['root']);
-    for (const branch of CAREER_TREE.children || []) {
-      if (nodeMatchesPart(branch.id, '1')) {
-        state.expandedIds.add(branch.id);
-      }
-    }
-    if (!nodeMatchesPart(state.selectedId, '1')) {
-      state.selectedId = 'root';
-    }
-  } else if (part === '2') {
-    state.expandedIds = new Set(['root']);
-    for (const id of allNodeIds) {
-      const node = nodeMap.get(id);
-      if (node.children && node.children.length > 0 && nodeMatchesPart(id, '2')) {
-        state.expandedIds.add(id);
-      }
-    }
-    if (!nodeMatchesPart(state.selectedId, '2')) {
-      state.selectedId = 'branch-1on1-review';
-    }
-  }
-
-  renderMap();
-  renderDetail();
-  state.userMovedCamera = false;
-  fitToView(true);
-}
-
 function updateSearch(query, { jumpToFirst = false } = {}) {
   const normalized = query.trim().toLowerCase();
   state.searchQuery = normalized;
@@ -816,7 +731,7 @@ function updateSearch(query, { jumpToFirst = false } = {}) {
   }
 
   state.matchedIds = new Set(matched);
-  searchStatusEl.textContent = `${matched.length}件ヒット`;
+  searchStatusEl.textContent = `${matched.length}件`;
   searchEmptyEl.hidden = matched.length > 0;
 
   if (matched.length > 0) {
@@ -1004,11 +919,6 @@ viewportEl.addEventListener(
   { passive: false },
 );
 
-/* Toolbar & button listeners */
-for (const btn of partButtons) {
-  btn.addEventListener('click', () => applyPartFilter(btn.dataset.part));
-}
-
 overviewBtn.addEventListener('click', () => {
   state.expandedIds = getDefaultExpandedIds();
   expandAncestors(state.selectedId, state.expandedIds);
@@ -1086,9 +996,7 @@ zoomInBtn.addEventListener('click', () => {
 
 zoomResetBtn.addEventListener('click', () => {
   const rect = viewportEl.getBoundingClientRect();
-  const cx = rect.left + rect.width / 2;
-  const cy = rect.top + rect.height / 2;
-  zoomAt(cx, cy, 1 / state.view.scale);
+  zoomAt(rect.left + rect.width / 2, rect.top + rect.height / 2, 1 / state.view.scale);
 });
 
 fitViewBtn.addEventListener('click', () => {

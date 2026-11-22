@@ -58,13 +58,17 @@ async (page) => {
   await assertNoNodeOverlap('initial overview');
   await page.screenshot({ path: 'output/playwright/mycareer/mycareer-1440.png' });
 
-  // Node selection updates detail panel
+  // Node selection updates detail panel & highlights active thinking path
   await page.locator('[data-node-btn="exp-team"]').click();
   await page.waitForTimeout(120);
   const detailText = await page.locator('#detail-body').textContent();
   check(
-    detailText.includes('工数と期待できる価値を定量的な観点で比較'),
+    detailText.includes('かかる工数') && detailText.includes('期待できる価値'),
     'Clicking exp-team shows its detail content.',
+  );
+  check(
+    (await page.locator('.edge-path.is-active').count()) >= 2,
+    'Active path edges highlight from root to selected node.',
   );
 
   // Expand single node branch via toggle button
@@ -87,27 +91,11 @@ async (page) => {
   await page.waitForTimeout(350);
   check((await page.locator('.node-wrap').count()) === initialCount, 'Overview restores collapsed state.');
 
-  // Part filters
-  await page.locator('.seg-btn[data-part="2"]').click();
-  await page.waitForTimeout(350);
-  await assertNoNodeOverlap('part 2 filter');
-  check(
-    await page.locator('.node-wrap[data-id="review-1"]').isVisible(),
-    'Part 2 filter automatically expands review nodes.',
-  );
-
-  await page.locator('.seg-btn[data-part="1"]').click();
-  await page.waitForTimeout(350);
-  await assertNoNodeOverlap('part 1 filter');
-
-  await page.locator('.seg-btn[data-part="all"]').click();
-  await page.waitForTimeout(350);
-
   // Search: hit, auto-expand, and empty state
   await page.locator('#search-input').fill('不登校');
   await page.waitForTimeout(200);
   check(
-    (await page.locator('#search-status').textContent()).includes('件ヒット'),
+    (await page.locator('#search-status').textContent()).includes('件'),
     'Search displays hit count.',
   );
   check((await page.locator('.node-wrap.is-match').count()) >= 1, 'Search highlights matching nodes.');
@@ -177,5 +165,5 @@ async (page) => {
 
   check(errors.length === 0, `No console/page errors: ${errors.join('; ')}`);
 
-  return 'PASS: /mycareer/ HTTP 200, no overlaps in overview/expanded/filtered/search, responsive 320-1440px, keyboard & mobile sheet verified.';
+  return 'PASS: /mycareer/ HTTP 200, unslop UI & active path verified, no overlaps, responsive 320-1440px & mobile sheet verified.';
 }
