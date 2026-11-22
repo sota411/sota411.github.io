@@ -14,6 +14,7 @@ sota411 の静的サイト用リポジトリです。ルートの `index.html` �
 - `_astro/`: 記事ページなどが使用する既存の配信資産です。
 - `articles/`: 記事の Markdown、生成済み HTML、テンプレートを置きます。詳しくは `articles/README.md` を参照してください。
 - `capture-worker/`: Vault への URL・メモ保存、自己理解質問、学習ページを扱います。詳しくは `capture-worker/README.md` を参照してください。
+- `mycareer/`: 1on1共有用のキャリア観マインドマップ（`noindex, nofollow`、標準 HTML / CSS / ES Modules 構成）を置いています。
 - `publish.py`: 記事 HTML とトップページの記事一覧を更新し、共通CSSと冒頭のSVG画像をトップページに埋め込みます。
 
 ## コマンド
@@ -157,6 +158,18 @@ playwright-cli -s=motion-gallery close
 3方向の絞り込み、前回の候補への切り替え、検索、セクション・コレクションの絞り込み、該当なしの表示、キーボードでの開閉、フォーカス復帰、動きの軽減、幅320〜1440pxでの横はみ出しを検証します。初回実装時には26件の画像読み込み、14件の動画のデコード、12件の埋め込み先の表示もローカルのブラウザで確認しました。実サイト追加時には12件の元サイトへのアクセス、画像と紹介動画の読み込み、4つの画面幅での表示を確認しています。実機でのタッチ操作は未検証です。画面画像は `output/playwright/motion-gallery/` と `output/playwright/motion-sites/` に保存します。
 
 SHIG の [33](https://www.sociomedia.co.jp/9323) を3方向・セクション名での分類に、[85](https://www.sociomedia.co.jp/9816) をプレビューと情報の整列に、[94](https://www.sociomedia.co.jp/9894) を操作対象のラベル付けに反映しています。
+
+## キャリア観マインドマップ（`/mycareer/`）
+
+`mycareer/index.html`、`mycareer.css`、`mycareer.js`、`mycareer-data.js` で構成する、1on1共有向けのインタラクティブ・マインドマップです。外部CDNや外部JSライブラリは使わず、ポートフォリオと共通の書体・配色で実装しています。`<meta name="robots" content="noindex, nofollow">` を設定し、トップページからはリンクしていません。
+
+上記のローカルサーバーを起動すると、`http://127.0.0.1:8765/mycareer/` で確認できます。ブラウザの操作・重なり・表示幅の検証は次のコマンドで実行できます。
+
+```bash
+playwright-cli -s=mycareer open http://127.0.0.1:8765/mycareer/
+playwright-cli -s=mycareer run-code --filename=site-test/mycareer-check.js
+playwright-cli -s=mycareer close
+```
 
 ## README freshness hook
 
