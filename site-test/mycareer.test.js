@@ -43,16 +43,16 @@ describe('/mycareer ロジックツリーページ', () => {
     expect(articleTemplate).not.toContain('mycareer');
   });
 
-  it('6大枝・8中枝・24末端カード（総ノード39）のクリーンなロジックツリー構造を持つ', () => {
+  it('6大枝・12中枝・24末端カード（総ノード43）のクリーンなロジックツリー構造を持つ', () => {
     const branches = CAREER_TREE.children || [];
     const groups = branches.flatMap((b) => (b.children || []).filter((c) => Array.isArray(c.children) && c.children.length > 0));
     const nodes = flattenTree(CAREER_TREE);
     const leaves = nodes.filter((n) => !Array.isArray(n.children) || n.children.length === 0);
 
     expect(branches).toHaveLength(6);
-    expect(groups).toHaveLength(8);
+    expect(groups).toHaveLength(12);
     expect(leaves).toHaveLength(24);
-    expect(nodes).toHaveLength(39);
+    expect(nodes).toHaveLength(43);
 
     const idSet = new Set(nodes.map((n) => n.id));
     expect(idSet.size).toBe(nodes.length);

@@ -981,7 +981,7 @@ button:active:not(:disabled):not(.node-toggle) {
   }
 
   .tree-row[data-depth='2'] {
-    --node-col-w: 220px;
+    --node-col-w: 232px;
   }
 
   .tree-row:not([data-depth='0']):not([data-depth='1']):not([data-depth='2']) {
@@ -1152,6 +1152,13 @@ button:active:not(:disabled):not(.node-toggle) {
   margin: 24px 0 8px;
   font-size: 1rem;
   font-weight: 500;
+}
+
+.noscript-doc h4 {
+  margin: 12px 0 8px;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  color: var(--text-secondary);
 }
 
 .noscript-doc p,

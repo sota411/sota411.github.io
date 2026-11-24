@@ -136,38 +136,52 @@ async (page) => {
   await page.waitForTimeout(120);
   await assertConnectorsValid('1440 root re-expanded', 6);
 
-  // 3階層枝（branch-strength -> exp-team -> 本文）
+  // 3階層枝（branch-how -> how-approach -> 本文）
+  await page.locator('[data-toggle-id="branch-how"]').click();
+  await page.waitForTimeout(120);
+  check(await page.locator('[data-node-id="how-approach"]').isVisible(), '3-level branch expands leaves.');
+  check((await page.locator('[data-node-id="how-approach"] .node-body').isVisible()) === false, 'Leaf body starts collapsed.');
+  await assertConnectorsValid('1440 branch-how expanded', 8);
+
+  await page.locator('[data-toggle-id="how-approach"]').click();
+  await page.waitForTimeout(120);
+  check(await page.locator('[data-node-id="how-approach"] .node-body').isVisible(), 'Clicking leaf expands body.');
+
+  // 4階層枝（branch-strength -> str-consensus -> exp-team -> 本文、branch-why -> why-solve -> exp-discord -> 本文）
   await page.locator('[data-toggle-id="branch-strength"]').click();
   await page.waitForTimeout(120);
-  check(await page.locator('[data-node-id="exp-team"]').isVisible(), '3-level branch expands leaves.');
-  check((await page.locator('[data-node-id="exp-team"] .node-body').isVisible()) === false, 'Leaf body starts collapsed.');
-  await assertConnectorsValid('1440 branch-strength expanded', 8);
+  check(await page.locator('[data-node-id="str-consensus"]').isVisible(), '4-level branch expands claim groups.');
+  await assertConnectorsValid('1440 branch-strength expanded', 10);
+
+  await page.locator('[data-toggle-id="str-consensus"]').click();
+  await page.waitForTimeout(120);
+  check(await page.locator('[data-node-id="exp-team"]').isVisible(), 'Claim group expands evidence leaf.');
+  check((await page.locator('[data-node-id="exp-team"] .node-body').isVisible()) === false, 'Evidence leaf starts collapsed.');
+  await assertConnectorsValid('1440 str-consensus expanded', 11);
 
   await page.locator('[data-toggle-id="exp-team"]').click();
   await page.waitForTimeout(120);
-  check(await page.locator('[data-node-id="exp-team"] .node-body').isVisible(), 'Clicking leaf expands body.');
+  check(await page.locator('[data-node-id="exp-team"] .node-body').isVisible(), 'Clicking evidence leaf expands body.');
 
-  // 4階層枝（branch-challenges -> gap-challenges -> ch-tech -> 本文）
-  await page.locator('[data-toggle-id="branch-challenges"]').click();
+  await page.locator('[data-toggle-id="branch-why"]').click();
   await page.waitForTimeout(120);
-  check(await page.locator('[data-node-id="gap-challenges"]').isVisible(), '4-level branch expands groups.');
-  await assertConnectorsValid('1440 branch-challenges expanded', 10);
+  check(await page.locator('[data-node-id="why-solve"]').isVisible(), 'Why branch expands claim groups.');
+  await assertConnectorsValid('1440 branch-why expanded', 13);
 
-  await page.locator('[data-toggle-id="gap-challenges"]').click();
+  await page.locator('[data-toggle-id="why-solve"]').click();
   await page.waitForTimeout(120);
-  check(await page.locator('[data-node-id="ch-tech"]').isVisible(), 'Group expands challenge leaves.');
-  check((await page.locator('[data-node-id="ch-tech"] .node-body').isVisible()) === false, 'Challenge leaf starts collapsed.');
-  await assertConnectorsValid('1440 gap-challenges expanded', 13);
+  check(await page.locator('[data-node-id="exp-discord"]').isVisible(), 'Why claim group expands evidence leaf.');
+  await assertConnectorsValid('1440 why-solve expanded', 14);
 
-  await page.locator('[data-toggle-id="ch-tech"]').click();
+  await page.locator('[data-toggle-id="exp-discord"]').click();
   await page.waitForTimeout(120);
-  check(await page.locator('[data-node-id="ch-tech"] .node-body').isVisible(), 'Clicking challenge leaf expands body.');
+  check(await page.locator('[data-node-id="exp-discord"] .node-body').isVisible(), 'Clicking Discord leaf expands body.');
 
-  // 4. 「すべて開く」で全展開（38本接続線）・「すべてたたむ」で全折りたたみ（0本）
+  // 4. 「すべて開く」で全展開（42本接続線）・「すべてたたむ」で全折りたたみ（0本）
   await page.locator('#btn-expand-all').click();
   await page.waitForTimeout(180);
   await assertNoCardOverlapAndTrueFontSize('1440 expanded');
-  await assertConnectorsValid('1440 expanded all', 38);
+  await assertConnectorsValid('1440 expanded all', 42);
   const stageOverflowFull = await page
     .locator('#tree-stage')
     .evaluate((el) => el.scrollWidth <= el.clientWidth + 1);
@@ -338,7 +352,7 @@ async (page) => {
         overflow.stageDoc <= overflow.stageClient + 1,
         `No stage overflow at ${width} (${overflow.stageDoc} <= ${overflow.stageClient})`,
       );
-      await assertConnectorsValid(`viewport ${width}`, 38);
+      await assertConnectorsValid(`viewport ${width}`, 42);
     } else {
       check((await page.locator('#tree-lines .tree-line').count()) === 0, `Hide SVG connectors below 1024px (${width})`);
     }
