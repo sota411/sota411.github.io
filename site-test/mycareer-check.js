@@ -97,24 +97,32 @@ async (page) => {
     check(!initialBodyText.includes(banned), `Main page must not contain removed text: ${banned}`);
   }
 
-  // 2. 初期表示: ルート展開 + 4大枝表示（中枝以下折りたたみ） + 接続線4本
+  // 2. 初期表示: ルート展開 + 6大枝表示（配下折りたたみ） + 接続線6本
   check(
     (await page.locator('[data-toggle-id="root"]').getAttribute('aria-expanded')) === 'true',
     'Root starts expanded.',
   );
-  for (const branchId of ['branch-why', 'branch-choices', 'branch-gap', 'branch-1on1']) {
+  for (const branchId of [
+    'branch-why',
+    'branch-how',
+    'branch-choices',
+    'branch-strength',
+    'branch-challenges',
+    'branch-1on1',
+  ]) {
     check(await page.locator(`[data-node-id="${branchId}"]`).isVisible(), `Branch ${branchId} is visible initially.`);
     check(
       (await page.locator(`[data-toggle-id="${branchId}"]`).getAttribute('aria-expanded')) === 'false',
       `Branch ${branchId} starts collapsed.`,
     );
   }
-  check((await page.locator('[data-node-id="gap-strength"]').isVisible()) === false, 'Groups start collapsed.');
+  check((await page.locator('[data-node-id="gap-challenges"]').isVisible()) === false, 'Sub-branches start collapsed.');
+  check((await page.locator('[data-node-id="exp-team"]').isVisible()) === false, 'Leaves start collapsed.');
   await assertNoCardOverlapAndTrueFontSize('1440 initial');
-  await assertConnectorsValid('1440 initial', 4);
+  await assertConnectorsValid('1440 initial', 6);
   await page.screenshot({ path: 'output/playwright/mycareer/mycareer-1440-initial.png' });
 
-  // 3. ルートを含む全階層の個別折りたたみ・展開
+  // 3. ルート・3階層枝・4階層枝を含む全階層の個別折りたたみ・展開
   await page.locator('[data-toggle-id="root"]').click();
   await page.waitForTimeout(120);
   check(
@@ -126,33 +134,44 @@ async (page) => {
 
   await page.locator('[data-toggle-id="root"]').click();
   await page.waitForTimeout(120);
-  await assertConnectorsValid('1440 root re-expanded', 4);
+  await assertConnectorsValid('1440 root re-expanded', 6);
 
-  await page.locator('[data-toggle-id="branch-gap"]').click();
+  // 3階層枝（branch-strength -> exp-team -> 本文）
+  await page.locator('[data-toggle-id="branch-strength"]').click();
   await page.waitForTimeout(120);
-  check(await page.locator('[data-node-id="gap-strength"]').isVisible(), 'Clicking branch expands groups.');
-  await assertConnectorsValid('1440 branch-gap expanded', 7);
-
-  await page.locator('[data-toggle-id="gap-strength"]').click();
-  await page.waitForTimeout(120);
-  check(await page.locator('[data-node-id="exp-team"]').isVisible(), 'Clicking group expands leaves.');
+  check(await page.locator('[data-node-id="exp-team"]').isVisible(), '3-level branch expands leaves.');
   check((await page.locator('[data-node-id="exp-team"] .node-body').isVisible()) === false, 'Leaf body starts collapsed.');
-  await assertConnectorsValid('1440 gap-strength expanded', 9);
+  await assertConnectorsValid('1440 branch-strength expanded', 8);
 
   await page.locator('[data-toggle-id="exp-team"]').click();
   await page.waitForTimeout(120);
   check(await page.locator('[data-node-id="exp-team"] .node-body').isVisible(), 'Clicking leaf expands body.');
-  await assertConnectorsValid('1440 exp-team expanded', 9);
 
-  // 4. 「すべて開く」で全展開（39本接続線）・「すべてたたむ」で全折りたたみ（0本）
+  // 4階層枝（branch-challenges -> gap-challenges -> ch-tech -> 本文）
+  await page.locator('[data-toggle-id="branch-challenges"]').click();
+  await page.waitForTimeout(120);
+  check(await page.locator('[data-node-id="gap-challenges"]').isVisible(), '4-level branch expands groups.');
+  await assertConnectorsValid('1440 branch-challenges expanded', 10);
+
+  await page.locator('[data-toggle-id="gap-challenges"]').click();
+  await page.waitForTimeout(120);
+  check(await page.locator('[data-node-id="ch-tech"]').isVisible(), 'Group expands challenge leaves.');
+  check((await page.locator('[data-node-id="ch-tech"] .node-body').isVisible()) === false, 'Challenge leaf starts collapsed.');
+  await assertConnectorsValid('1440 gap-challenges expanded', 13);
+
+  await page.locator('[data-toggle-id="ch-tech"]').click();
+  await page.waitForTimeout(120);
+  check(await page.locator('[data-node-id="ch-tech"] .node-body').isVisible(), 'Clicking challenge leaf expands body.');
+
+  // 4. 「すべて開く」で全展開（38本接続線）・「すべてたたむ」で全折りたたみ（0本）
   await page.locator('#btn-expand-all').click();
   await page.waitForTimeout(180);
   await assertNoCardOverlapAndTrueFontSize('1440 expanded');
-  await assertConnectorsValid('1440 expanded all', 39);
+  await assertConnectorsValid('1440 expanded all', 38);
   const stageOverflowFull = await page
     .locator('#tree-stage')
     .evaluate((el) => el.scrollWidth <= el.clientWidth + 1);
-  check(stageOverflowFull, '4-level full tree fits without stage horizontal overflow at 1440px.');
+  check(stageOverflowFull, 'Full tree fits without stage horizontal overflow at 1440px.');
   await page.screenshot({ path: 'output/playwright/mycareer/mycareer-1440-expanded.png' });
 
   await page.locator('#btn-collapse-all').click();
@@ -263,12 +282,12 @@ async (page) => {
     (await page.locator('#btn-data-modal').evaluate((el) => el.classList.contains('has-local-edits'))) === false,
     'Reset clears local edit indicator.',
   );
-  await assertConnectorsValid('1440 after reset', 4);
+  await assertConnectorsValid('1440 after reset', 6);
 
   await page.reload();
   await page.locator('[data-node-id="root"]').waitFor();
   await page.waitForTimeout(150);
-  await assertConnectorsValid('1440 after reset reload', 4);
+  await assertConnectorsValid('1440 after reset reload', 6);
 
   // 8. 初期折りたたみ状態で検索「不登校」を入力 -> 自動展開してヒット、リセットで元の折りたたみ状態に戻る
   await page.locator('#search-input').fill('不登校');
@@ -283,7 +302,7 @@ async (page) => {
 
   await page.locator('#search-clear').click();
   await page.waitForTimeout(150);
-  await assertConnectorsValid('1440 search cleared restores initial collapse', 4);
+  await assertConnectorsValid('1440 search cleared restores initial collapse', 6);
   check((await page.locator('[data-node-id="exp-school"]').isVisible()) === false, 'Clearing search restores collapsed ancestors.');
 
   // Empty search check
@@ -319,7 +338,7 @@ async (page) => {
         overflow.stageDoc <= overflow.stageClient + 1,
         `No stage overflow at ${width} (${overflow.stageDoc} <= ${overflow.stageClient})`,
       );
-      await assertConnectorsValid(`viewport ${width}`, 39);
+      await assertConnectorsValid(`viewport ${width}`, 38);
     } else {
       check((await page.locator('#tree-lines .tree-line').count()) === 0, `Hide SVG connectors below 1024px (${width})`);
     }
@@ -328,5 +347,5 @@ async (page) => {
 
   check(errors.length === 0, `No console/page errors: ${errors.join('; ')}`);
 
-  return 'PASS: /mycareer/ collapsible editable logic tree verified (all-level fold, expandable/static contrast, add/edit/persist/reset, search, 320-1440px responsive).';
+  return 'PASS: /mycareer/ 6-branch logic tree verified (initial 6 branches, 3/4-level fold, expandable/static contrast, add/edit/persist/reset, search, 320-1440px responsive).';
 }
