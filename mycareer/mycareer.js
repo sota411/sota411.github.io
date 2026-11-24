@@ -1,5 +1,6 @@
 import { CAREER_META, CAREER_TREE } from './mycareer-data.js';
 
+const STORAGE_KEY = 'mycareer-tree-v1';
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const ICON_PATHS = {
   copy: [
@@ -8,35 +9,75 @@ const ICON_PATHS = {
   ],
   check: ['M20 6 9 17l-5-5'],
   chevronRight: ['m9 18 6-6-6-6'],
-  chevronDown: ['m6 9 6 6 6-6'],
+  plus: ['M12 5v14', 'M5 12h14'],
+  edit: [
+    'M12 20h9',
+    'M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z',
+  ],
 };
 
 const desktopMedia = window.matchMedia('(min-width: 1024px)');
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
-const introLeadEl = document.querySelector('#intro-lead');
-const oneLinerQuoteEl = document.querySelector('#oneliner-quote');
-const copyOneLinerBtn = document.querySelector('#copy-oneliner');
-const stageEl = document.querySelector('#tree-stage');
-const linesSvg = document.querySelector('#tree-lines');
-const canvasEl = document.querySelector('#tree-canvas');
-const btnModeFull = document.querySelector('#btn-mode-full');
-const btnModeOutline = document.querySelector('#btn-mode-outline');
+const btnExpandAll = document.querySelector('#btn-expand-all');
+const btnCollapseAll = document.querySelector('#btn-collapse-all');
 const searchInput = document.querySelector('#search-input');
 const searchClearBtn = document.querySelector('#search-clear');
 const searchStatusEl = document.querySelector('#search-status');
 const searchEmptyEl = document.querySelector('#search-empty');
 const searchEmptyResetBtn = document.querySelector('#search-empty-reset');
+const btnDataModal = document.querySelector('#btn-data-modal');
 
-const nodeMap = new Map();
-const parentMap = new Map();
-const parentChildPairs = [];
-const searchTextMap = new Map();
-const descendantLeafMap = new Map();
+const stageEl = document.querySelector('#tree-stage');
+const innerEl = document.querySelector('#tree-inner');
+const linesSvg = document.querySelector('#tree-lines');
+const canvasEl = document.querySelector('#tree-canvas');
+
+const editorDialog = document.querySelector('#node-editor-dialog');
+const editorDialogTitle = document.querySelector('#editor-dialog-title');
+const btnEditorClose = document.querySelector('#btn-editor-close');
+const editorForm = document.querySelector('#node-editor-form');
+const editorLabelInput = document.querySelector('#editor-label');
+const editorParagraphsInput = document.querySelector('#editor-paragraphs');
+const editorQuoteInput = document.querySelector('#editor-quote');
+const editorErrorEl = document.querySelector('#editor-error');
+const editorSecondaryActions = document.querySelector('#editor-secondary-actions');
+const btnMoveUp = document.querySelector('#btn-move-up');
+const btnMoveDown = document.querySelector('#btn-move-down');
+const btnDeleteTrigger = document.querySelector('#btn-delete-trigger');
+const editorDeleteConfirm = document.querySelector('#editor-delete-confirm');
+const editorDeleteMessage = document.querySelector('#editor-delete-message');
+const btnDeleteExecute = document.querySelector('#btn-delete-execute');
+const btnDeleteCancel = document.querySelector('#btn-delete-cancel');
+const btnEditorCancel = document.querySelector('#btn-editor-cancel');
+const btnEditorSubmit = document.querySelector('#btn-editor-submit');
+
+const dataDialog = document.querySelector('#data-dialog');
+const btnDataClose = document.querySelector('#btn-data-close');
+const dataStatusText = document.querySelector('#data-status-text');
+const btnExportJs = document.querySelector('#btn-export-js');
+const btnCopyJs = document.querySelector('#btn-copy-js');
+const btnExportJson = document.querySelector('#btn-export-json');
+const btnImportTrigger = document.querySelector('#btn-import-trigger');
+const importFileInput = document.querySelector('#import-file-input');
+const btnResetTrigger = document.querySelector('#btn-reset-trigger');
+const dataResetConfirm = document.querySelector('#data-reset-confirm');
+const btnResetExecute = document.querySelector('#btn-reset-execute');
+const btnResetCancel = document.querySelector('#btn-reset-cancel');
+const dataFeedbackEl = document.querySelector('#data-feedback');
+
+let nodeMap = new Map();
+let parentMap = new Map();
+let parentChildPairs = [];
+let searchTextMap = new Map();
+let descendantMap = new Map();
+let allNodeIds = [];
+
+const rowElMap = new Map();
 const nodeElMap = new Map();
-const leafRefs = new Map();
-const allLeafIds = [];
-const allNodeIds = [];
+const bodyElMap = new Map();
+const childrenWrapElMap = new Map();
+const toggleBtnMap = new Map();
 
 function createSvgIcon(name, className = 'ui-icon') {
   const svg = document.createElementNS(SVG_NS, 'svg');
@@ -66,35 +107,159 @@ function createEl(tag, className, textContent) {
   return el;
 }
 
-function indexTree(node, parentId) {
-  nodeMap.set(node.id, node);
-  parentMap.set(node.id, parentId);
-  allNodeIds.push(node.id);
-
-  if (parentId) {
-    parentChildPairs.push([parentId, node.id]);
+function generateNodeId() {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return `node-${crypto.randomUUID().slice(0, 8)}`;
   }
-
-  const textChunks = [node.label || ''];
-  if (Array.isArray(node.paragraphs)) textChunks.push(...node.paragraphs);
-  if (node.quote) textChunks.push(node.quote);
-  searchTextMap.set(node.id, textChunks.join(' ').toLowerCase());
-
-  if (!node.children || node.children.length === 0) {
-    allLeafIds.push(node.id);
-    descendantLeafMap.set(node.id, [node.id]);
-    return [node.id];
-  }
-
-  const leaves = [];
-  for (const child of node.children) {
-    leaves.push(...indexTree(child, node.id));
-  }
-  descendantLeafMap.set(node.id, leaves);
-  return leaves;
+  return `node-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
 }
 
-indexTree(CAREER_TREE, null);
+function normalizeNode(raw, seenIds = new Set()) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    throw new Error('ノードのデータ形式が正しくありません。');
+  }
+  const label = typeof raw.label === 'string' ? raw.label.trim() : '';
+  if (!label) {
+    throw new Error('見出しが空のノードがあります。');
+  }
+
+  let id = typeof raw.id === 'string' && raw.id.trim() ? raw.id.trim() : generateNodeId();
+  while (seenIds.has(id)) {
+    id = generateNodeId();
+  }
+  seenIds.add(id);
+
+  const normalized = { id, label };
+
+  if (Array.isArray(raw.paragraphs)) {
+    const paragraphs = raw.paragraphs
+      .filter((p) => typeof p === 'string')
+      .map((p) => p.trim())
+      .filter(Boolean);
+    if (paragraphs.length > 0) {
+      normalized.paragraphs = paragraphs;
+    }
+  }
+
+  if (typeof raw.quote === 'string' && raw.quote.trim()) {
+    normalized.quote = raw.quote.trim();
+  }
+
+  if (typeof raw.copyText === 'string' && raw.copyText.trim()) {
+    normalized.copyText = raw.copyText.trim();
+  }
+
+  if (Array.isArray(raw.children) && raw.children.length > 0) {
+    normalized.children = raw.children.map((child) => normalizeNode(child, seenIds));
+  }
+
+  return normalized;
+}
+
+function cloneNode(node) {
+  return normalizeNode(node, new Set());
+}
+
+function hasNodeBody(node) {
+  return Boolean(
+    (Array.isArray(node.paragraphs) && node.paragraphs.length > 0) ||
+      (typeof node.quote === 'string' && node.quote.trim().length > 0),
+  );
+}
+
+function hasNodeChildren(node) {
+  return Boolean(Array.isArray(node.children) && node.children.length > 0);
+}
+
+function isNodeExpandable(node) {
+  return hasNodeChildren(node) || hasNodeBody(node);
+}
+
+function getInitialCollapsedIds(tree) {
+  const collapsed = new Set();
+  const walk = (node, isRoot) => {
+    if (!isRoot && isNodeExpandable(node)) {
+      collapsed.add(node.id);
+    }
+    for (const child of node.children || []) {
+      walk(child, false);
+    }
+  };
+  walk(tree, true);
+  return collapsed;
+}
+
+function loadTreeFromStorage() {
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (!raw) {
+      return { tree: cloneNode(CAREER_TREE), hasLocalEdits: false };
+    }
+    const parsed = JSON.parse(raw);
+    const tree = normalizeNode(parsed, new Set());
+    return { tree, hasLocalEdits: true };
+  } catch {
+    return { tree: cloneNode(CAREER_TREE), hasLocalEdits: false };
+  }
+}
+
+const initialData = loadTreeFromStorage();
+
+const state = {
+  tree: initialData.tree,
+  hasLocalEdits: initialData.hasLocalEdits,
+  collapsedIds: getInitialCollapsedIds(initialData.tree),
+  selectedId: null,
+  hoveredId: null,
+  focusedId: null,
+  searchQuery: '',
+  matchedIds: new Set(),
+  directAndDescendantVisibleIds: new Set(),
+  searchExpandedIds: new Set(),
+  editorContext: null,
+};
+
+function saveTreeToStorage() {
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state.tree));
+    state.hasLocalEdits = true;
+  } catch {
+    // Ignore storage quota / private mode failures
+  }
+}
+
+function rebuildIndexes() {
+  nodeMap = new Map();
+  parentMap = new Map();
+  parentChildPairs = [];
+  searchTextMap = new Map();
+  descendantMap = new Map();
+  allNodeIds = [];
+
+  const indexNode = (node, parentId) => {
+    nodeMap.set(node.id, node);
+    parentMap.set(node.id, parentId);
+    allNodeIds.push(node.id);
+
+    if (parentId) {
+      parentChildPairs.push([parentId, node.id]);
+    }
+
+    const textChunks = [node.label || ''];
+    if (Array.isArray(node.paragraphs)) textChunks.push(...node.paragraphs);
+    if (node.quote) textChunks.push(node.quote);
+    searchTextMap.set(node.id, textChunks.join(' ').toLowerCase());
+
+    const descendants = [];
+    for (const child of node.children || []) {
+      descendants.push(child.id, ...indexNode(child, node.id));
+    }
+    descendantMap.set(node.id, descendants);
+    return descendants;
+  };
+
+  indexNode(state.tree, null);
+}
 
 function getAncestorIds(id) {
   const chain = [];
@@ -106,23 +271,30 @@ function getAncestorIds(id) {
   return chain;
 }
 
-const state = {
-  mode: 'full',
-  expandedLeafIds: new Set(),
-  selectedId: null,
-  hoveredId: null,
-  focusedId: null,
-  searchQuery: '',
-  matchedIds: new Set(),
-  matchedLeafIds: new Set(),
-};
+function collectSubtreeIds(node, result = []) {
+  result.push(node.id);
+  for (const child of node.children || []) {
+    collectSubtreeIds(child, result);
+  }
+  return result;
+}
 
-function attachCopyHandler(btn, textToCopy, defaultLabel = 'コピー') {
-  const setButtonState = (copied, text) => {
+function isNodeExpanded(id) {
+  const node = nodeMap.get(id);
+  if (!node || !isNodeExpandable(node)) return false;
+  if (state.searchQuery) return state.searchExpandedIds.has(id);
+  return !state.collapsedIds.has(id);
+}
+
+function attachCopyHandler(btn, textToCopy, label) {
+  const setButtonState = (copied) => {
     btn.classList.toggle('is-copied', copied);
-    btn.replaceChildren(createSvgIcon(copied ? 'check' : 'copy'), createEl('span', '', text));
+    btn.replaceChildren(createSvgIcon(copied ? 'check' : 'copy'));
+    const statusLabel = copied ? 'コピーしました' : `${label}をコピー`;
+    btn.setAttribute('aria-label', statusLabel);
+    btn.setAttribute('title', copied ? 'コピーしました' : 'コピー');
   };
-  setButtonState(false, defaultLabel);
+  setButtonState(false);
 
   let timer = null;
   btn.addEventListener('click', async (event) => {
@@ -130,158 +302,244 @@ function attachCopyHandler(btn, textToCopy, defaultLabel = 'コピー') {
     if (timer) window.clearTimeout(timer);
     try {
       await navigator.clipboard.writeText(textToCopy);
-      setButtonState(true, 'コピーしました');
+      setButtonState(true);
     } catch {
-      setButtonState(false, 'コピーできませんでした');
+      btn.setAttribute('title', 'コピーできませんでした');
     }
-    timer = window.setTimeout(() => setButtonState(false, defaultLabel), 1800);
+    timer = window.setTimeout(() => setButtonState(false), 1800);
   });
 }
 
-function buildTreeDom() {
-  introLeadEl.textContent = CAREER_META.intro;
-  oneLinerQuoteEl.textContent = CAREER_META.oneLiner;
-  attachCopyHandler(copyOneLinerBtn, CAREER_META.oneLiner);
+function createActionIconButton(iconName, label, title, dataAttr, nodeId) {
+  const btn = createEl('button', 'icon-btn');
+  btn.type = 'button';
+  btn.append(createSvgIcon(iconName));
+  btn.setAttribute('aria-label', label);
+  btn.setAttribute('title', title);
+  btn.dataset[dataAttr] = nodeId;
+  return btn;
+}
 
-  const rootRow = createEl('div', 'tree-root-row');
-  const rootCard = createEl('div', 'node-root', CAREER_TREE.label);
-  rootCard.dataset.nodeId = CAREER_TREE.id;
-  nodeElMap.set(CAREER_TREE.id, rootCard);
-  rootRow.append(rootCard);
+function buildNodeRow(node, depth) {
+  const isRoot = node.id === state.tree.id;
+  const hasChildren = hasNodeChildren(node);
+  const hasBody = hasNodeBody(node);
+  const expandable = hasChildren || hasBody;
 
-  const branchesWrap = createEl('div', 'tree-branches');
+  const row = createEl('div', 'tree-row');
+  row.dataset.rowId = node.id;
+  row.dataset.depth = String(depth);
+  rowElMap.set(node.id, row);
 
-  for (const branch of CAREER_TREE.children || []) {
-    const branchRow = createEl('div', 'branch-row');
-    const branchCard = createEl('div', 'node-branch', branch.label);
-    branchCard.dataset.nodeId = branch.id;
-    nodeElMap.set(branch.id, branchCard);
-    branchRow.append(branchCard);
+  const nodeEl = createEl('article', 'tree-node');
+  nodeEl.dataset.nodeId = node.id;
+  if (isRoot) nodeEl.classList.add('is-root');
+  nodeEl.classList.add(hasChildren ? 'has-children' : 'is-leaf-node');
+  nodeEl.classList.add(expandable ? 'is-expandable' : 'is-static');
+  nodeElMap.set(node.id, nodeEl);
 
-    const branchChildren = createEl('div', 'branch-children');
+  const head = createEl('div', 'node-head');
 
-    for (const group of branch.children || []) {
-      const groupRow = createEl('div', 'group-row');
-      const groupCard = createEl('div', 'node-group', group.label);
-      groupCard.dataset.nodeId = group.id;
-      nodeElMap.set(group.id, groupCard);
-      groupRow.append(groupCard);
+  if (expandable) {
+    const toggleBtn = createEl('button', 'node-toggle');
+    toggleBtn.type = 'button';
+    toggleBtn.dataset.toggleId = node.id;
+    const chevronWrap = createEl('span', 'node-chevron-wrap');
+    chevronWrap.append(createSvgIcon('chevronRight', 'ui-icon node-chevron'));
+    const labelSpan = createEl('span', 'node-label', node.label);
+    toggleBtn.append(chevronWrap, labelSpan);
+    head.append(toggleBtn);
+    toggleBtnMap.set(node.id, toggleBtn);
 
-      const leavesWrap = createEl('div', 'group-leaves');
-
-      for (const leaf of group.children || []) {
-        const leafCard = createEl('article', 'leaf-card');
-        leafCard.dataset.nodeId = leaf.id;
-        nodeElMap.set(leaf.id, leafCard);
-
-        const head = createEl('div', 'leaf-head');
-        const toggleBtn = createEl('button', 'leaf-toggle');
-        toggleBtn.type = 'button';
-        toggleBtn.dataset.leafBtn = leaf.id;
-        const chevron = createSvgIcon('chevronRight', 'ui-icon leaf-chevron');
-        toggleBtn.append(chevron, createEl('span', '', leaf.label));
-        head.append(toggleBtn);
-
-        if (leaf.copyText) {
-          const copyBtn = createEl('button', 'copy-button');
-          copyBtn.type = 'button';
-          copyBtn.setAttribute('aria-label', `${leaf.label}をコピー`);
-          attachCopyHandler(copyBtn, leaf.copyText);
-          head.append(copyBtn);
-        }
-
-        const body = createEl('div', 'leaf-body');
-        if (Array.isArray(leaf.paragraphs)) {
-          for (const text of leaf.paragraphs) {
-            body.append(createEl('p', '', text));
-          }
-        }
-        if (leaf.quote) {
-          body.append(createEl('blockquote', 'leaf-quote', leaf.quote));
-        }
-
-        leafCard.append(head, body);
-
-        leafCard.addEventListener('mouseenter', () => {
-          state.hoveredId = leaf.id;
-          syncActiveAndDraw();
-        });
-        leafCard.addEventListener('mouseleave', () => {
-          if (state.hoveredId === leaf.id) {
-            state.hoveredId = null;
-            syncActiveAndDraw();
-          }
-        });
-        toggleBtn.addEventListener('focus', () => {
-          state.focusedId = leaf.id;
-          syncActiveAndDraw();
-        });
-        toggleBtn.addEventListener('blur', () => {
-          if (state.focusedId === leaf.id) {
-            state.focusedId = null;
-            syncActiveAndDraw();
-          }
-        });
-        toggleBtn.addEventListener('click', () => {
-          if (state.mode === 'outline') {
-            if (state.expandedLeafIds.has(leaf.id)) {
-              state.expandedLeafIds.delete(leaf.id);
-            } else {
-              state.expandedLeafIds.add(leaf.id);
-            }
-          }
-          state.selectedId = leaf.id;
-          syncView();
-        });
-
-        leafRefs.set(leaf.id, { leafCard, toggleBtn, body, chevron });
-        leavesWrap.append(leafCard);
+    toggleBtn.addEventListener('click', () => {
+      toggleNodeExpanded(node.id);
+    });
+    toggleBtn.addEventListener('focus', () => {
+      state.focusedId = node.id;
+      syncActiveAndDraw();
+    });
+    toggleBtn.addEventListener('blur', () => {
+      if (state.focusedId === node.id) {
+        state.focusedId = null;
+        syncActiveAndDraw();
       }
-
-      groupRow.append(leavesWrap);
-      branchChildren.append(groupRow);
-    }
-
-    branchRow.append(branchChildren);
-    branchesWrap.append(branchRow);
+    });
+  } else {
+    const staticTitle = createEl('div', 'node-title-static');
+    staticTitle.append(createEl('span', 'node-label', node.label));
+    head.append(staticTitle);
   }
 
-  rootRow.append(branchesWrap);
+  const actions = createEl('div', 'node-actions');
+  const textToCopy = node.copyText || node.quote || '';
+  if (textToCopy) {
+    const copyBtn = createEl('button', 'icon-btn');
+    copyBtn.type = 'button';
+    copyBtn.dataset.copyId = node.id;
+    attachCopyHandler(copyBtn, textToCopy, node.label);
+    actions.append(copyBtn);
+  }
+
+  const addBtn = createActionIconButton(
+    'plus',
+    `「${node.label}」に子ブランチを追加`,
+    '子ブランチを追加',
+    'addChildId',
+    node.id,
+  );
+  addBtn.addEventListener('click', (event) => {
+    event.stopPropagation();
+    openCreateDialog(node.id, addBtn);
+  });
+
+  const editBtn = createActionIconButton(
+    'edit',
+    `「${node.label}」を編集`,
+    '編集',
+    'editId',
+    node.id,
+  );
+  editBtn.addEventListener('click', (event) => {
+    event.stopPropagation();
+    openEditDialog(node.id, editBtn);
+  });
+
+  for (const actionBtn of [addBtn, editBtn]) {
+    actionBtn.addEventListener('focus', () => {
+      state.focusedId = node.id;
+      syncActiveAndDraw();
+    });
+    actionBtn.addEventListener('blur', () => {
+      if (state.focusedId === node.id) {
+        state.focusedId = null;
+        syncActiveAndDraw();
+      }
+    });
+  }
+
+  actions.append(addBtn, editBtn);
+  head.append(actions);
+  nodeEl.append(head);
+
+  if (hasBody) {
+    const body = createEl('div', 'node-body');
+    if (Array.isArray(node.paragraphs)) {
+      for (const text of node.paragraphs) {
+        body.append(createEl('p', '', text));
+      }
+    }
+    if (node.quote) {
+      body.append(createEl('blockquote', 'node-quote', node.quote));
+    }
+    bodyElMap.set(node.id, body);
+    nodeEl.append(body);
+  }
+
+  nodeEl.addEventListener('mouseenter', () => {
+    state.hoveredId = node.id;
+    syncActiveAndDraw();
+  });
+  nodeEl.addEventListener('mouseleave', () => {
+    if (state.hoveredId === node.id) {
+      state.hoveredId = null;
+      syncActiveAndDraw();
+    }
+  });
+
+  row.append(nodeEl);
+
+  if (hasChildren) {
+    const childrenWrap = createEl('div', 'tree-children');
+    for (const child of node.children) {
+      childrenWrap.append(buildNodeRow(child, depth + 1));
+    }
+    childrenWrapElMap.set(node.id, childrenWrap);
+    row.append(childrenWrap);
+  }
+
+  return row;
+}
+
+function renderTree() {
+  rebuildIndexes();
+  rowElMap.clear();
+  nodeElMap.clear();
+  bodyElMap.clear();
+  childrenWrapElMap.clear();
+  toggleBtnMap.clear();
+
+  const rootRow = buildNodeRow(state.tree, 0);
   canvasEl.replaceChildren(rootRow);
 }
 
 function getActiveChain() {
   const activeId = state.hoveredId || state.focusedId || state.selectedId;
-  return activeId ? new Set(getAncestorIds(activeId)) : new Set();
+  if (!activeId || !nodeMap.has(activeId)) return new Set();
+  return new Set(getAncestorIds(activeId));
 }
 
-function isNodeVisibleInSearch(id) {
-  if (!state.searchQuery) return true;
-  if (state.matchedIds.has(id)) return true;
-  const leaves = descendantLeafMap.get(id) || [];
-  return leaves.some((leafId) => state.matchedLeafIds.has(leafId));
-}
+function toggleNodeExpanded(id) {
+  const node = nodeMap.get(id);
+  if (!node || !isNodeExpandable(node)) return;
 
-function syncLeafStates() {
-  const isOutline = state.mode === 'outline';
-  const hasSearch = state.searchQuery.length > 0;
-  stageEl.classList.toggle('is-outline', isOutline);
-
-  btnModeFull.setAttribute('aria-pressed', String(!isOutline));
-  btnModeOutline.setAttribute('aria-pressed', String(isOutline));
-
-  for (const leafId of allLeafIds) {
-    const refs = leafRefs.get(leafId);
-    if (!refs) continue;
-    const expanded = !isOutline || state.expandedLeafIds.has(leafId) || (hasSearch && state.matchedLeafIds.has(leafId));
-    refs.leafCard.classList.toggle('is-expanded', expanded);
-    refs.body.hidden = !expanded;
-    refs.toggleBtn.setAttribute('aria-expanded', String(expanded));
-
-    const nextChevron = createSvgIcon(expanded ? 'chevronDown' : 'chevronRight', 'ui-icon leaf-chevron');
-    refs.chevron.replaceWith(nextChevron);
-    refs.chevron = nextChevron;
+  if (state.searchQuery) {
+    if (state.searchExpandedIds.has(id)) {
+      state.searchExpandedIds.delete(id);
+    } else {
+      state.searchExpandedIds.add(id);
+    }
+  } else if (state.collapsedIds.has(id)) {
+    state.collapsedIds.delete(id);
+  } else {
+    state.collapsedIds.add(id);
   }
+
+  state.selectedId = id;
+  syncView();
+}
+
+function syncExpansionStates() {
+  let expandableCount = 0;
+  let expandedCount = 0;
+
+  for (const id of allNodeIds) {
+    const node = nodeMap.get(id);
+    const rowEl = rowElMap.get(id);
+    const nodeEl = nodeElMap.get(id);
+    const bodyEl = bodyElMap.get(id);
+    const childrenWrapEl = childrenWrapElMap.get(id);
+    const toggleBtn = toggleBtnMap.get(id);
+    if (!node || !rowEl || !nodeEl) continue;
+
+    const expandable = isNodeExpandable(node);
+    const expanded = isNodeExpanded(id);
+
+    if (expandable) {
+      expandableCount += 1;
+      if (expanded) expandedCount += 1;
+    }
+
+    nodeEl.classList.toggle('is-expanded', expandable && expanded);
+    nodeEl.classList.toggle('is-collapsed', expandable && !expanded);
+
+    if (toggleBtn) {
+      toggleBtn.setAttribute('aria-expanded', String(expanded));
+    }
+
+    if (bodyEl) {
+      bodyEl.hidden = !expanded;
+    }
+
+    const showChildren = hasNodeChildren(node) && expanded;
+    rowEl.classList.toggle('has-visible-children', showChildren);
+    if (childrenWrapEl) {
+      childrenWrapEl.hidden = !showChildren;
+    }
+  }
+
+  btnExpandAll.setAttribute('aria-pressed', String(expandableCount > 0 && expandedCount === expandableCount));
+  btnCollapseAll.setAttribute('aria-pressed', String(expandableCount > 0 && expandedCount === 0));
+  btnDataModal.classList.toggle('has-local-edits', state.hasLocalEdits);
 }
 
 function syncActiveClasses() {
@@ -289,15 +547,18 @@ function syncActiveClasses() {
   const hasSearch = state.searchQuery.length > 0;
 
   for (const id of allNodeIds) {
-    const el = nodeElMap.get(id);
-    if (!el) continue;
-    el.classList.toggle('is-active', activeChain.has(id));
-    el.classList.toggle('is-selected', id === state.selectedId);
+    const nodeEl = nodeElMap.get(id);
+    if (!nodeEl) continue;
+    nodeEl.classList.toggle('is-active', activeChain.has(id));
+    nodeEl.classList.toggle('is-selected', id === state.selectedId);
 
-    if (id !== 'root') {
-      const matched = state.matchedIds.has(id) || state.matchedLeafIds.has(id);
-      el.classList.toggle('is-match', hasSearch && matched);
-      el.classList.toggle('is-dimmed', hasSearch && !isNodeVisibleInSearch(id));
+    if (id !== state.tree.id) {
+      const matched = state.matchedIds.has(id);
+      const visible = state.directAndDescendantVisibleIds.has(id);
+      nodeEl.classList.toggle('is-match', hasSearch && matched);
+      nodeEl.classList.toggle('is-dimmed', hasSearch && !visible);
+    } else {
+      nodeEl.classList.remove('is-match', 'is-dimmed');
     }
   }
 }
@@ -328,12 +589,19 @@ function buildConnectorPath(x1, y1, x2, y2) {
 function drawLines() {
   if (!desktopMedia.matches) {
     linesSvg.replaceChildren();
+    linesSvg.removeAttribute('width');
+    linesSvg.removeAttribute('height');
+    linesSvg.removeAttribute('viewBox');
     return;
   }
 
-  const stageRect = stageEl.getBoundingClientRect();
-  const width = Math.ceil(stageEl.clientWidth);
-  const height = Math.ceil(stageEl.clientHeight);
+  // Reset prior SVG dimensions before measuring so narrower viewports shrink cleanly
+  linesSvg.setAttribute('width', '0');
+  linesSvg.setAttribute('height', '0');
+
+  const baseRect = innerEl.getBoundingClientRect();
+  const width = Math.ceil(Math.max(innerEl.clientWidth, canvasEl.scrollWidth));
+  const height = Math.ceil(Math.max(innerEl.clientHeight, canvasEl.scrollHeight));
   if (!width || !height) return;
 
   linesSvg.setAttribute('width', String(width));
@@ -346,17 +614,19 @@ function drawLines() {
   const activePaths = [];
 
   for (const [parentId, childId] of parentChildPairs) {
+    if (!isNodeExpanded(parentId)) continue;
     const pEl = nodeElMap.get(parentId);
     const cEl = nodeElMap.get(childId);
-    if (!pEl || !cEl) continue;
+    if (!pEl || !cEl || pEl.offsetParent === null || cEl.offsetParent === null) continue;
 
     const pRect = pEl.getBoundingClientRect();
     const cRect = cEl.getBoundingClientRect();
+    if (pRect.width <= 0 || cRect.width <= 0) continue;
 
-    const x1 = pRect.right - stageRect.left;
-    const y1 = pRect.top - stageRect.top + Math.min(22, pRect.height / 2);
-    const x2 = cRect.left - stageRect.left;
-    const y2 = cRect.top - stageRect.top + Math.min(22, cRect.height / 2);
+    const x1 = pRect.right - baseRect.left;
+    const y1 = pRect.top - baseRect.top + Math.min(24, pRect.height / 2);
+    const x2 = cRect.left - baseRect.left;
+    const y2 = cRect.top - baseRect.top + Math.min(24, cRect.height / 2);
 
     const path = document.createElementNS(SVG_NS, 'path');
     path.setAttribute('d', buildConnectorPath(x1, y1, x2, y2));
@@ -369,7 +639,7 @@ function drawLines() {
       path.classList.add('is-active');
       activePaths.push(path);
     } else {
-      if (hasSearch && !isNodeVisibleInSearch(childId)) {
+      if (hasSearch && !state.directAndDescendantVisibleIds.has(childId)) {
         path.classList.add('is-dimmed');
       }
       basePaths.push(path);
@@ -394,9 +664,59 @@ function syncActiveAndDraw() {
 }
 
 function syncView() {
-  syncLeafStates();
+  syncExpansionStates();
   syncActiveClasses();
   scheduleDrawLines();
+}
+
+function computeSearchState() {
+  if (!state.searchQuery) {
+    state.matchedIds = new Set();
+    state.directAndDescendantVisibleIds = new Set();
+    state.searchExpandedIds = new Set();
+    searchStatusEl.textContent = '';
+    searchEmptyEl.hidden = true;
+    return [];
+  }
+
+  const matchedIds = new Set();
+  const visibleIds = new Set();
+  const expandedIds = new Set();
+
+  for (const id of allNodeIds) {
+    if (id === state.tree.id) continue;
+    const text = searchTextMap.get(id) || '';
+    if (text.includes(state.searchQuery)) {
+      matchedIds.add(id);
+      visibleIds.add(id);
+
+      const ancestors = getAncestorIds(id);
+      for (const ancestorId of ancestors) {
+        visibleIds.add(ancestorId);
+        if (ancestorId !== id) {
+          expandedIds.add(ancestorId);
+        }
+      }
+
+      const node = nodeMap.get(id);
+      if (node && hasNodeBody(node)) {
+        expandedIds.add(id);
+      }
+
+      for (const descendantId of descendantMap.get(id) || []) {
+        visibleIds.add(descendantId);
+      }
+    }
+  }
+
+  state.matchedIds = matchedIds;
+  state.directAndDescendantVisibleIds = visibleIds;
+  state.searchExpandedIds = expandedIds;
+
+  const orderedHits = allNodeIds.filter((id) => matchedIds.has(id));
+  searchStatusEl.textContent = `${orderedHits.length}件`;
+  searchEmptyEl.hidden = orderedHits.length > 0;
+  return orderedHits;
 }
 
 function updateSearch(query, { jump = false } = {}) {
@@ -404,58 +724,465 @@ function updateSearch(query, { jump = false } = {}) {
   state.searchQuery = normalized;
   searchClearBtn.hidden = query.length === 0;
 
-  if (!normalized) {
-    state.matchedIds = new Set();
-    state.matchedLeafIds = new Set();
-    searchStatusEl.textContent = '';
-    searchEmptyEl.hidden = true;
-    syncView();
-    return;
-  }
+  const hits = computeSearchState();
+  syncView();
 
-  const matchedIds = new Set();
-  const matchedLeafIds = new Set();
-
-  for (const id of allNodeIds) {
-    if (id === 'root') continue;
-    if (searchTextMap.get(id).includes(normalized)) {
-      matchedIds.add(id);
-      for (const leafId of descendantLeafMap.get(id) || []) {
-        matchedLeafIds.add(leafId);
-      }
-    }
-  }
-
-  state.matchedIds = matchedIds;
-  state.matchedLeafIds = matchedLeafIds;
-  const hitLeaves = allLeafIds.filter((id) => matchedLeafIds.has(id));
-  searchStatusEl.textContent = `${hitLeaves.length}件`;
-  searchEmptyEl.hidden = matchedIds.size > 0;
-
-  if (jump && hitLeaves.length > 0) {
-    const currentIdx = hitLeaves.indexOf(state.selectedId);
-    const nextId = hitLeaves[(currentIdx + 1) % hitLeaves.length];
+  if (jump && hits.length > 0) {
+    const currentIdx = hits.indexOf(state.selectedId);
+    const nextId = hits[(currentIdx + 1) % hits.length];
     state.selectedId = nextId;
-    syncView();
+    syncActiveAndDraw();
     nodeElMap.get(nextId)?.scrollIntoView({
       behavior: reducedMotion.matches ? 'auto' : 'smooth',
       block: 'center',
     });
-    return;
   }
+}
 
+function clearSearch({ focusInput = false } = {}) {
+  searchInput.value = '';
+  updateSearch('');
+  if (focusInput) searchInput.focus();
+}
+
+function expandAllNodes() {
+  state.collapsedIds.clear();
+  if (state.searchQuery) {
+    for (const id of allNodeIds) {
+      if (isNodeExpandable(nodeMap.get(id))) {
+        state.searchExpandedIds.add(id);
+      }
+    }
+  }
   syncView();
 }
 
-btnModeFull.addEventListener('click', () => {
-  state.mode = 'full';
+function collapseAllNodes() {
+  for (const id of allNodeIds) {
+    if (isNodeExpandable(nodeMap.get(id))) {
+      state.collapsedIds.add(id);
+    }
+  }
+  if (state.searchQuery) {
+    state.searchExpandedIds.clear();
+  }
   syncView();
-});
+}
 
-btnModeOutline.addEventListener('click', () => {
-  state.mode = 'outline';
+function parseParagraphsInput(text) {
+  return text
+    .split(/\n\s*\n+/)
+    .map((block) => block.trim())
+    .filter(Boolean);
+}
+
+function syncOrderButtons(nodeId) {
+  const parentId = parentMap.get(nodeId);
+  const parent = parentId ? nodeMap.get(parentId) : null;
+  if (!parent || !Array.isArray(parent.children)) {
+    btnMoveUp.disabled = true;
+    btnMoveDown.disabled = true;
+    return;
+  }
+  const index = parent.children.findIndex((child) => child.id === nodeId);
+  btnMoveUp.disabled = index <= 0;
+  btnMoveDown.disabled = index < 0 || index >= parent.children.length - 1;
+}
+
+let lastTriggerEl = null;
+
+function openCreateDialog(parentId, triggerEl = null) {
+  const parent = nodeMap.get(parentId);
+  if (!parent) return;
+
+  lastTriggerEl = triggerEl;
+  state.editorContext = { mode: 'create', parentId };
+  editorDialogTitle.textContent = `「${parent.label}」に子ブランチを追加`;
+  btnEditorSubmit.textContent = '追加';
+  editorLabelInput.value = '';
+  editorParagraphsInput.value = '';
+  editorQuoteInput.value = '';
+  editorErrorEl.hidden = true;
+  editorErrorEl.textContent = '';
+  editorSecondaryActions.hidden = true;
+  editorDeleteConfirm.hidden = true;
+
+  editorDialog.showModal();
+  editorLabelInput.focus();
+}
+
+function openEditDialog(nodeId, triggerEl = null) {
+  const node = nodeMap.get(nodeId);
+  if (!node) return;
+
+  lastTriggerEl = triggerEl;
+  state.editorContext = { mode: 'edit', nodeId };
+  const isRoot = nodeId === state.tree.id;
+  editorDialogTitle.textContent = isRoot ? '中心テーマを編集' : 'ノードを編集';
+  btnEditorSubmit.textContent = '保存';
+  editorLabelInput.value = node.label;
+  editorParagraphsInput.value = Array.isArray(node.paragraphs) ? node.paragraphs.join('\n\n') : '';
+  editorQuoteInput.value = node.quote || '';
+  editorErrorEl.hidden = true;
+  editorErrorEl.textContent = '';
+
+  editorSecondaryActions.hidden = isRoot;
+  editorDeleteConfirm.hidden = true;
+  if (!isRoot) {
+    syncOrderButtons(nodeId);
+  }
+
+  editorDialog.showModal();
+  editorLabelInput.focus();
+}
+
+function closeEditorDialog() {
+  if (editorDialog.open) {
+    editorDialog.close();
+  }
+  state.editorContext = null;
+  if (lastTriggerEl && document.contains(lastTriggerEl)) {
+    lastTriggerEl.focus();
+  }
+  lastTriggerEl = null;
+}
+
+function handleEditorSubmit(event) {
+  event.preventDefault();
+  if (!state.editorContext) return;
+
+  const label = editorLabelInput.value.trim();
+  if (!label) {
+    editorErrorEl.textContent = '見出しを入力してください。';
+    editorErrorEl.hidden = false;
+    editorLabelInput.focus();
+    return;
+  }
+
+  const paragraphs = parseParagraphsInput(editorParagraphsInput.value);
+  const quote = editorQuoteInput.value.trim();
+
+  if (state.editorContext.mode === 'create') {
+    const parent = nodeMap.get(state.editorContext.parentId);
+    if (!parent) return;
+
+    let newId = generateNodeId();
+    while (nodeMap.has(newId)) {
+      newId = generateNodeId();
+    }
+
+    const newNode = { id: newId, label };
+    if (paragraphs.length > 0) newNode.paragraphs = paragraphs;
+    if (quote) {
+      newNode.quote = quote;
+      newNode.copyText = quote;
+    }
+
+    if (!Array.isArray(parent.children)) {
+      parent.children = [];
+    }
+    parent.children.push(newNode);
+
+    state.collapsedIds.delete(parent.id);
+    if (hasNodeBody(newNode)) {
+      state.collapsedIds.delete(newNode.id);
+    }
+    state.selectedId = newNode.id;
+
+    saveTreeToStorage();
+    renderTree();
+    if (state.searchQuery) {
+      computeSearchState();
+      for (const ancestorId of getAncestorIds(newNode.id)) {
+        if (ancestorId !== newNode.id) state.searchExpandedIds.add(ancestorId);
+        state.directAndDescendantVisibleIds.add(ancestorId);
+      }
+      if (hasNodeBody(newNode)) state.searchExpandedIds.add(newNode.id);
+      state.directAndDescendantVisibleIds.add(newNode.id);
+    }
+    syncView();
+
+    editorDialog.close();
+    state.editorContext = null;
+    lastTriggerEl = null;
+
+    const createdEl = nodeElMap.get(newNode.id);
+    createdEl?.scrollIntoView({
+      behavior: reducedMotion.matches ? 'auto' : 'smooth',
+      block: 'nearest',
+      inline: 'nearest',
+    });
+    createdEl?.querySelector('[data-edit-id]')?.focus();
+    return;
+  }
+
+  const node = nodeMap.get(state.editorContext.nodeId);
+  if (!node) return;
+
+  const wasStatic = !isNodeExpandable(node);
+  node.label = label;
+  if (paragraphs.length > 0) {
+    node.paragraphs = paragraphs;
+  } else {
+    delete node.paragraphs;
+  }
+
+  if (quote) {
+    node.quote = quote;
+    node.copyText = quote;
+  } else {
+    delete node.quote;
+    delete node.copyText;
+  }
+
+  if (wasStatic && isNodeExpandable(node)) {
+    state.collapsedIds.delete(node.id);
+  } else if (!isNodeExpandable(node)) {
+    state.collapsedIds.delete(node.id);
+  }
+
+  state.selectedId = node.id;
+  const targetEditId = node.id;
+
+  saveTreeToStorage();
+  renderTree();
+  if (state.searchQuery) computeSearchState();
   syncView();
-});
+
+  editorDialog.close();
+  state.editorContext = null;
+  lastTriggerEl = null;
+
+  nodeElMap.get(targetEditId)?.querySelector('[data-edit-id]')?.focus();
+}
+
+function moveEditedNode(delta) {
+  if (!state.editorContext || state.editorContext.mode !== 'edit') return;
+  const nodeId = state.editorContext.nodeId;
+  const parentId = parentMap.get(nodeId);
+  const parent = parentId ? nodeMap.get(parentId) : null;
+  if (!parent || !Array.isArray(parent.children)) return;
+
+  const index = parent.children.findIndex((child) => child.id === nodeId);
+  const targetIndex = index + delta;
+  if (index < 0 || targetIndex < 0 || targetIndex >= parent.children.length) return;
+
+  const [moved] = parent.children.splice(index, 1);
+  parent.children.splice(targetIndex, 0, moved);
+
+  saveTreeToStorage();
+  renderTree();
+  if (state.searchQuery) computeSearchState();
+  syncView();
+  syncOrderButtons(nodeId);
+}
+
+function requestDeleteInDialog() {
+  if (!state.editorContext || state.editorContext.mode !== 'edit') return;
+  const node = nodeMap.get(state.editorContext.nodeId);
+  if (!node || node.id === state.tree.id) return;
+
+  const descendantCount = (descendantMap.get(node.id) || []).length;
+  editorDeleteMessage.textContent =
+    descendantCount > 0
+      ? `「${node.label}」と配下 ${descendantCount} 件を削除しますか？`
+      : `「${node.label}」を削除しますか？`;
+  editorDeleteConfirm.hidden = false;
+  btnDeleteCancel.focus();
+}
+
+function executeDeleteInDialog() {
+  if (!state.editorContext || state.editorContext.mode !== 'edit') return;
+  const nodeId = state.editorContext.nodeId;
+  const parentId = parentMap.get(nodeId);
+  const parent = parentId ? nodeMap.get(parentId) : null;
+  const targetNode = nodeMap.get(nodeId);
+  if (!parent || !Array.isArray(parent.children) || !targetNode) return;
+
+  const removedIds = new Set(collectSubtreeIds(targetNode));
+  parent.children = parent.children.filter((child) => child.id !== nodeId);
+  if (parent.children.length === 0) {
+    delete parent.children;
+    if (!isNodeExpandable(parent)) {
+      state.collapsedIds.delete(parent.id);
+    }
+  }
+
+  for (const id of removedIds) {
+    state.collapsedIds.delete(id);
+    state.searchExpandedIds.delete(id);
+  }
+  if (removedIds.has(state.selectedId)) {
+    state.selectedId = parent.id;
+  }
+
+  saveTreeToStorage();
+  renderTree();
+  if (state.searchQuery) computeSearchState();
+  syncView();
+
+  editorDialog.close();
+  state.editorContext = null;
+  lastTriggerEl = null;
+
+  nodeElMap.get(parent.id)?.querySelector('[data-edit-id]')?.focus();
+}
+
+function serializeAsJsModule(tree) {
+  return [
+    `export const CAREER_META = ${JSON.stringify(CAREER_META, null, 2)};`,
+    '',
+    `export const CAREER_TREE = ${JSON.stringify(tree, null, 2)};`,
+    '',
+  ].join('\n');
+}
+
+function showDataFeedback(message, isError = false) {
+  dataFeedbackEl.textContent = message;
+  dataFeedbackEl.classList.toggle('is-error', isError);
+  dataFeedbackEl.hidden = false;
+}
+
+function updateDataDialogStatus() {
+  dataStatusText.textContent = state.hasLocalEdits
+    ? 'このブラウザに編集内容を保存中（リポジトリへ反映するには下の書き出しから差し替えてください）'
+    : 'リポジトリの初期データを表示中';
+  btnResetTrigger.disabled = !state.hasLocalEdits;
+}
+
+function openDataDialog() {
+  updateDataDialogStatus();
+  dataResetConfirm.hidden = true;
+  dataFeedbackEl.hidden = true;
+  dataFeedbackEl.textContent = '';
+  dataDialog.showModal();
+}
+
+function closeDataDialog() {
+  if (dataDialog.open) {
+    dataDialog.close();
+  }
+  btnDataModal.focus();
+}
+
+function triggerFileDownload(filename, content, mimeType) {
+  const blob = new Blob([content], { type: mimeType });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function extractBalancedObjectLiteral(source, startIndex) {
+  let depth = 0;
+  let inString = null;
+  let escaped = false;
+
+  for (let i = startIndex; i < source.length; i += 1) {
+    const ch = source[i];
+    if (inString) {
+      if (escaped) {
+        escaped = false;
+      } else if (ch === '\\') {
+        escaped = true;
+      } else if (ch === inString) {
+        inString = null;
+      }
+      continue;
+    }
+
+    if (ch === '"' || ch === "'") {
+      inString = ch;
+    } else if (ch === '{') {
+      depth += 1;
+    } else if (ch === '}') {
+      depth -= 1;
+      if (depth === 0) {
+        return source.slice(startIndex, i + 1);
+      }
+    }
+  }
+  return null;
+}
+
+function parseImportedDataText(rawText) {
+  const text = rawText.trim();
+  if (!text) {
+    throw new Error('ファイルが空です。');
+  }
+
+  let parsed = null;
+  if (text.startsWith('{')) {
+    parsed = JSON.parse(text);
+  } else {
+    const markerMatch = text.match(/export\s+const\s+CAREER_TREE\s*=\s*/);
+    if (!markerMatch || markerMatch.index === undefined) {
+      throw new Error('JSONファイル、またはこのページから書き出した mycareer-data.js を選択してください。');
+    }
+    const braceStart = text.indexOf('{', markerMatch.index + markerMatch[0].length);
+    if (braceStart < 0) {
+      throw new Error('CAREER_TREE のオブジェクト定義が見つかりません。');
+    }
+    const literal = extractBalancedObjectLiteral(text, braceStart);
+    if (!literal) {
+      throw new Error('CAREER_TREE の括弧対応を解析できませんでした。');
+    }
+    parsed = JSON.parse(literal);
+  }
+
+  const candidateTree =
+    parsed && typeof parsed === 'object' && parsed.tree && !parsed.label ? parsed.tree : parsed;
+  if (!candidateTree || typeof candidateTree !== 'object' || Array.isArray(candidateTree)) {
+    throw new Error('ツリー構造のオブジェクトが見つかりません。');
+  }
+  const importedTree = normalizeNode({ ...candidateTree, id: 'root' }, new Set());
+  return importedTree;
+}
+
+async function handleImportFile(file) {
+  if (!file) return;
+  try {
+    const rawText = await file.text();
+    const importedTree = parseImportedDataText(rawText);
+    state.tree = importedTree;
+    state.collapsedIds = getInitialCollapsedIds(state.tree);
+    state.selectedId = null;
+    saveTreeToStorage();
+    renderTree();
+    clearSearch();
+    updateDataDialogStatus();
+    dataResetConfirm.hidden = true;
+    showDataFeedback(`「${file.name}」を読み込みました。`);
+  } catch (err) {
+    showDataFeedback(err instanceof Error ? err.message : '読み込みに失敗しました。', true);
+  } finally {
+    importFileInput.value = '';
+  }
+}
+
+function resetToDefaultData() {
+  try {
+    window.localStorage.removeItem(STORAGE_KEY);
+  } catch {
+    // Ignore storage removal failures
+  }
+  state.tree = cloneNode(CAREER_TREE);
+  state.hasLocalEdits = false;
+  state.collapsedIds = getInitialCollapsedIds(state.tree);
+  state.selectedId = null;
+  renderTree();
+  clearSearch();
+  updateDataDialogStatus();
+  dataResetConfirm.hidden = true;
+  showDataFeedback('初期データへ戻しました。');
+}
+
+btnExpandAll.addEventListener('click', expandAllNodes);
+btnCollapseAll.addEventListener('click', collapseAllNodes);
 
 searchInput.addEventListener('input', () => {
   updateSearch(searchInput.value, { jump: false });
@@ -466,22 +1193,93 @@ searchInput.addEventListener('keydown', (event) => {
     event.preventDefault();
     updateSearch(searchInput.value, { jump: true });
   } else if (event.key === 'Escape') {
-    searchInput.value = '';
-    updateSearch('');
+    clearSearch();
   }
 });
 
 searchClearBtn.addEventListener('click', () => {
-  searchInput.value = '';
-  updateSearch('');
-  searchInput.focus();
+  clearSearch({ focusInput: true });
 });
 
 searchEmptyResetBtn.addEventListener('click', () => {
-  searchInput.value = '';
-  updateSearch('');
-  searchInput.focus();
+  clearSearch({ focusInput: true });
 });
+
+btnEditorClose.addEventListener('click', closeEditorDialog);
+btnEditorCancel.addEventListener('click', closeEditorDialog);
+editorDialog.addEventListener('cancel', (event) => {
+  event.preventDefault();
+  closeEditorDialog();
+});
+editorForm.addEventListener('submit', handleEditorSubmit);
+editorForm.addEventListener('keydown', (event) => {
+  if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
+    event.preventDefault();
+    editorForm.requestSubmit();
+  }
+});
+
+btnMoveUp.addEventListener('click', () => moveEditedNode(-1));
+btnMoveDown.addEventListener('click', () => moveEditedNode(1));
+btnDeleteTrigger.addEventListener('click', requestDeleteInDialog);
+btnDeleteCancel.addEventListener('click', () => {
+  editorDeleteConfirm.hidden = true;
+  btnDeleteTrigger.focus();
+});
+btnDeleteExecute.addEventListener('click', executeDeleteInDialog);
+
+btnDataModal.addEventListener('click', openDataDialog);
+btnDataClose.addEventListener('click', closeDataDialog);
+dataDialog.addEventListener('cancel', (event) => {
+  event.preventDefault();
+  closeDataDialog();
+});
+dataDialog.addEventListener('click', (event) => {
+  if (event.target === dataDialog) {
+    closeDataDialog();
+  }
+});
+
+btnExportJs.addEventListener('click', () => {
+  triggerFileDownload('mycareer-data.js', serializeAsJsModule(state.tree), 'text/javascript;charset=utf-8');
+  showDataFeedback('mycareer-data.js をダウンロードしました。');
+});
+
+btnCopyJs.addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText(serializeAsJsModule(state.tree));
+    showDataFeedback('mycareer-data.js の内容をコピーしました。');
+  } catch {
+    showDataFeedback('クリップボードへのコピーに失敗しました。', true);
+  }
+});
+
+btnExportJson.addEventListener('click', () => {
+  const payload = JSON.stringify({ meta: CAREER_META, tree: state.tree }, null, 2) + '\n';
+  triggerFileDownload('mycareer-tree.json', payload, 'application/json;charset=utf-8');
+  showDataFeedback('mycareer-tree.json をダウンロードしました。');
+});
+
+btnImportTrigger.addEventListener('click', () => {
+  importFileInput.click();
+});
+
+importFileInput.addEventListener('change', () => {
+  handleImportFile(importFileInput.files?.[0] || null);
+});
+
+btnResetTrigger.addEventListener('click', () => {
+  if (!state.hasLocalEdits) return;
+  dataResetConfirm.hidden = false;
+  btnResetCancel.focus();
+});
+
+btnResetCancel.addEventListener('click', () => {
+  dataResetConfirm.hidden = true;
+  btnResetTrigger.focus();
+});
+
+btnResetExecute.addEventListener('click', resetToDefaultData);
 
 const resizeObserver = new ResizeObserver(() => {
   scheduleDrawLines();
@@ -491,9 +1289,9 @@ desktopMedia.addEventListener('change', () => {
   scheduleDrawLines();
 });
 
-buildTreeDom();
+renderTree();
 syncView();
-resizeObserver.observe(stageEl);
+resizeObserver.observe(innerEl);
 
 if (document.fonts?.ready) {
   document.fonts.ready.then(() => {

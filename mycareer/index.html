@@ -7,7 +7,7 @@
   <meta name="format-detection" content="telephone=no">
   <meta name="robots" content="noindex, nofollow">
   <title>キャリア観の整理 — Sota411</title>
-  <meta name="description" content="誰かの課題を解決し、価値を届けたい。リクルートのインターン1on1で価値観・原体験・将来の選択肢と相談事項を共有するためのロジックツリー。">
+  <meta name="description" content="誰かの課題を解決し、価値を届けたい。キャリア観や将来像、相談したい問いを整理するロジックツリー。">
   <link rel="icon" href="../img/profile.jpg">
   <link rel="apple-touch-icon" href="../img/profile.jpg">
   <meta name="theme-color" content="#f7f7f5">
@@ -22,10 +22,10 @@
     <div class="header-inner">
       <h1 class="app-title">キャリア観の整理</h1>
 
-      <div class="toolbar" role="toolbar" aria-label="表示と検索の操作">
-        <div class="segmented" role="group" aria-label="表示の切り替え">
-          <button type="button" class="action-btn" id="btn-mode-full" aria-pressed="true">すべて読む</button>
-          <button type="button" class="action-btn" id="btn-mode-outline" aria-pressed="false">骨格のみ</button>
+      <div class="toolbar" role="toolbar" aria-label="表示と編集と検索の操作">
+        <div class="segmented" role="group" aria-label="階層の開閉">
+          <button type="button" class="action-btn" id="btn-expand-all">すべて開く</button>
+          <button type="button" class="action-btn" id="btn-collapse-all">すべてたたむ</button>
         </div>
 
         <label class="search-box" aria-label="ページ内を検索">
@@ -43,39 +43,136 @@
         </label>
 
         <p id="search-status" class="search-status" role="status" aria-live="polite"></p>
+
+        <button type="button" class="toolbar-btn" id="btn-data-modal">
+          <svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M14 3v4a1 1 0 0 0 1 1h4"></path>
+            <path d="M17 21H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7l5 5v11a2 2 0 0 1-2 2z"></path>
+          </svg>
+          <span>データ</span>
+        </button>
       </div>
     </div>
   </header>
 
   <main class="page-main" id="main" tabindex="-1">
-    <section class="intro-section" aria-label="概要">
-      <p class="intro-lead" id="intro-lead"></p>
-
-      <div class="oneliner-card">
-        <div class="oneliner-head">
-          <h2 class="oneliner-title">一文で伝えるなら</h2>
-          <button type="button" class="copy-button" id="copy-oneliner" aria-label="一文まとめをコピー">
-            <svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <rect x="9" y="9" width="11" height="11" rx="2"></rect>
-              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-            </svg>
-            <span>コピー</span>
-          </button>
-        </div>
-        <blockquote class="oneliner-quote" id="oneliner-quote"></blockquote>
-      </div>
-    </section>
-
     <div class="search-empty" id="search-empty" role="status" hidden>
       <span>一致する項目が見つかりません</span>
       <button type="button" id="search-empty-reset">検索を戻す</button>
     </div>
 
     <section class="tree-stage" id="tree-stage" aria-label="キャリア観のロジックツリー">
-      <svg class="tree-lines" id="tree-lines" aria-hidden="true"></svg>
-      <div class="tree-canvas" id="tree-canvas"></div>
+      <div class="tree-inner" id="tree-inner">
+        <svg class="tree-lines" id="tree-lines" aria-hidden="true"></svg>
+        <div class="tree-canvas" id="tree-canvas"></div>
+      </div>
     </section>
   </main>
+
+  <dialog class="editor-dialog" id="node-editor-dialog" aria-labelledby="editor-dialog-title">
+    <div class="dialog-panel">
+      <div class="dialog-header">
+        <h2 class="dialog-title" id="editor-dialog-title">ノードを編集</h2>
+        <button type="button" class="icon-btn" id="btn-editor-close" aria-label="閉じる">
+          <svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 6 6 18"></path>
+            <path d="m6 6 12 12"></path>
+          </svg>
+        </button>
+      </div>
+
+      <form class="dialog-form" id="node-editor-form" novalidate>
+        <div class="form-field">
+          <label class="form-label" for="editor-label">見出し</label>
+          <input class="form-input" id="editor-label" type="text" required autocomplete="off">
+        </div>
+
+        <div class="form-field">
+          <label class="form-label" for="editor-paragraphs">本文</label>
+          <textarea class="form-textarea" id="editor-paragraphs" rows="5" placeholder="空行で段落を分けられます"></textarea>
+        </div>
+
+        <div class="form-field">
+          <label class="form-label" for="editor-quote">引用・質問文</label>
+          <textarea class="form-textarea" id="editor-quote" rows="3" placeholder="必要な場合のみ入力"></textarea>
+        </div>
+
+        <p class="form-error" id="editor-error" role="alert" hidden></p>
+
+        <div class="dialog-secondary-actions" id="editor-secondary-actions">
+          <div class="order-group" id="editor-order-group">
+            <button type="button" class="secondary-btn" id="btn-move-up">
+              <svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m18 15-6-6-6 6"></path>
+              </svg>
+              <span>上へ移動</span>
+            </button>
+            <button type="button" class="secondary-btn" id="btn-move-down">
+              <svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m6 9 6 6 6-6"></path>
+              </svg>
+              <span>下へ移動</span>
+            </button>
+          </div>
+
+          <div class="delete-area" id="editor-delete-area">
+            <button type="button" class="danger-outline-btn" id="btn-delete-trigger">削除</button>
+            <div class="inline-confirm" id="editor-delete-confirm" hidden>
+              <span class="confirm-message" id="editor-delete-message">このブランチを削除しますか？</span>
+              <div class="confirm-buttons">
+                <button type="button" class="danger-solid-btn" id="btn-delete-execute">削除する</button>
+                <button type="button" class="secondary-btn" id="btn-delete-cancel">やめる</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="dialog-footer">
+          <button type="button" class="secondary-btn" id="btn-editor-cancel">キャンセル</button>
+          <button type="submit" class="primary-btn" id="btn-editor-submit">保存</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <dialog class="editor-dialog" id="data-dialog" aria-labelledby="data-dialog-title">
+    <div class="dialog-panel">
+      <div class="dialog-header">
+        <h2 class="dialog-title" id="data-dialog-title">データの保存と書き出し</h2>
+        <button type="button" class="icon-btn" id="btn-data-close" aria-label="閉じる">
+          <svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 6 6 18"></path>
+            <path d="m6 6 12 12"></path>
+          </svg>
+        </button>
+      </div>
+
+      <div class="dialog-body">
+        <p class="data-status-text" id="data-status-text">リポジトリの初期データを表示中</p>
+
+        <div class="data-actions-grid">
+          <button type="button" class="secondary-btn data-action-btn" id="btn-export-js">mycareer-data.js をダウンロード</button>
+          <button type="button" class="secondary-btn data-action-btn" id="btn-copy-js">mycareer-data.js をコピー</button>
+          <button type="button" class="secondary-btn data-action-btn" id="btn-export-json">JSON をダウンロード</button>
+          <button type="button" class="secondary-btn data-action-btn" id="btn-import-trigger">ファイルから読み込む</button>
+          <input id="import-file-input" type="file" accept=".json,.js,application/json,text/javascript" hidden>
+        </div>
+
+        <div class="data-reset-area">
+          <button type="button" class="danger-outline-btn" id="btn-reset-trigger">初期データに戻す</button>
+          <div class="inline-confirm" id="data-reset-confirm" hidden>
+            <span class="confirm-message">このブラウザに保存した編集内容を消去し、初期データへ戻しますか？</span>
+            <div class="confirm-buttons">
+              <button type="button" class="danger-solid-btn" id="btn-reset-execute">戻す</button>
+              <button type="button" class="secondary-btn" id="btn-reset-cancel">やめる</button>
+            </div>
+          </div>
+        </div>
+
+        <p class="data-feedback" id="data-feedback" role="status" aria-live="polite" hidden></p>
+      </div>
+    </div>
+  </dialog>
 
   <noscript>
     <style>
@@ -87,15 +184,7 @@
     <article class="noscript-doc">
       <header class="noscript-header">
         <h1>誰かの課題を解決し、価値を届けたい</h1>
-        <p>2026年11月22日 作成。リクルートのインターン1on1で、自分の価値観や将来像を共有し、キャリアの選択肢について意見をもらうためにまとめた。</p>
       </header>
-
-      <section>
-        <h2>一文で伝えるなら</h2>
-        <blockquote>
-          誰かの課題を解決することを軸に、相手の立場を理解する力と技術・事業の視点を組み合わせ、チームで生み出す価値を大きくしたい。今はエンジニアから始め、将来的なマネジメントや他職種への展開も柔軟に考えている。
-        </blockquote>
-      </section>
 
       <section>
         <h2>やりがいと価値の出し方</h2>
@@ -167,7 +256,7 @@
         </ol>
 
         <h3>1on1での話し方と進め方</h3>
-        <p>最初から長文を一気に話し切るのではなく、まず冒頭の一文を共有して会話のキャッチボールから始めたい。メンターの反応を見ながら、チーム開発での対立整理や不登校の経験、そして感謝やレビューが見えにくい領域への迷いを自然に補足していく。</p>
+        <p>最初から長文を一気に話し切るのではなく、まず「誰かの課題を解決し、価値を届けたい」という軸から共有して会話のキャッチボールを始めたい。メンターの反応を見ながら、チーム開発での対立整理や不登校の経験、そして感謝やレビューが見えにくい領域への迷いを自然に補足していく。</p>
         <blockquote>
           <p>自分は、誰かの抱えている課題を解決して、その人の体験が良くなったと実感できることに一番やりがいを感じます。たとえば韓国の友人との言葉の壁を解消するためにDiscordのリアルタイム翻訳Botを作った経験や、インターンで自分の関わったプロダクトへのユーザーの反応を見られた経験が印象に残っています。</p>
           <p>そのため、実装すること自体に強くこだわっているわけではなく、課題の発見や解決策の検討、チームでの実現なども含めて、結果としてより大きな価値を生み出せる役割を担いたいと思っています。</p>

@@ -65,6 +65,22 @@ describe('/mycareer ロジックツリーページ', () => {
     }
   });
 
+  it('不要になった冒頭イントロや一文まとめを含まない', () => {
+    expect(CAREER_META).toEqual({ title: 'キャリア観の整理' });
+    const nodes = flattenTree(CAREER_TREE);
+    const fullDataText = [JSON.stringify(CAREER_META), ...nodes.map(collectNodeText)].join('\n');
+
+    for (const removedPhrase of ['一文で伝えるなら', '2026年11月22日', 'リクルートのインターン1on1']) {
+      expect(fullDataText, `removed phrase should not appear in data: ${removedPhrase}`).not.toContain(removedPhrase);
+      expect(mycareerHtml, `removed phrase should not appear in HTML: ${removedPhrase}`).not.toContain(removedPhrase);
+    }
+
+    expect(mycareerHtml).not.toContain('intro-section');
+    expect(mycareerHtml).not.toContain('oneliner-card');
+    expect(mycareerCss).not.toContain('intro-section');
+    expect(mycareerCss).not.toContain('oneliner-card');
+  });
+
   it('セカンダリラベルや内部編集メモ・免責表現を露出しない', () => {
     for (const bannedClass of ['node-badge', 'node-sub', 'subtitle-pill', 'detail-tags', 'map-hint', 'eyebrow']) {
       expect(mycareerHtml).not.toContain(bannedClass);
@@ -73,13 +89,7 @@ describe('/mycareer ロジックツリーページ', () => {
     }
 
     const nodes = flattenTree(CAREER_TREE);
-    const fullText = [
-      CAREER_META.title,
-      CAREER_META.createdAt,
-      CAREER_META.intro,
-      CAREER_META.oneLiner,
-      ...nodes.map(collectNodeText),
-    ].join('\n');
+    const fullText = [CAREER_META.title, ...nodes.map(collectNodeText)].join('\n');
 
     const bannedPhrases = [
       '第1部',
@@ -102,18 +112,10 @@ describe('/mycareer ロジックツリーページ', () => {
 
   it('4つの原体験・7つの質問・結論・強み・留保・1on1進行の観点をすべて網羅する', () => {
     const nodes = flattenTree(CAREER_TREE);
-    const fullText = [
-      CAREER_META.title,
-      CAREER_META.createdAt,
-      CAREER_META.intro,
-      CAREER_META.oneLiner,
-      ...nodes.map(collectNodeText),
-    ].join('\n');
+    const fullText = [CAREER_META.title, ...nodes.map(collectNodeText)].join('\n');
 
     const requiredSnippets = [
-      '2026年11月22日',
-      'リクルートのインターン1on1',
-      '誰かの課題を解決することを軸に',
+      '誰かの課題を解決し、価値を届けたい',
       '韓国の友人とのDiscord翻訳Bot',
       'メディア系ベンチャーの長期インターン',
       'チーム開発での対立整理と目標達成',
