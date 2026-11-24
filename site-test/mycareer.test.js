@@ -43,16 +43,16 @@ describe('/mycareer ロジックツリーページ', () => {
     expect(articleTemplate).not.toContain('mycareer');
   });
 
-  it('6大枝・12中枝・24末端カード（総ノード43）のクリーンなロジックツリー構造を持つ', () => {
+  it('7大枝・16中枝・34末端カード（総ノード58）のクリーンなロジックツリー構造を持つ', () => {
     const branches = CAREER_TREE.children || [];
     const groups = branches.flatMap((b) => (b.children || []).filter((c) => Array.isArray(c.children) && c.children.length > 0));
     const nodes = flattenTree(CAREER_TREE);
     const leaves = nodes.filter((n) => !Array.isArray(n.children) || n.children.length === 0);
 
-    expect(branches).toHaveLength(6);
-    expect(groups).toHaveLength(12);
-    expect(leaves).toHaveLength(24);
-    expect(nodes).toHaveLength(43);
+    expect(branches).toHaveLength(7);
+    expect(groups).toHaveLength(16);
+    expect(leaves).toHaveLength(34);
+    expect(nodes).toHaveLength(58);
 
     const idSet = new Set(nodes.map((n) => n.id));
     expect(idSet.size).toBe(nodes.length);
@@ -103,6 +103,25 @@ describe('/mycareer ロジックツリーページ', () => {
       'ポイント①',
       'ポイント②',
       'ポイント③',
+      '石原',
+      '550万',
+      'ホットペッパー',
+      '起立性調節障害',
+      '専門卒',
+      'リモート',
+      'SIer',
+      'BASE',
+      'CARTA',
+      'Hopscotch',
+      'qia',
+      'SmartHR',
+      'Sansan',
+      'DeNA',
+      'GMO',
+      'bitA',
+      'デジタルガレージ',
+      'AWS',
+      'IBM',
     ];
 
     for (const phrase of bannedPhrases) {
@@ -129,6 +148,12 @@ describe('/mycareer ロジックツリーページ', () => {
       '心理的安全性',
       '感謝やレビュー',
       '会話のキャッチボール',
+      '環境・企業選びの軸',
+      '計画的偶発性',
+      '自走',
+      '最小構成',
+      '設計意図',
+      '断る判断',
       '技術的に優秀なエンジニアをマネジメントする人には、どの水準の技術的理解が求められると思いますか？',
       'エンジニアリングマネージャー、PdM、事業側の役割では、課題設定・意思決定・組織づくりへの関与がどう違いますか？',
       '相手の感情を汲み取りつつ、客観的な判断基準でチームを前に進めることに手応えがあります。この強みはどんな役割で活きると思いますか？',

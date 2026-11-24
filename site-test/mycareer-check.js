@@ -55,6 +55,28 @@ async (page) => {
     check(result === null, `Layout check (${contextLabel}): ${result}`);
   };
 
+  const assertUniformRects = async (contextLabel, selector, { matchWidth = true, matchHeight = false } = {}) => {
+    const result = await page.evaluate(
+      ({ sel, checkW, checkH }) => {
+        const els = [...document.querySelectorAll(sel)].filter((el) => el.offsetParent !== null);
+        if (els.length < 2) return `Not enough visible elements for ${sel}: ${els.length}`;
+        const first = els[0].getBoundingClientRect();
+        for (const el of els.slice(1)) {
+          const r = el.getBoundingClientRect();
+          if (checkW && Math.abs(r.width - first.width) > 0.5) {
+            return `Width mismatch on ${el.dataset.nodeId}: ${r.width.toFixed(1)} vs ${first.width.toFixed(1)}`;
+          }
+          if (checkH && Math.abs(r.height - first.height) > 0.5) {
+            return `Height mismatch on ${el.dataset.nodeId}: ${r.height.toFixed(1)} vs ${first.height.toFixed(1)}`;
+          }
+        }
+        return null;
+      },
+      { sel: selector, checkW: matchWidth, checkH: matchHeight },
+    );
+    check(result === null, `Uniform size (${contextLabel}): ${result}`);
+  };
+
   const assertConnectorsValid = async (contextLabel, expectedExactCount = null) => {
     const lineCheck = await page.evaluate((exact) => {
       const expectedCount = document.querySelectorAll(
@@ -97,7 +119,7 @@ async (page) => {
     check(!initialBodyText.includes(banned), `Main page must not contain removed text: ${banned}`);
   }
 
-  // 2. 初期表示: ルート展開 + 6大枝表示（配下折りたたみ） + 接続線6本
+  // 2. 初期表示: ルート展開 + 7大枝表示（配下折りたたみ） + 接続線7本 + 全8カードの縦横幅統一
   check(
     (await page.locator('[data-toggle-id="root"]').getAttribute('aria-expanded')) === 'true',
     'Root starts expanded.',
@@ -106,6 +128,7 @@ async (page) => {
     'branch-why',
     'branch-how',
     'branch-choices',
+    'branch-environment',
     'branch-strength',
     'branch-challenges',
     'branch-1on1',
@@ -119,7 +142,8 @@ async (page) => {
   check((await page.locator('[data-node-id="gap-challenges"]').isVisible()) === false, 'Sub-branches start collapsed.');
   check((await page.locator('[data-node-id="exp-team"]').isVisible()) === false, 'Leaves start collapsed.');
   await assertNoCardOverlapAndTrueFontSize('1440 initial');
-  await assertConnectorsValid('1440 initial', 6);
+  await assertUniformRects('1440 initial root+7branches', '.tree-node', { matchWidth: true, matchHeight: true });
+  await assertConnectorsValid('1440 initial', 7);
   await page.screenshot({ path: 'output/playwright/mycareer/mycareer-1440-initial.png' });
 
   // 3. ルート・3階層枝・4階層枝を含む全階層の個別折りたたみ・展開
@@ -134,30 +158,35 @@ async (page) => {
 
   await page.locator('[data-toggle-id="root"]').click();
   await page.waitForTimeout(120);
-  await assertConnectorsValid('1440 root re-expanded', 6);
+  await assertConnectorsValid('1440 root re-expanded', 7);
 
-  // 3階層枝（branch-how -> how-approach -> 本文）
+  // 3階層枝（branch-how / branch-environment）
   await page.locator('[data-toggle-id="branch-how"]').click();
   await page.waitForTimeout(120);
-  check(await page.locator('[data-node-id="how-approach"]').isVisible(), '3-level branch expands leaves.');
+  check(await page.locator('[data-node-id="how-approach"]').isVisible(), '3-level branch-how expands leaves.');
   check((await page.locator('[data-node-id="how-approach"] .node-body').isVisible()) === false, 'Leaf body starts collapsed.');
-  await assertConnectorsValid('1440 branch-how expanded', 8);
+  await assertConnectorsValid('1440 branch-how expanded', 10);
 
   await page.locator('[data-toggle-id="how-approach"]').click();
   await page.waitForTimeout(120);
-  check(await page.locator('[data-node-id="how-approach"] .node-body').isVisible(), 'Clicking leaf expands body.');
+  check(await page.locator('[data-node-id="how-approach"] .node-body').isVisible(), 'Clicking how-approach expands body.');
 
-  // 4階層枝（branch-strength -> str-consensus -> exp-team -> 本文、branch-why -> why-solve -> exp-discord -> 本文）
+  await page.locator('[data-toggle-id="branch-environment"]').click();
+  await page.waitForTimeout(120);
+  check(await page.locator('[data-node-id="env-design"]').isVisible(), '3-level branch-environment expands leaves.');
+  await assertConnectorsValid('1440 branch-environment expanded', 13);
+
+  // 4階層枝（branch-strength / branch-why）
   await page.locator('[data-toggle-id="branch-strength"]').click();
   await page.waitForTimeout(120);
-  check(await page.locator('[data-node-id="str-consensus"]').isVisible(), '4-level branch expands claim groups.');
-  await assertConnectorsValid('1440 branch-strength expanded', 10);
+  check(await page.locator('[data-node-id="str-consensus"]').isVisible(), '4-level branch-strength expands claim groups.');
+  await assertConnectorsValid('1440 branch-strength expanded', 16);
 
   await page.locator('[data-toggle-id="str-consensus"]').click();
   await page.waitForTimeout(120);
   check(await page.locator('[data-node-id="exp-team"]').isVisible(), 'Claim group expands evidence leaf.');
   check((await page.locator('[data-node-id="exp-team"] .node-body').isVisible()) === false, 'Evidence leaf starts collapsed.');
-  await assertConnectorsValid('1440 str-consensus expanded', 11);
+  await assertConnectorsValid('1440 str-consensus expanded', 17);
 
   await page.locator('[data-toggle-id="exp-team"]').click();
   await page.waitForTimeout(120);
@@ -166,22 +195,24 @@ async (page) => {
   await page.locator('[data-toggle-id="branch-why"]').click();
   await page.waitForTimeout(120);
   check(await page.locator('[data-node-id="why-solve"]').isVisible(), 'Why branch expands claim groups.');
-  await assertConnectorsValid('1440 branch-why expanded', 13);
+  await assertConnectorsValid('1440 branch-why expanded', 20);
 
   await page.locator('[data-toggle-id="why-solve"]').click();
   await page.waitForTimeout(120);
   check(await page.locator('[data-node-id="exp-discord"]').isVisible(), 'Why claim group expands evidence leaf.');
-  await assertConnectorsValid('1440 why-solve expanded', 14);
+  await assertConnectorsValid('1440 why-solve expanded', 21);
 
   await page.locator('[data-toggle-id="exp-discord"]').click();
   await page.waitForTimeout(120);
   check(await page.locator('[data-node-id="exp-discord"] .node-body').isVisible(), 'Clicking Discord leaf expands body.');
 
-  // 4. 「すべて開く」で全展開（42本接続線）・「すべてたたむ」で全折りたたみ（0本）
+  // 4. 「すべて開く」で全展開（57本接続線・統一横幅確認）・「すべてたたむ」で全折りたたみ（0本）
   await page.locator('#btn-expand-all').click();
-  await page.waitForTimeout(180);
+  await page.waitForTimeout(200);
   await assertNoCardOverlapAndTrueFontSize('1440 expanded');
-  await assertConnectorsValid('1440 expanded all', 42);
+  await assertUniformRects('1440 expanded branches', '.tree-node.has-children', { matchWidth: true });
+  await assertUniformRects('1440 expanded body leaves', '.tree-node.has-body:not(.has-children)', { matchWidth: true });
+  await assertConnectorsValid('1440 expanded all', 57);
   const stageOverflowFull = await page
     .locator('#tree-stage')
     .evaluate((el) => el.scrollWidth <= el.clientWidth + 1);
@@ -196,7 +227,7 @@ async (page) => {
   await page.locator('[data-toggle-id="root"]').click();
   await page.waitForTimeout(120);
 
-  // 5. 「＋」で見出しのみの子ブランチを追加 -> 展開不可 (.is-static) になり視覚差があること
+  // 5. 「＋」で見出しのみの子ブランチを追加 -> 展開不可 (.is-static) かつ隣接中枝と縦横幅一致
   const addedLabel = '見出しだけの未展開メモ';
   await page.locator('[data-add-child-id="branch-why"]').click();
   await page.locator('#editor-label').fill(addedLabel);
@@ -212,6 +243,12 @@ async (page) => {
   check(
     (await newNode.locator('.node-title-static').evaluate((el) => getComputedStyle(el).cursor)) === 'default',
     'Static node title has default cursor.',
+  );
+
+  await assertUniformRects(
+    '1440 static vs sibling branches',
+    '[data-row-id="branch-why"] > .tree-children > .tree-row > .tree-node',
+    { matchWidth: true, matchHeight: true },
   );
 
   const branchWhyEl = page.locator('[data-node-id="branch-why"]');
@@ -296,12 +333,12 @@ async (page) => {
     (await page.locator('#btn-data-modal').evaluate((el) => el.classList.contains('has-local-edits'))) === false,
     'Reset clears local edit indicator.',
   );
-  await assertConnectorsValid('1440 after reset', 6);
+  await assertConnectorsValid('1440 after reset', 7);
 
   await page.reload();
   await page.locator('[data-node-id="root"]').waitFor();
   await page.waitForTimeout(150);
-  await assertConnectorsValid('1440 after reset reload', 6);
+  await assertConnectorsValid('1440 after reset reload', 7);
 
   // 8. 初期折りたたみ状態で検索「不登校」を入力 -> 自動展開してヒット、リセットで元の折りたたみ状態に戻る
   await page.locator('#search-input').fill('不登校');
@@ -316,7 +353,7 @@ async (page) => {
 
   await page.locator('#search-clear').click();
   await page.waitForTimeout(150);
-  await assertConnectorsValid('1440 search cleared restores initial collapse', 6);
+  await assertConnectorsValid('1440 search cleared restores initial collapse', 7);
   check((await page.locator('[data-node-id="exp-school"]').isVisible()) === false, 'Clearing search restores collapsed ancestors.');
 
   // Empty search check
@@ -352,7 +389,11 @@ async (page) => {
         overflow.stageDoc <= overflow.stageClient + 1,
         `No stage overflow at ${width} (${overflow.stageDoc} <= ${overflow.stageClient})`,
       );
-      await assertConnectorsValid(`viewport ${width}`, 42);
+      await assertUniformRects(`viewport ${width} branches`, '.tree-node.has-children', { matchWidth: true });
+      await assertUniformRects(`viewport ${width} body leaves`, '.tree-node.has-body:not(.has-children)', {
+        matchWidth: true,
+      });
+      await assertConnectorsValid(`viewport ${width}`, 57);
     } else {
       check((await page.locator('#tree-lines .tree-line').count()) === 0, `Hide SVG connectors below 1024px (${width})`);
     }
@@ -361,5 +402,5 @@ async (page) => {
 
   check(errors.length === 0, `No console/page errors: ${errors.join('; ')}`);
 
-  return 'PASS: /mycareer/ 6-branch logic tree verified (initial 6 branches, 3/4-level fold, expandable/static contrast, add/edit/persist/reset, search, 320-1440px responsive).';
+  return 'PASS: /mycareer/ unified 7-branch logic tree verified (uniform sizes, initial 7 branches, 3/4-level fold, expandable/static contrast, add/edit/persist/reset, search, 320-1440px responsive).';
 }

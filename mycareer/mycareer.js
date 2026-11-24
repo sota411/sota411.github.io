@@ -335,6 +335,7 @@ function buildNodeRow(node, depth) {
   nodeEl.dataset.nodeId = node.id;
   if (isRoot) nodeEl.classList.add('is-root');
   nodeEl.classList.add(hasChildren ? 'has-children' : 'is-leaf-node');
+  if (hasBody) nodeEl.classList.add('has-body');
   nodeEl.classList.add(expandable ? 'is-expandable' : 'is-static');
   nodeElMap.set(node.id, nodeEl);
 

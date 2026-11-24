@@ -29,7 +29,10 @@
   --shadow-float: 0 8px 24px rgba(37, 37, 40, 0.08);
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --sans: 'Google Sans', 'Noto Sans JP', system-ui, -apple-system, sans-serif;
-  --tree-gap: 36px;
+  --branch-w: 240px;
+  --leaf-w: 480px;
+  --tree-gap: 32px;
+  --tree-row-gap: 12px;
   font: 400 100%/1.6 var(--sans);
   color: var(--text-primary);
   background: var(--bg);
@@ -309,7 +312,7 @@ button:active:not(:disabled):not(.node-toggle) {
 .page-main {
   max-width: 1360px;
   margin-inline: auto;
-  padding: 32px 32px 80px;
+  padding: 24px 32px 80px;
 }
 
 .search-empty {
@@ -386,26 +389,10 @@ button:active:not(:disabled):not(.node-toggle) {
   z-index: 2;
 }
 
-.tree-row {
-  --node-col-w: 240px;
-}
-
-.tree-row[data-depth='0'] {
-  --node-col-w: 204px;
-}
-
-.tree-row[data-depth='1'] {
-  --node-col-w: 224px;
-}
-
-.tree-row[data-depth='2'] {
-  --node-col-w: 272px;
-}
-
 .tree-row.has-visible-children {
   display: grid;
-  grid-template-columns: var(--node-col-w, 240px) minmax(0, 1fr);
-  gap: var(--tree-gap, 36px);
+  grid-template-columns: var(--branch-w) minmax(0, 1fr);
+  gap: var(--tree-gap);
   align-items: start;
 }
 
@@ -415,20 +402,13 @@ button:active:not(:disabled):not(.node-toggle) {
 
 .tree-children {
   display: grid;
-  gap: 12px;
+  gap: var(--tree-row-gap);
   min-width: 0;
-}
-
-.tree-row[data-depth='0'] > .tree-children {
-  gap: 24px;
-}
-
-.tree-row[data-depth='1'] > .tree-children {
-  gap: 16px;
 }
 
 /* Nodes */
 .tree-node {
+  width: var(--branch-w);
   min-width: 0;
   padding: 12px 16px;
   border-radius: 12px;
@@ -441,19 +421,8 @@ button:active:not(:disabled):not(.node-toggle) {
   transition: border-color 160ms var(--ease), background-color 160ms var(--ease), box-shadow 160ms var(--ease), opacity 180ms var(--ease);
 }
 
-.tree-node.has-children {
-  width: var(--node-col-w, 240px);
-}
-
-.tree-node:not(.has-children) {
-  width: 100%;
-  min-width: 280px;
-  max-width: 660px;
-  padding: 12px 16px;
-}
-
-.tree-node:not(.has-children).is-expanded {
-  padding: 16px 20px;
+.tree-node.has-body:not(.has-children) {
+  width: var(--leaf-w);
 }
 
 /* Expandable vs Static differentiation */
@@ -490,8 +459,6 @@ button:active:not(:disabled):not(.node-toggle) {
   color: var(--surface);
   border-color: transparent;
   box-shadow: var(--shadow-float);
-  padding: 16px;
-  font-size: 0.9375rem;
 }
 
 .tree-node.is-root:hover,
@@ -533,15 +500,11 @@ button:active:not(:disabled):not(.node-toggle) {
 /* Node Head & Actions layout */
 .node-head {
   display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.tree-node.has-children .node-head {
   flex-direction: column;
   align-items: stretch;
-  gap: 8px;
+  justify-content: space-between;
+  gap: 4px;
+  min-height: 74px;
 }
 
 .node-toggle {
@@ -571,11 +534,6 @@ button:active:not(:disabled):not(.node-toggle) {
   line-height: 1.5;
   color: var(--text-primary);
   cursor: default;
-}
-
-.tree-node:not(.has-children) .node-toggle,
-.tree-node:not(.has-children) .node-title-static {
-  font-size: 0.9375rem;
 }
 
 .node-label {
@@ -632,11 +590,8 @@ button:active:not(:disabled):not(.node-toggle) {
   flex: none;
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-}
-
-.tree-node.has-children .node-actions {
   justify-content: flex-end;
+  gap: 4px;
 }
 
 .icon-btn {
@@ -677,13 +632,10 @@ button:active:not(:disabled):not(.node-toggle) {
 /* Node Body */
 .node-body {
   margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--hairline);
   display: grid;
   gap: 8px;
-}
-
-.tree-node.has-children .node-body {
-  padding-top: 8px;
-  border-top: 1px solid var(--hairline);
 }
 
 .tree-node.is-root .node-body {
@@ -692,7 +644,7 @@ button:active:not(:disabled):not(.node-toggle) {
 
 .node-body p {
   margin: 0;
-  font-size: 0.9375rem;
+  font-size: 0.875rem;
   line-height: 1.75;
   color: var(--text-secondary);
 }
@@ -707,7 +659,7 @@ button:active:not(:disabled):not(.node-toggle) {
   border-left: 2px solid var(--accent);
   border-radius: 0 8px 8px 0;
   background: var(--surface-raised);
-  font-size: 0.9375rem;
+  font-size: 0.875rem;
   line-height: 1.75;
   color: var(--text-primary);
   white-space: pre-line;
@@ -953,9 +905,11 @@ button:active:not(:disabled):not(.node-toggle) {
   color: var(--danger);
 }
 
-/* Compact desktop (1024px - 1220px) */
-@media (max-width: 1220px) {
+/* Intermediate desktop (1200px - 1359px) */
+@media (max-width: 1359px) {
   :root {
+    --branch-w: 216px;
+    --leaf-w: 432px;
     --tree-gap: 24px;
   }
 
@@ -966,26 +920,18 @@ button:active:not(:disabled):not(.node-toggle) {
   .page-main {
     padding: 24px 24px 64px;
   }
+}
 
-  .tree-row[data-depth='0'] {
-    --node-col-w: 196px;
+/* Compact desktop (1024px - 1199px) */
+@media (max-width: 1199px) {
+  :root {
+    --branch-w: 196px;
+    --leaf-w: 328px;
+    --tree-gap: 20px;
   }
 
-  .tree-node.is-root {
-    padding: 16px 12px;
-    font-size: 0.875rem;
-  }
-
-  .tree-row[data-depth='1'] {
-    --node-col-w: 188px;
-  }
-
-  .tree-row[data-depth='2'] {
-    --node-col-w: 232px;
-  }
-
-  .tree-row:not([data-depth='0']):not([data-depth='1']):not([data-depth='2']) {
-    --node-col-w: 200px;
+  .tree-node {
+    padding: 12px;
   }
 }
 
@@ -1005,24 +951,19 @@ button:active:not(:disabled):not(.node-toggle) {
     gap: 12px;
   }
 
-  .tree-node.has-children,
-  .tree-node:not(.has-children) {
+  .tree-node,
+  .tree-node.has-body:not(.has-children) {
     width: 100%;
-    min-width: 0;
-    max-width: none;
+    padding: 12px 16px;
   }
 
-  .tree-node.is-root {
-    padding: 16px;
-    font-size: 0.9375rem;
-  }
-
-  .tree-node.has-children .node-head {
-    flex-direction: row;
-    align-items: flex-start;
+  .node-head {
+    min-height: 0;
+    gap: 8px;
   }
 
   .tree-children {
+    gap: 12px;
     padding-left: 16px;
     border-left: 1.5px solid var(--hairline-strong);
   }
@@ -1097,21 +1038,8 @@ button:active:not(:disabled):not(.node-toggle) {
     width: 12px;
   }
 
-  .tree-node,
-  .tree-node:not(.has-children),
-  .tree-node:not(.has-children).is-expanded {
-    padding: 12px 16px;
-  }
-
-  .node-head,
-  .tree-node.has-children .node-head {
-    flex-direction: column;
-    align-items: stretch;
+  .node-head {
     gap: 4px;
-  }
-
-  .node-actions {
-    justify-content: flex-end;
   }
 
   .dialog-panel {
