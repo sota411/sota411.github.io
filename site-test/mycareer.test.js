@@ -219,4 +219,9 @@ describe('/mycareer ロジックツリーページ', () => {
     expect(mycareerJs).toContain("params.get('readonly') !== '1'");
     expect(mycareerJs).not.toMatch(/searchParams\.get\(['"]edit['"]\)/);
   });
+
+  it('カードや引用にアクセント色の border-left 装飾を使わない', () => {
+    expect(mycareerCss).not.toMatch(/border-left[^;]*var\(--accent\)/);
+    expect(mycareerCss).not.toContain('border-left-color');
+  });
 });
