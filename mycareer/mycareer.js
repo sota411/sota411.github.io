@@ -9,6 +9,7 @@ const ICON_PATHS = {
   ],
   check: ['M20 6 9 17l-5-5'],
   chevronRight: ['m9 18 6-6-6-6'],
+  chevronDown: ['m6 9 6 6 6-6'],
   plus: ['M12 5v14', 'M5 12h14'],
   edit: [
     'M12 20h9',
@@ -16,17 +17,43 @@ const ICON_PATHS = {
   ],
 };
 
-const desktopMedia = window.matchMedia('(min-width: 1024px)');
+const EDITABLE_HOSTNAMES = new Set(['localhost', '127.0.0.1', '[::1]', '::1']);
+
+function computeIsEditableHost() {
+  try {
+    const hostname = (window.location.hostname || '').toLowerCase();
+    if (!EDITABLE_HOSTNAMES.has(hostname)) {
+      return false;
+    }
+    const params = new URLSearchParams(window.location.search);
+    return params.get('readonly') !== '1';
+  } catch {
+    return false;
+  }
+}
+
+const IS_EDITABLE = computeIsEditableHost();
+
+const desktopMedia = window.matchMedia('(min-width: 64em)');
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
+const toolbarEl = document.querySelector('.toolbar');
+const btnOverview = document.querySelector('#btn-overview');
 const btnExpandAll = document.querySelector('#btn-expand-all');
 const btnCollapseAll = document.querySelector('#btn-collapse-all');
 const searchInput = document.querySelector('#search-input');
 const searchClearBtn = document.querySelector('#search-clear');
+const searchNavEl = document.querySelector('#search-nav');
 const searchStatusEl = document.querySelector('#search-status');
+const searchPrevBtn = document.querySelector('#search-prev');
+const searchNextBtn = document.querySelector('#search-next');
 const searchEmptyEl = document.querySelector('#search-empty');
 const searchEmptyResetBtn = document.querySelector('#search-empty-reset');
 const btnDataModal = document.querySelector('#btn-data-modal');
+const undoBannerEl = document.querySelector('#undo-banner');
+const undoMessageEl = document.querySelector('#undo-message');
+const btnUndo = document.querySelector('#btn-undo');
+const btnUndoDismiss = document.querySelector('#btn-undo-dismiss');
 
 const stageEl = document.querySelector('#tree-stage');
 const innerEl = document.querySelector('#tree-inner');
@@ -177,19 +204,23 @@ function isNodeExpandable(node) {
 
 function getInitialCollapsedIds(tree) {
   const collapsed = new Set();
-  const walk = (node, isRoot) => {
-    if (!isRoot && isNodeExpandable(node)) {
+  const walk = (node, depth) => {
+    const keepExpanded = depth === 0 || (depth === 1 && hasNodeChildren(node));
+    if (!keepExpanded && isNodeExpandable(node)) {
       collapsed.add(node.id);
     }
     for (const child of node.children || []) {
-      walk(child, false);
+      walk(child, depth + 1);
     }
   };
-  walk(tree, true);
+  walk(tree, 0);
   return collapsed;
 }
 
 function loadTreeFromStorage() {
+  if (!IS_EDITABLE) {
+    return { tree: cloneNode(CAREER_TREE), hasLocalEdits: false };
+  }
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) {
@@ -213,13 +244,83 @@ const state = {
   hoveredId: null,
   focusedId: null,
   searchQuery: '',
+  searchHitIndex: -1,
   matchedIds: new Set(),
   directAndDescendantVisibleIds: new Set(),
   searchExpandedIds: new Set(),
   editorContext: null,
 };
 
+const MAX_UNDO = 20;
+const undoStack = [];
+
+function createSnapshot() {
+  return {
+    tree: cloneNode(state.tree),
+    hasLocalEdits: state.hasLocalEdits,
+    collapsedIds: new Set(state.collapsedIds),
+    selectedId: state.selectedId,
+  };
+}
+
+function showUndoBanner(message) {
+  undoMessageEl.textContent = message;
+  undoBannerEl.hidden = false;
+}
+
+function hideUndoBanner() {
+  undoBannerEl.hidden = true;
+  undoMessageEl.textContent = '';
+}
+
+function pushUndoSnapshot(message) {
+  if (!IS_EDITABLE) return;
+  undoStack.push({ message, snapshot: createSnapshot() });
+  if (undoStack.length > MAX_UNDO) {
+    undoStack.shift();
+  }
+  showUndoBanner(message);
+}
+
+function performUndo() {
+  if (!IS_EDITABLE) return;
+  const entry = undoStack.pop();
+  if (!entry) return;
+  const { snapshot } = entry;
+  state.tree = cloneNode(snapshot.tree);
+  state.hasLocalEdits = snapshot.hasLocalEdits;
+  state.collapsedIds = new Set(snapshot.collapsedIds);
+  state.selectedId = snapshot.selectedId;
+
+  try {
+    if (state.hasLocalEdits) {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state.tree));
+    } else {
+      window.localStorage.removeItem(STORAGE_KEY);
+    }
+  } catch {
+    // Ignore storage failures
+  }
+
+  renderTree();
+  if (state.searchQuery) {
+    computeSearchState();
+  }
+  syncView();
+  if (dataDialog.open) {
+    updateDataDialogStatus();
+  }
+
+  if (undoStack.length > 0) {
+    const nextTop = undoStack[undoStack.length - 1];
+    showUndoBanner(`操作を取り消しました（残り${undoStack.length}件: ${nextTop.message}）`);
+  } else {
+    hideUndoBanner();
+  }
+}
+
 function saveTreeToStorage() {
+  if (!IS_EDITABLE) return;
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state.tree));
     state.hasLocalEdits = true;
@@ -333,6 +434,7 @@ function buildNodeRow(node, depth) {
 
   const nodeEl = createEl('article', 'tree-node');
   nodeEl.dataset.nodeId = node.id;
+  nodeEl.dataset.depth = String(depth);
   if (isRoot) nodeEl.classList.add('is-root');
   nodeEl.classList.add(hasChildren ? 'has-children' : 'is-leaf-node');
   if (hasBody) nodeEl.classList.add('has-body');
@@ -346,7 +448,7 @@ function buildNodeRow(node, depth) {
     toggleBtn.type = 'button';
     toggleBtn.dataset.toggleId = node.id;
     const chevronWrap = createEl('span', 'node-chevron-wrap');
-    chevronWrap.append(createSvgIcon('chevronRight', 'ui-icon node-chevron'));
+    chevronWrap.append(createSvgIcon(hasChildren ? 'chevronRight' : 'chevronDown', 'ui-icon node-chevron'));
     const labelSpan = createEl('span', 'node-label', node.label);
     toggleBtn.append(chevronWrap, labelSpan);
     head.append(toggleBtn);
@@ -367,59 +469,73 @@ function buildNodeRow(node, depth) {
     });
   } else {
     const staticTitle = createEl('div', 'node-title-static');
+    staticTitle.tabIndex = -1;
     staticTitle.append(createEl('span', 'node-label', node.label));
     head.append(staticTitle);
   }
 
-  const actions = createEl('div', 'node-actions');
   const textToCopy = node.copyText || node.quote || '';
   if (textToCopy) {
-    const copyBtn = createEl('button', 'icon-btn');
+    const copyBtn = createEl('button', 'icon-btn copy-btn');
     copyBtn.type = 'button';
     copyBtn.dataset.copyId = node.id;
     attachCopyHandler(copyBtn, textToCopy, node.label);
-    actions.append(copyBtn);
-  }
-
-  const addBtn = createActionIconButton(
-    'plus',
-    `「${node.label}」に子ブランチを追加`,
-    '子ブランチを追加',
-    'addChildId',
-    node.id,
-  );
-  addBtn.addEventListener('click', (event) => {
-    event.stopPropagation();
-    openCreateDialog(node.id, addBtn);
-  });
-
-  const editBtn = createActionIconButton(
-    'edit',
-    `「${node.label}」を編集`,
-    '編集',
-    'editId',
-    node.id,
-  );
-  editBtn.addEventListener('click', (event) => {
-    event.stopPropagation();
-    openEditDialog(node.id, editBtn);
-  });
-
-  for (const actionBtn of [addBtn, editBtn]) {
-    actionBtn.addEventListener('focus', () => {
+    copyBtn.addEventListener('focus', () => {
       state.focusedId = node.id;
       syncActiveAndDraw();
     });
-    actionBtn.addEventListener('blur', () => {
+    copyBtn.addEventListener('blur', () => {
       if (state.focusedId === node.id) {
         state.focusedId = null;
         syncActiveAndDraw();
       }
     });
+    head.append(copyBtn);
   }
 
-  actions.append(addBtn, editBtn);
-  head.append(actions);
+  if (IS_EDITABLE) {
+    const actions = createEl('div', 'node-actions');
+
+    const addBtn = createActionIconButton(
+      'plus',
+      `「${node.label}」に子ブランチを追加`,
+      '子ブランチを追加',
+      'addChildId',
+      node.id,
+    );
+    addBtn.addEventListener('click', (event) => {
+      event.stopPropagation();
+      openCreateDialog(node.id, addBtn);
+    });
+
+    const editBtn = createActionIconButton(
+      'edit',
+      `「${node.label}」を編集`,
+      '編集',
+      'editId',
+      node.id,
+    );
+    editBtn.addEventListener('click', (event) => {
+      event.stopPropagation();
+      openEditDialog(node.id, editBtn);
+    });
+
+    for (const actionBtn of [addBtn, editBtn]) {
+      actionBtn.addEventListener('focus', () => {
+        state.focusedId = node.id;
+        syncActiveAndDraw();
+      });
+      actionBtn.addEventListener('blur', () => {
+        if (state.focusedId === node.id) {
+          state.focusedId = null;
+          syncActiveAndDraw();
+        }
+      });
+    }
+
+    actions.append(addBtn, editBtn);
+    head.append(actions);
+  }
   nodeEl.append(head);
 
   if (hasBody) {
@@ -497,11 +613,16 @@ function toggleNodeExpanded(id) {
 
   state.selectedId = id;
   syncView();
+  if (state.searchQuery) {
+    syncSearchNav();
+  }
 }
 
 function syncExpansionStates() {
   let expandableCount = 0;
   let expandedCount = 0;
+  const overviewCollapsed = getInitialCollapsedIds(state.tree);
+  let isOverviewState = !state.searchQuery;
 
   for (const id of allNodeIds) {
     const node = nodeMap.get(id);
@@ -518,6 +639,9 @@ function syncExpansionStates() {
     if (expandable) {
       expandableCount += 1;
       if (expanded) expandedCount += 1;
+      if (expanded === overviewCollapsed.has(id)) {
+        isOverviewState = false;
+      }
     }
 
     nodeEl.classList.toggle('is-expanded', expandable && expanded);
@@ -538,9 +662,15 @@ function syncExpansionStates() {
     }
   }
 
-  btnExpandAll.setAttribute('aria-pressed', String(expandableCount > 0 && expandedCount === expandableCount));
-  btnCollapseAll.setAttribute('aria-pressed', String(expandableCount > 0 && expandedCount === 0));
+  const allExpanded = expandableCount > 0 && expandedCount === expandableCount;
+  const allCollapsed = expandableCount > 0 && expandedCount === 0;
+  btnOverview.setAttribute('aria-pressed', String(isOverviewState && expandableCount > 0 && !allExpanded && !allCollapsed));
+  btnExpandAll.setAttribute('aria-pressed', String(allExpanded));
+  btnCollapseAll.setAttribute('aria-pressed', String(allCollapsed));
   btnDataModal.classList.toggle('has-local-edits', state.hasLocalEdits);
+  const dataLabel = state.hasLocalEdits ? 'データ（このブラウザに編集あり）' : 'データの保存と書き出し';
+  btnDataModal.setAttribute('aria-label', dataLabel);
+  btnDataModal.setAttribute('title', dataLabel);
 }
 
 function syncActiveClasses() {
@@ -587,12 +717,37 @@ function buildConnectorPath(x1, y1, x2, y2) {
   ].join(' ');
 }
 
+function updateStageScrollShadows() {
+  if (!desktopMedia.matches) {
+    stageEl.classList.remove('has-scroll-left', 'has-scroll-right');
+    return;
+  }
+  const maxScroll = stageEl.scrollWidth - stageEl.clientWidth;
+  if (maxScroll <= 2) {
+    stageEl.classList.remove('has-scroll-left', 'has-scroll-right');
+    return;
+  }
+  stageEl.classList.toggle('has-scroll-left', stageEl.scrollLeft > 2);
+  stageEl.classList.toggle('has-scroll-right', stageEl.scrollLeft < maxScroll - 2);
+}
+
+function getConnectorAnchorY(el, rect, baseRect) {
+  const chevronWrap = el.querySelector('.node-chevron-wrap');
+  if (chevronWrap && chevronWrap.offsetParent !== null) {
+    const cr = chevronWrap.getBoundingClientRect();
+    return cr.top - baseRect.top + cr.height / 2;
+  }
+  const fs = parseFloat(getComputedStyle(el).fontSize) || 14;
+  return rect.top - baseRect.top + Math.min(rect.height / 2, fs * 1.5);
+}
+
 function drawLines() {
   if (!desktopMedia.matches) {
     linesSvg.replaceChildren();
     linesSvg.removeAttribute('width');
     linesSvg.removeAttribute('height');
     linesSvg.removeAttribute('viewBox');
+    updateStageScrollShadows();
     return;
   }
 
@@ -603,7 +758,10 @@ function drawLines() {
   const baseRect = innerEl.getBoundingClientRect();
   const width = Math.ceil(Math.max(innerEl.clientWidth, canvasEl.scrollWidth));
   const height = Math.ceil(Math.max(innerEl.clientHeight, canvasEl.scrollHeight));
-  if (!width || !height) return;
+  if (!width || !height) {
+    updateStageScrollShadows();
+    return;
+  }
 
   linesSvg.setAttribute('width', String(width));
   linesSvg.setAttribute('height', String(height));
@@ -625,9 +783,9 @@ function drawLines() {
     if (pRect.width <= 0 || cRect.width <= 0) continue;
 
     const x1 = pRect.right - baseRect.left;
-    const y1 = pRect.top - baseRect.top + Math.min(24, pRect.height / 2);
+    const y1 = getConnectorAnchorY(pEl, pRect, baseRect);
     const x2 = cRect.left - baseRect.left;
-    const y2 = cRect.top - baseRect.top + Math.min(24, cRect.height / 2);
+    const y2 = getConnectorAnchorY(cEl, cRect, baseRect);
 
     const path = document.createElementNS(SVG_NS, 'path');
     path.setAttribute('d', buildConnectorPath(x1, y1, x2, y2));
@@ -648,6 +806,7 @@ function drawLines() {
   }
 
   linesSvg.replaceChildren(...basePaths, ...activePaths);
+  updateStageScrollShadows();
 }
 
 let lineFrame = null;
@@ -670,13 +829,43 @@ function syncView() {
   scheduleDrawLines();
 }
 
+function syncSearchNav(orderedHits = allNodeIds.filter((id) => state.matchedIds.has(id))) {
+  if (!state.searchQuery) {
+    searchNavEl.hidden = true;
+    searchStatusEl.textContent = '';
+    searchPrevBtn.hidden = true;
+    searchNextBtn.hidden = true;
+    state.searchHitIndex = -1;
+    return;
+  }
+
+  searchNavEl.hidden = false;
+  if (orderedHits.length === 0) {
+    searchStatusEl.textContent = '0件';
+    searchPrevBtn.hidden = true;
+    searchNextBtn.hidden = true;
+    state.searchHitIndex = -1;
+    return;
+  }
+
+  searchPrevBtn.hidden = false;
+  searchNextBtn.hidden = false;
+  searchPrevBtn.disabled = orderedHits.length <= 1;
+  searchNextBtn.disabled = orderedHits.length <= 1;
+
+  const idx = orderedHits.indexOf(state.selectedId);
+  state.searchHitIndex = idx;
+  searchStatusEl.textContent =
+    idx >= 0 ? `${idx + 1} / ${orderedHits.length}件` : `${orderedHits.length}件`;
+}
+
 function computeSearchState() {
   if (!state.searchQuery) {
     state.matchedIds = new Set();
     state.directAndDescendantVisibleIds = new Set();
     state.searchExpandedIds = new Set();
-    searchStatusEl.textContent = '';
     searchEmptyEl.hidden = true;
+    syncSearchNav([]);
     return [];
   }
 
@@ -715,12 +904,45 @@ function computeSearchState() {
   state.searchExpandedIds = expandedIds;
 
   const orderedHits = allNodeIds.filter((id) => matchedIds.has(id));
-  searchStatusEl.textContent = `${orderedHits.length}件`;
   searchEmptyEl.hidden = orderedHits.length > 0;
+  syncSearchNav(orderedHits);
   return orderedHits;
 }
 
-function updateSearch(query, { jump = false } = {}) {
+function stepSearchHit(step) {
+  if (!state.searchQuery) return;
+  const hits = allNodeIds.filter((id) => state.matchedIds.has(id));
+  if (hits.length === 0) return;
+
+  const currentIdx = hits.indexOf(state.selectedId);
+  const nextIdx =
+    currentIdx === -1
+      ? step >= 0
+        ? 0
+        : hits.length - 1
+      : (currentIdx + step + hits.length) % hits.length;
+  const nextId = hits[nextIdx];
+  state.searchHitIndex = nextIdx;
+  state.selectedId = nextId;
+
+  for (const ancestorId of getAncestorIds(nextId)) {
+    if (ancestorId !== nextId) state.searchExpandedIds.add(ancestorId);
+  }
+  const targetNode = nodeMap.get(nextId);
+  if (targetNode && hasNodeBody(targetNode)) {
+    state.searchExpandedIds.add(nextId);
+  }
+
+  syncView();
+  syncSearchNav(hits);
+  nodeElMap.get(nextId)?.scrollIntoView({
+    behavior: reducedMotion.matches ? 'auto' : 'smooth',
+    block: 'center',
+    inline: 'nearest',
+  });
+}
+
+function updateSearch(query, { step = 0 } = {}) {
   const normalized = query.trim().toLowerCase();
   state.searchQuery = normalized;
   searchClearBtn.hidden = query.length === 0;
@@ -728,15 +950,8 @@ function updateSearch(query, { jump = false } = {}) {
   const hits = computeSearchState();
   syncView();
 
-  if (jump && hits.length > 0) {
-    const currentIdx = hits.indexOf(state.selectedId);
-    const nextId = hits[(currentIdx + 1) % hits.length];
-    state.selectedId = nextId;
-    syncActiveAndDraw();
-    nodeElMap.get(nextId)?.scrollIntoView({
-      behavior: reducedMotion.matches ? 'auto' : 'smooth',
-      block: 'center',
-    });
+  if (step !== 0 && hits.length > 0) {
+    stepSearchHit(step);
   }
 }
 
@@ -744,6 +959,20 @@ function clearSearch({ focusInput = false } = {}) {
   searchInput.value = '';
   updateSearch('');
   if (focusInput) searchInput.focus();
+}
+
+function showOverviewNodes() {
+  state.collapsedIds = getInitialCollapsedIds(state.tree);
+  if (state.searchQuery) {
+    state.searchExpandedIds.clear();
+    for (const id of allNodeIds) {
+      const node = nodeMap.get(id);
+      if (node && isNodeExpandable(node) && !state.collapsedIds.has(id)) {
+        state.searchExpandedIds.add(id);
+      }
+    }
+  }
+  syncView();
 }
 
 function expandAllNodes() {
@@ -793,6 +1022,7 @@ function syncOrderButtons(nodeId) {
 let lastTriggerEl = null;
 
 function openCreateDialog(parentId, triggerEl = null) {
+  if (!IS_EDITABLE) return;
   const parent = nodeMap.get(parentId);
   if (!parent) return;
 
@@ -813,6 +1043,7 @@ function openCreateDialog(parentId, triggerEl = null) {
 }
 
 function openEditDialog(nodeId, triggerEl = null) {
+  if (!IS_EDITABLE) return;
   const node = nodeMap.get(nodeId);
   if (!node) return;
 
@@ -867,6 +1098,8 @@ function handleEditorSubmit(event) {
     const parent = nodeMap.get(state.editorContext.parentId);
     if (!parent) return;
 
+    pushUndoSnapshot(`「${label}」を追加しました`);
+
     let newId = generateNodeId();
     while (nodeMap.has(newId)) {
       newId = generateNodeId();
@@ -920,6 +1153,8 @@ function handleEditorSubmit(event) {
   const node = nodeMap.get(state.editorContext.nodeId);
   if (!node) return;
 
+  pushUndoSnapshot(`「${node.label}」を編集しました`);
+
   const wasStatic = !isNodeExpandable(node);
   node.label = label;
   if (paragraphs.length > 0) {
@@ -968,6 +1203,8 @@ function moveEditedNode(delta) {
   const targetIndex = index + delta;
   if (index < 0 || targetIndex < 0 || targetIndex >= parent.children.length) return;
 
+  pushUndoSnapshot('並び順を変更しました');
+
   const [moved] = parent.children.splice(index, 1);
   parent.children.splice(targetIndex, 0, moved);
 
@@ -999,6 +1236,8 @@ function executeDeleteInDialog() {
   const parent = parentId ? nodeMap.get(parentId) : null;
   const targetNode = nodeMap.get(nodeId);
   if (!parent || !Array.isArray(parent.children) || !targetNode) return;
+
+  pushUndoSnapshot(`「${targetNode.label}」を削除しました`);
 
   const removedIds = new Set(collectSubtreeIds(targetNode));
   parent.children = parent.children.filter((child) => child.id !== nodeId);
@@ -1052,6 +1291,7 @@ function updateDataDialogStatus() {
 }
 
 function openDataDialog() {
+  if (!IS_EDITABLE) return;
   updateDataDialogStatus();
   dataResetConfirm.hidden = true;
   dataFeedbackEl.hidden = true;
@@ -1149,6 +1389,7 @@ async function handleImportFile(file) {
   try {
     const rawText = await file.text();
     const importedTree = parseImportedDataText(rawText);
+    pushUndoSnapshot(`「${file.name}」を読み込みました`);
     state.tree = importedTree;
     state.collapsedIds = getInitialCollapsedIds(state.tree);
     state.selectedId = null;
@@ -1166,6 +1407,7 @@ async function handleImportFile(file) {
 }
 
 function resetToDefaultData() {
+  pushUndoSnapshot('初期データに戻しました');
   try {
     window.localStorage.removeItem(STORAGE_KEY);
   } catch {
@@ -1182,20 +1424,62 @@ function resetToDefaultData() {
   showDataFeedback('初期データへ戻しました。');
 }
 
+function isEditableTarget(target) {
+  return Boolean(
+    target instanceof HTMLElement &&
+      (target.isContentEditable ||
+        target.tagName === 'INPUT' ||
+        target.tagName === 'TEXTAREA' ||
+        target.tagName === 'SELECT'),
+  );
+}
+
+function focusNode(targetId) {
+  const toggle = toggleBtnMap.get(targetId);
+  if (toggle && toggle.offsetParent !== null) {
+    state.selectedId = targetId;
+    syncActiveAndDraw();
+    toggle.focus();
+    return;
+  }
+  const editBtn = nodeElMap.get(targetId)?.querySelector('[data-edit-id]');
+  if (editBtn && editBtn.offsetParent !== null) {
+    state.selectedId = targetId;
+    syncActiveAndDraw();
+    editBtn.focus();
+    return;
+  }
+  const staticTitle = nodeElMap.get(targetId)?.querySelector('.node-title-static');
+  if (staticTitle && staticTitle.offsetParent !== null) {
+    state.selectedId = targetId;
+    syncActiveAndDraw();
+    staticTitle.focus();
+  }
+}
+
+btnOverview.addEventListener('click', showOverviewNodes);
 btnExpandAll.addEventListener('click', expandAllNodes);
 btnCollapseAll.addEventListener('click', collapseAllNodes);
 
 searchInput.addEventListener('input', () => {
-  updateSearch(searchInput.value, { jump: false });
+  updateSearch(searchInput.value, { step: 0 });
 });
 
 searchInput.addEventListener('keydown', (event) => {
   if (event.key === 'Enter') {
     event.preventDefault();
-    updateSearch(searchInput.value, { jump: true });
+    updateSearch(searchInput.value, { step: event.shiftKey ? -1 : 1 });
   } else if (event.key === 'Escape') {
     clearSearch();
   }
+});
+
+searchPrevBtn.addEventListener('click', () => {
+  stepSearchHit(-1);
+});
+
+searchNextBtn.addEventListener('click', () => {
+  stepSearchHit(1);
 });
 
 searchClearBtn.addEventListener('click', () => {
@@ -1205,6 +1489,66 @@ searchClearBtn.addEventListener('click', () => {
 searchEmptyResetBtn.addEventListener('click', () => {
   clearSearch({ focusInput: true });
 });
+
+btnUndo.addEventListener('click', performUndo);
+btnUndoDismiss.addEventListener('click', hideUndoBanner);
+
+canvasEl.addEventListener('keydown', (event) => {
+  if (editorDialog.open || dataDialog.open || isEditableTarget(event.target)) return;
+  const nodeEl = event.target instanceof Element ? event.target.closest('.tree-node') : null;
+  const nodeId = nodeEl?.dataset.nodeId;
+  if (!nodeId || !nodeMap.has(nodeId)) return;
+
+  const node = nodeMap.get(nodeId);
+  if (event.key === 'ArrowRight') {
+    event.preventDefault();
+    if (hasNodeChildren(node)) {
+      if (!isNodeExpanded(nodeId)) {
+        toggleNodeExpanded(nodeId);
+      } else {
+        focusNode(node.children[0].id);
+      }
+    } else if (hasNodeBody(node) && !isNodeExpanded(nodeId)) {
+      toggleNodeExpanded(nodeId);
+    }
+  } else if (event.key === 'ArrowLeft') {
+    event.preventDefault();
+    if ((hasNodeChildren(node) || hasNodeBody(node)) && isNodeExpanded(nodeId)) {
+      toggleNodeExpanded(nodeId);
+    } else {
+      const parentId = parentMap.get(nodeId);
+      if (parentId) focusNode(parentId);
+    }
+  } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+    event.preventDefault();
+    const parentId = parentMap.get(nodeId);
+    const parent = parentId ? nodeMap.get(parentId) : null;
+    if (!parent || !Array.isArray(parent.children)) return;
+    const index = parent.children.findIndex((child) => child.id === nodeId);
+    const delta = event.key === 'ArrowDown' ? 1 : -1;
+    const sibling = parent.children[index + delta];
+    if (sibling) focusNode(sibling.id);
+  } else if (event.key === 'Home') {
+    event.preventDefault();
+    focusNode(state.tree.id);
+  }
+});
+
+document.addEventListener('keydown', (event) => {
+  if (editorDialog.open || dataDialog.open || isEditableTarget(event.target)) return;
+  if (event.key === '/' && !event.ctrlKey && !event.metaKey && !event.altKey) {
+    event.preventDefault();
+    searchInput.focus();
+    searchInput.select();
+  } else if ((event.ctrlKey || event.metaKey) && !event.shiftKey && !event.altKey && event.key.toLowerCase() === 'z') {
+    if (undoStack.length > 0) {
+      event.preventDefault();
+      performUndo();
+    }
+  }
+});
+
+stageEl.addEventListener('scroll', updateStageScrollShadows, { passive: true });
 
 btnEditorClose.addEventListener('click', closeEditorDialog);
 btnEditorCancel.addEventListener('click', closeEditorDialog);
@@ -1289,6 +1633,12 @@ const resizeObserver = new ResizeObserver(() => {
 desktopMedia.addEventListener('change', () => {
   scheduleDrawLines();
 });
+
+if (btnDataModal) {
+  btnDataModal.hidden = !IS_EDITABLE;
+}
+toolbarEl?.setAttribute('aria-label', IS_EDITABLE ? '表示と編集と検索の操作' : '表示と検索の操作');
+document.documentElement.classList.toggle('is-readonly', !IS_EDITABLE);
 
 renderTree();
 syncView();
