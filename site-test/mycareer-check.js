@@ -206,13 +206,33 @@ async (page) => {
   await page.waitForTimeout(120);
   check(await page.locator('[data-node-id="exp-discord"] .node-body').isVisible(), 'Clicking Discord leaf expands body.');
 
-  // 4. 「すべて開く」で全展開（57本接続線・統一横幅確認）・「すべてたたむ」で全折りたたみ（0本）
+  await page.locator('[data-toggle-id="branch-choices"]').click();
+  await page.waitForTimeout(120);
+  check(await page.locator('[data-node-id="choice-company-value"]').isVisible(), 'branch-choices expands choice-company-value.');
+  await assertUniformRects(
+    '1440 branch-choices siblings',
+    '[data-row-id="branch-choices"] > .tree-children > .tree-row > .tree-node',
+    { matchWidth: true, matchHeight: true },
+  );
+  await assertConnectorsValid('1440 branch-choices expanded', 26);
+
+  await page.locator('[data-toggle-id="choice-company-value"]').click();
+  await page.waitForTimeout(120);
+  check(await page.locator('[data-node-id="company-growth-signals"]').isVisible(), 'choice-company-value expands leaves.');
+  await assertConnectorsValid('1440 choice-company-value expanded', 29);
+
+  await page.locator('[data-toggle-id="company-growth-signals"]').click();
+  await page.waitForTimeout(120);
+  check(await page.locator('[data-node-id="company-growth-signals"] .node-body').isVisible(), 'company-growth-signals expands body.');
+  await page.screenshot({ path: 'output/playwright/mycareer/mycareer-1440-choices.png' });
+
+  // 4. 「すべて開く」で全展開（61本接続線・統一横幅確認）・「すべてたたむ」で全折りたたみ（0本）
   await page.locator('#btn-expand-all').click();
   await page.waitForTimeout(200);
   await assertNoCardOverlapAndTrueFontSize('1440 expanded');
   await assertUniformRects('1440 expanded branches', '.tree-node.has-children', { matchWidth: true });
   await assertUniformRects('1440 expanded body leaves', '.tree-node.has-body:not(.has-children)', { matchWidth: true });
-  await assertConnectorsValid('1440 expanded all', 57);
+  await assertConnectorsValid('1440 expanded all', 61);
   const stageOverflowFull = await page
     .locator('#tree-stage')
     .evaluate((el) => el.scrollWidth <= el.clientWidth + 1);
@@ -393,7 +413,7 @@ async (page) => {
       await assertUniformRects(`viewport ${width} body leaves`, '.tree-node.has-body:not(.has-children)', {
         matchWidth: true,
       });
-      await assertConnectorsValid(`viewport ${width}`, 57);
+      await assertConnectorsValid(`viewport ${width}`, 61);
     } else {
       check((await page.locator('#tree-lines .tree-line').count()) === 0, `Hide SVG connectors below 1024px (${width})`);
     }

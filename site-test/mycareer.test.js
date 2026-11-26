@@ -43,16 +43,16 @@ describe('/mycareer ロジックツリーページ', () => {
     expect(articleTemplate).not.toContain('mycareer');
   });
 
-  it('7大枝・16中枝・34末端カード（総ノード58）のクリーンなロジックツリー構造を持つ', () => {
+  it('7大枝・17中枝・37末端カード（総ノード62）のクリーンなロジックツリー構造を持つ', () => {
     const branches = CAREER_TREE.children || [];
     const groups = branches.flatMap((b) => (b.children || []).filter((c) => Array.isArray(c.children) && c.children.length > 0));
     const nodes = flattenTree(CAREER_TREE);
     const leaves = nodes.filter((n) => !Array.isArray(n.children) || n.children.length === 0);
 
     expect(branches).toHaveLength(7);
-    expect(groups).toHaveLength(16);
-    expect(leaves).toHaveLength(34);
-    expect(nodes).toHaveLength(58);
+    expect(groups).toHaveLength(17);
+    expect(leaves).toHaveLength(37);
+    expect(nodes).toHaveLength(62);
 
     const idSet = new Set(nodes.map((n) => n.id));
     expect(idSet.size).toBe(nodes.length);
@@ -154,6 +154,9 @@ describe('/mycareer ロジックツリーページ', () => {
       '最小構成',
       '設計意図',
       '断る判断',
+      '企業で価値を上げることが自分の成長につながる',
+      '定量的に観測できる数値',
+      '任される範囲が広がった',
       '技術的に優秀なエンジニアをマネジメントする人には、どの水準の技術的理解が求められると思いますか？',
       'エンジニアリングマネージャー、PdM、事業側の役割では、課題設定・意思決定・組織づくりへの関与がどう違いますか？',
       '相手の感情を汲み取りつつ、客観的な判断基準でチームを前に進めることに手応えがあります。この強みはどんな役割で活きると思いますか？',
