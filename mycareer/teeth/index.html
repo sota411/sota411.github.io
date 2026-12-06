@@ -1,0 +1,2049 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="../../img/profile.jpg">
+<title>歯で本人認証する | 歯牙生体認証の研究紹介</title>
+<style>
+:root {
+  --bg: #FAFAFA;
+  --ink: #101010;
+  --sub: #5E626A;
+  --faint: #B8BCC4;
+  --rule: #DFDFE4;
+  --a: #1F5B99;
+  --a-soft: #6C9AD1;
+  --hl-a: #D2E3F7;
+  --b: #1D7A5F;
+  --hl-b: #CFECE2;
+  --warn: #B83D2A;
+  --hl-w: #F8DBD5;
+  --plate-bg: #F2F3F6;
+  --plate-bd: #DFE2E8;
+  --sans: 'Noto Sans CJK JP', 'Noto Sans', 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', system-ui, sans-serif;
+  --mono: 'JetBrains Mono', monospace;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--ink);
+  overflow: hidden;
+  touch-action: pan-y pinch-zoom;
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  font-family: var(--sans);
+  font-weight: 400;
+  font-feature-settings: "palt" 1;
+  font-kerning: normal;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+h1, h2, h3, p, ul, ol, figure, figcaption {
+  margin: 0;
+  padding: 0;
+}
+
+#vp {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: #ECEEF2;
+}
+
+#stage {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 1920px;
+  height: 1080px;
+  transform-origin: center center;
+  overflow: hidden;
+  background: var(--bg);
+}
+
+.f {
+  position: absolute;
+  inset: 0;
+  padding: 0 200px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 48px;
+}
+
+.f.c {
+  align-items: center;
+  text-align: center;
+}
+
+.f.tight {
+  gap: 28px;
+}
+
+.f.wide {
+  padding: 0 160px;
+}
+
+[data-k] {
+  transform-origin: 0 0;
+}
+
+.z1 {
+  position: relative;
+  z-index: 1;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
+/* Type scale */
+.huge { font-size: 196px; font-weight: 900; line-height: 1.05; letter-spacing: -0.025em; }
+.display { font-size: 132px; font-weight: 900; line-height: 1.14; letter-spacing: -0.02em; }
+.msg { font-size: 96px; font-weight: 900; line-height: 1.24; letter-spacing: -0.02em; }
+.lead { font-size: 80px; font-weight: 900; line-height: 1.32; letter-spacing: -0.015em; }
+.lead-sm { font-size: 58px; font-weight: 900; line-height: 1.3; letter-spacing: -0.015em; }
+.body { font-size: 46px; font-weight: 700; line-height: 1.48; color: var(--sub); }
+.caption { font-size: 32px; font-weight: 400; line-height: 1.45; color: var(--sub); }
+
+.a { color: var(--a); }
+.b { color: var(--b); }
+.warn { color: var(--warn); }
+.ink { color: var(--ink); }
+.sub { color: var(--sub); }
+.faint { color: var(--faint); }
+
+/* Code snippets (monospace only inside <code>/.code) */
+code, .code {
+  font-family: var(--mono);
+  font-weight: 400;
+  font-size: 34px;
+  background: var(--bg);
+  border: 1px solid var(--plate-bd);
+  border-radius: 10px;
+  padding: 2px 14px;
+  color: var(--ink);
+  display: inline-block;
+  line-height: 1.35;
+}
+
+/* Quiet plate for specs / processes (morphed independently via data-box) */
+.plate-box {
+  position: relative;
+  z-index: 1;
+  padding: 30px 44px;
+  font-size: 40px;
+  line-height: 1.55;
+  font-weight: 700;
+  color: var(--ink);
+  text-align: left;
+}
+
+.plate {
+  position: absolute;
+  z-index: 0;
+  background: var(--plate-bg);
+  border: 2px solid var(--plate-bd);
+  border-radius: 24px;
+}
+
+/* Highlights (drawn by engine behind glyphs) */
+.mark {
+  position: absolute;
+  z-index: 0;
+}
+.mark.a { background: var(--hl-a); }
+.mark.b { background: var(--hl-b); }
+.mark.w { background: var(--hl-w); }
+
+/* Callouts */
+.call {
+  position: absolute;
+  z-index: 5;
+  font-family: var(--sans);
+  font-size: 40px;
+  font-weight: 700;
+  line-height: 1.1;
+  white-space: nowrap;
+  padding: 15px 28px 17px;
+  border-radius: 16px;
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #FFFFFF;
+}
+.call::after {
+  content: "";
+  position: absolute;
+  left: var(--tl, calc(50% - 14px));
+  bottom: -13px;
+  border: 14px solid transparent;
+  border-bottom: none;
+  border-top-color: inherit;
+}
+.call.below::after {
+  bottom: auto;
+  top: -13px;
+  border: 14px solid transparent;
+  border-top: none;
+  border-bottom-color: inherit;
+}
+.call.a { background: var(--a); border-color: var(--a); }
+.call.b { background: var(--b); border-color: var(--b); }
+.call.w { background: var(--warn); border-color: var(--warn); }
+
+/* Title / byline */
+.byline {
+  display: flex;
+  align-items: baseline;
+  gap: 32px;
+  margin-top: 12px;
+}
+.byline .nm { font-size: 46px; font-weight: 700; color: var(--ink); }
+.byline .ev { font-size: 38px; font-weight: 400; color: var(--sub); }
+
+/* Hook example rows */
+.exlist {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+.exrow {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  font-size: 46px;
+  line-height: 1.35;
+}
+.exrow svg {
+  width: 52px;
+  height: 52px;
+  flex: none;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.exrow .ex-k {
+  font-size: 54px;
+  font-weight: 900;
+  min-width: 130px;
+}
+.exrow .ex-v {
+  font-size: 44px;
+  font-weight: 400;
+}
+
+/* Forensic stat (F6) */
+.forensic {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 110px;
+  width: 100%;
+}
+.forensic-r {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+/* Strikethrough */
+.strk-wrap {
+  position: relative;
+  display: inline-block;
+}
+.st {
+  position: absolute;
+  left: -14px;
+  right: -14px;
+  top: 52%;
+  height: 11px;
+  margin-top: -4px;
+  background: var(--warn);
+  border-radius: 6px;
+  transform-origin: 0 50%;
+}
+.ban-row {
+  display: flex;
+  gap: 110px;
+  align-items: center;
+}
+.ban-item {
+  font-size: 88px;
+  font-weight: 900;
+  color: var(--sub);
+}
+
+/* Overview & 5-stage pipeline list */
+.ovl {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 26px;
+}
+.ovit {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: baseline;
+  font-size: 72px;
+  font-weight: 900;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+  white-space: nowrap;
+  padding: 0 0.22em;
+  margin-left: -0.22em;
+}
+.ovit .no {
+  display: inline-block;
+  width: 1.2em;
+  color: var(--a);
+  font-variant-numeric: tabular-nums;
+}
+.ovit.w-num .no {
+  color: var(--warn);
+}
+.ovit.faint .no {
+  color: var(--faint);
+}
+.ovit.big {
+  font-size: 92px;
+}
+
+.pl-grid {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  align-items: center;
+  column-gap: 88px;
+  row-gap: 24px;
+}
+.pl-grid > .ovit {
+  grid-column: 1;
+}
+.pl-note {
+  grid-column: 2;
+  align-self: center;
+  font-size: 38px;
+  font-weight: 700;
+  line-height: 1.35;
+  white-space: nowrap;
+  padding: 14px 0 14px 28px;
+}
+.pl-note.is-done {
+  grid-row: 1 / 3;
+  border-left: 5px solid var(--a);
+}
+.pl-note.is-todo {
+  grid-row: 3 / 6;
+  border-left: 5px solid var(--warn);
+}
+
+/* Conveyor (Before -> Process -> After) */
+.conv {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-rows: 320px 440px 320px;
+  justify-items: center;
+  padding: 0 140px;
+}
+.conv > .before {
+  align-self: end;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+.conv > .mid {
+  align-self: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+}
+.conv > .after {
+  align-self: start;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+.arr-v {
+  position: absolute;
+  left: 944px;
+  width: 32px;
+  height: 50px;
+  fill: none;
+  stroke: var(--sub);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.arr-v.a1 { top: 356px; }
+.arr-v.a2 { top: 674px; }
+
+/* Custom horizontal bar chart (3D 4-classifier comparison) */
+.bars-wrap {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  margin-top: 64px;
+}
+.bar-row {
+  display: grid;
+  grid-template-columns: 450px 1fr 160px;
+  align-items: center;
+  gap: 36px;
+  transition: opacity 280ms ease-out;
+}
+.bar-row.is-dim {
+  opacity: 0.28;
+}
+.bar-lbl {
+  font-size: 38px;
+  font-weight: 700;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.bar-track {
+  width: 100%;
+  height: 54px;
+  background: #ECEDF1;
+  border-radius: 12px;
+  overflow: hidden;
+  position: relative;
+}
+.bar-fill {
+  height: 100%;
+  border-radius: 12px;
+  transform-origin: 0 50%;
+}
+.bar-fill.is-a { background: var(--a); }
+.bar-fill.is-a-soft { background: var(--a-soft); }
+.bar-fill.is-m { background: #A5AAB5; }
+.bar-val {
+  font-size: 46px;
+  font-weight: 900;
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* 2D Segmentation visuals (no card wrappers) */
+.seg-grid {
+  display: grid;
+  grid-template-columns: 560px 1fr;
+  gap: 96px;
+  align-items: center;
+  width: 100%;
+}
+.tfig {
+  width: 560px;
+  height: 560px;
+  border-radius: 20px;
+  overflow: hidden;
+  border: 2px solid var(--rule);
+  background: #1B205B;
+}
+.tfig.is-a {
+  border-color: var(--a);
+}
+.tfig.sm {
+  width: 340px;
+  height: 340px;
+}
+.tfig img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.seg-r {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 28px;
+}
+.tiles-fig {
+  width: 760px;
+  background: transparent;
+}
+.tiles-fig img {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.seg-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 48px;
+  width: 100%;
+}
+.seg-metrics {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 100px;
+  width: 100%;
+  margin-top: 28px;
+}
+.sc-unit {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 28px;
+}
+.sc-cap {
+  font-size: 32px;
+  font-weight: 700;
+  color: var(--sub);
+}
+.sc-big {
+  font-size: 112px;
+  font-weight: 900;
+  line-height: 1.05;
+}
+.sc-pair {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  font-size: 38px;
+  font-weight: 700;
+  color: var(--sub);
+}
+
+/* Horizontal 5-stage wall timeline (F28) */
+.tl-wrap {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 24px;
+}
+.tl-step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  width: 210px;
+}
+.tl-dot {
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 32px;
+  font-weight: 900;
+  color: #FFFFFF;
+}
+.tl-dot.is-a { background: var(--a); }
+.tl-dot.is-w { background: var(--warn); }
+.tl-name {
+  font-size: 34px;
+  font-weight: 900;
+  text-align: center;
+  white-space: nowrap;
+}
+.tl-line {
+  flex: 1;
+  height: 4px;
+  background: var(--rule);
+  margin-bottom: 54px;
+}
+.tl-line.is-a { background: var(--a-soft); }
+.tl-line.is-w { background: var(--hl-w); }
+.tl-wall {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 20px 24px;
+  margin-bottom: 12px;
+  position: relative;
+}
+.tl-wall-bar {
+  width: 0;
+  height: 140px;
+  border-left: 5px dashed var(--warn);
+}
+.tl-wall-badge {
+  font-size: 32px;
+  font-weight: 900;
+  color: var(--warn);
+  white-space: nowrap;
+}
+
+/* 4 Noise typography grid (F29, no cards) */
+.noise-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 64px 120px;
+  width: 100%;
+  margin-top: 24px;
+}
+.noise-item {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 20px;
+  border-top: 2px solid var(--rule);
+}
+.noise-title {
+  font-size: 64px;
+  font-weight: 900;
+  line-height: 1.2;
+  color: var(--ink);
+}
+.noise-desc {
+  font-size: 38px;
+  font-weight: 400;
+  line-height: 1.45;
+  color: var(--sub);
+}
+
+/* Auth metrics (F30, no cards) */
+.auth3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 64px;
+  width: 100%;
+  margin: 28px 0 36px;
+}
+.auth3-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+}
+.auth3-code {
+  font-size: 112px;
+  font-weight: 900;
+  line-height: 1.05;
+  color: var(--warn);
+}
+.auth3-desc {
+  font-size: 36px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+/* Mock matching flow (F31) */
+.match-flow {
+  display: grid;
+  grid-template-columns: 420px 44px 480px 44px 440px;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  width: 100%;
+}
+.match-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 30px;
+}
+.sc-row {
+  display: grid;
+  grid-template-columns: 84px 1fr 96px;
+  align-items: center;
+  gap: 20px;
+}
+.sc-lbl {
+  font-size: 36px;
+  font-weight: 900;
+}
+.sc-track {
+  height: 44px;
+  background: #ECEDF1;
+  border-radius: 10px;
+  overflow: hidden;
+}
+.sc-bar {
+  display: block;
+  height: 100%;
+  border-radius: 10px;
+  transform-origin: 0 50%;
+}
+.sc-bar.is-b { background: var(--b); }
+.sc-bar.is-w { background: var(--faint); }
+.sc-val {
+  font-size: 40px;
+  font-weight: 900;
+  text-align: right;
+}
+
+/* 3-Phase vertical timeline (F33, no cards) */
+.phases {
+  display: flex;
+  flex-direction: column;
+  gap: 44px;
+  position: relative;
+  padding-left: 16px;
+}
+.phases::before {
+  content: "";
+  position: absolute;
+  left: 48px;
+  top: 34px;
+  bottom: 88px;
+  width: 3px;
+  background: var(--rule);
+}
+.phase-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 40px;
+  position: relative;
+}
+.phase-num {
+  width: 66px;
+  height: 66px;
+  border-radius: 50%;
+  background: var(--a);
+  color: #FFFFFF;
+  font-size: 34px;
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+.phase-txt {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.phase-h {
+  font-size: 50px;
+  font-weight: 900;
+  color: var(--ink);
+  line-height: 1.25;
+}
+.phase-p {
+  font-size: 36px;
+  font-weight: 400;
+  color: var(--sub);
+  line-height: 1.45;
+}
+
+/* Policy & team (F34) */
+.hr {
+  width: 100%;
+  height: 2px;
+  background: var(--rule);
+}
+.team2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 96px;
+  width: 100%;
+}
+.member {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.member-name {
+  font-size: 44px;
+  font-weight: 900;
+  color: var(--ink);
+}
+.member-role {
+  font-size: 34px;
+  font-weight: 400;
+  color: var(--sub);
+  line-height: 1.45;
+}
+
+/* Visual enhancement blocks (canvas-direct, no cards) */
+.dim28 { opacity: 0.28; }
+.dim42 { opacity: 0.42; }
+
+.forensic-l {
+  width: 440px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 24px;
+}
+.ratio-wrap {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.ratio-track {
+  width: 100%;
+  height: 26px;
+  background: var(--rule);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.ratio-fill {
+  height: 100%;
+  background: var(--a);
+  border-radius: 10px;
+  transform-origin: 0 50%;
+}
+.ratio-labels {
+  display: flex;
+  justify-content: space-between;
+  font-size: 28px;
+  font-weight: 700;
+}
+.ratio-lbl {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.score-huge {
+  font-size: 112px;
+  font-weight: 900;
+  line-height: 1.08;
+  letter-spacing: -0.025em;
+}
+.set-grid {
+  display: grid;
+  grid-template-columns: 1fr 2px 1fr;
+  gap: 56px;
+  align-items: start;
+  width: 100%;
+  margin-top: 24px;
+}
+.set-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+}
+.set-vr {
+  width: 2px;
+  height: 290px;
+  background: var(--rule);
+}
+.set-lbl {
+  font-size: 34px;
+  font-weight: 900;
+  white-space: nowrap;
+}
+
+.dist-box {
+  width: 1240px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+.dist-top {
+  position: relative;
+  height: 44px;
+  font-size: 30px;
+  font-weight: 900;
+}
+.dist-top span {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.dist-svg-wrap {
+  position: relative;
+  width: 1240px;
+  height: 300px;
+}
+.dist-layer {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+.dist-axis-lbl {
+  text-align: right;
+  font-size: 28px;
+  font-weight: 400;
+  color: var(--sub);
+}
+.auth3-sub {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 40px;
+  width: 1240px;
+  margin-top: 16px;
+}
+.auth3-sub-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.auth3-k {
+  display: inline-block;
+  padding: 0 0.2em;
+  font-size: 46px;
+  font-weight: 900;
+  line-height: 1.25;
+}
+.auth3-d {
+  font-size: 30px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+/* Portrait phone nav bar (hidden in 1920x1080 landscape) */
+#nav { display: none; }
+body.portrait #stage { top: calc((100% - 60px - env(safe-area-inset-bottom)) / 2); }
+body.portrait #nav {
+  display: flex;
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 10;
+  height: calc(60px + env(safe-area-inset-bottom));
+  padding: 0 max(8px, env(safe-area-inset-left)) env(safe-area-inset-bottom);
+  align-items: center;
+  gap: 4px;
+  background: var(--bg);
+  border-top: 1px solid var(--rule);
+}
+#nav button {
+  font: inherit;
+  font-weight: 700;
+  color: var(--ink);
+  background: none;
+  border: 0;
+  border-radius: 12px;
+  height: 48px;
+  min-width: 56px;
+  padding: 0 12px;
+  cursor: pointer;
+}
+#nav button:disabled { color: var(--faint); }
+#nav svg {
+  width: 26px;
+  height: 26px;
+  display: block;
+  margin: auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#nav .idx {
+  flex: 1;
+  text-align: center;
+  font-family: var(--mono);
+  font-size: 16px;
+  color: var(--sub);
+  font-variant-numeric: tabular-nums;
+}
+</style>
+</head>
+<body>
+<noscript><p style="padding:2rem;font-family:sans-serif">このスライドを表示するには JavaScript を有効にしてください。</p></noscript>
+<div id="vp"><div id="stage"></div></div>
+<nav id="nav" aria-label="スライド操作">
+  <button id="nPrev" aria-label="前へ"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+  <span class="idx" id="nIdx"></span>
+  <button id="nNext" aria-label="次へ"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+</nav>
+
+<script>
+'use strict';
+
+const K = (key, html, cls = '', tag = 'div') =>
+  `<${tag} class="z1 ${cls}" data-k="${key}">${html}</${tag}>`;
+
+const ARROW_V = (k, c) =>
+  `<svg class="arr-v ${c}" data-k="${k}" viewBox="0 0 32 50" aria-hidden="true"><path d="M16 4v40M5 33l11 11 11-11"/></svg>`;
+
+const ARROW_R = (k, color = '#5E626A') =>
+  `<svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" data-k="${k}" aria-hidden="true"><path d="M4 12h16"/><path d="m13 6 6 6-6 6"/></svg>`;
+
+const SVG_FACE = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2"/><path d="M4 16v2a2 2 0 0 0 2 2h2"/><path d="M16 4h2a2 2 0 0 1 2 2v2"/><path d="M16 20h2a2 2 0 0 0 2-2v-2"/><circle cx="9.5" cy="10" r="1"/><circle cx="14.5" cy="10" r="1"/><path d="M9 15c1.5 1.2 4.5 1.2 6 0"/></svg>`;
+const SVG_FINGER = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"/><path d="M14 13.12c0 2.38 0 6.38-1 8.88"/><path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"/><path d="M2 12a10 10 0 0 1 18-6"/><path d="M2 16h.01"/><path d="M21.8 16c.2-2 .131-5.354 0-6"/><path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"/><path d="M8.65 22c.21-.66.45-1.32.57-2"/><path d="M9 6.8a6 6 0 0 1 9 5.2v2"/></svg>`;
+
+const F = [];
+const frame = o => F.push(o);
+
+/* =========================================================================
+   第0部: タイトル〜掴み (F1-F9)
+   ========================================================================= */
+
+// F1: タイトル
+frame({
+  html: `<div class="f c">
+    <div class="nowrap">${K('t1', '歯で', 'display', 'span')}${K('t2', '本人認証', 'display a', 'span')}${K('t3', 'する', 'display', 'span')}</div>
+    <div class="byline">${K('by-nm', '原口蒼太', 'nm', 'span')}${K('by-ev', '歯牙形状による本人認証の研究', 'ev', 'span')}</div>
+  </div>`
+});
+
+// F2: 問いかけ1
+frame({
+  html: `<div class="f">
+    ${K('q1', '顔も指紋も、<br>日常で外に出ていますよね', 'lead')}
+  </div>`
+});
+
+// F3: 具体例追加
+frame({
+  html: `<div class="f">
+    ${K('q1', '顔も指紋も、<br>日常で外に出ていますよね', 'lead')}
+    <div class="exlist">
+      <div data-k="ex1" data-in="rise" class="z1 exrow">${SVG_FACE}<span class="ex-k">顔</span><span class="ex-v">SNSの写真・監視カメラから取れる</span></div>
+      <div data-k="ex2" data-in="rise" data-delay="80" class="z1 exrow">${SVG_FINGER}<span class="ex-k">指紋</span><span class="ex-v">触れた物の接触痕から複製できる</span></div>
+    </div>
+  </div>`
+});
+
+// F4: 問いへ収束
+frame({
+  html: `<div class="f">
+    ${K('q1', '顔も指紋も、<br>日常で外に出ていますよね', 'lead')}
+    <div class="exlist">
+      ${K('ex1', `${SVG_FACE}<span class="ex-k">顔</span><span class="ex-v">SNSの写真・監視カメラから取れる</span>`, 'exrow faint')}
+      ${K('ex2', `${SVG_FINGER}<span class="ex-k">指紋</span><span class="ex-v">触れた物の接触痕から複製できる</span>`, 'exrow faint')}
+    </div>
+    ${K('q2', '外から集めにくい生体情報は？', 'msg a', 'div')}
+  </div>`
+});
+
+// F5: 一語ドン
+frame({
+  html: `<div class="f c">
+    <div data-k="tooth" data-in="pop" class="huge a z1">歯。</div>
+  </div>`
+});
+
+// F6: 法歯学の実績 (79%横帯グラフ付き)
+frame({
+  html: `<div class="f wide">
+    <div class="forensic">
+      <div class="forensic-l">
+        ${K('f-79', '79%', 'huge a num')}
+        <div class="ratio-wrap">
+          <div class="ratio-track">
+            <div class="ratio-fill" data-k="f-bar" data-in="bar" style="width:79%"></div>
+          </div>
+          <div class="ratio-labels">
+            <span class="ratio-lbl a"><span>歯科比較</span><span class="num">79%</span></span>
+            <span class="ratio-lbl sub"><span>その他</span><span class="num">21%</span></span>
+          </div>
+        </div>
+      </div>
+      <div class="forensic-r">
+        ${K('f-h', '歯は、法歯学の一次識別法', 'lead-sm')}
+        ${K('f-p', '2004年インド洋津波で同定1,474名のうち<br>歯科比較によって識別された割合', 'body')}
+        ${K('f-ref', 'INTERPOL DVI / Schuller-Gotzburg &amp; Suchenwirth, 2007', 'caption')}
+      </div>
+    </div>
+  </div>`,
+  call: [{ on: ['f-79'], text: '指紋・DNAと同列', tone: 'a' }]
+});
+
+// F7: ツッコミ先回り1 (ロック解除の否定前)
+frame({
+  html: `<div class="f c">
+    <div class="strk-wrap display z1" data-k="u-wrap">普段のロック解除</div>
+  </div>`
+});
+
+// F8: 取り消し線 → 本命着地
+frame({
+  html: `<div class="f c">
+    <div class="strk-wrap display faint z1" data-k="u-wrap">普段のロック解除<span class="st" data-k="st-u" data-in="draw" data-delay="60"></span></div>
+    <div data-k="u-new" data-in="rise" data-delay="300" class="display a z1">重要操作の追加認証</div>
+    ${K('u-ex', '高額決済・アカウント復旧・重要設定の変更', 'body')}
+  </div>`
+});
+
+// F9: ツッコミ先回り2 (専用機器の否定 → スマホだけ)
+frame({
+  html: `<div class="f c">
+    <div class="ban-row">
+      <div class="strk-wrap">${K('bn-x', 'X線撮影', 'ban-item faint')}<span class="st" data-k="st-x" data-in="draw" data-delay="80"></span></div>
+      <div class="strk-wrap">${K('bn-m', '歯型採取', 'ban-item faint')}<span class="st" data-k="st-m" data-in="draw" data-delay="180"></span></div>
+    </div>
+    <div data-k="cam" data-in="rise" data-delay="260" class="display a z1">スマホのカメラだけ</div>
+    ${K('cam-sub', '普段は隠れていて、撮るときだけ口を開ける', 'body')}
+  </div>`
+});
+
+/* =========================================================================
+   第1部: 5段階パイプラインと今日の3章 (F10-F12)
+   ========================================================================= */
+
+const PL = [
+  'スマホで口腔内を撮る',
+  '前歯を1本ずつ切り出す',
+  '各歯牙の局所形状を測る',
+  '登録済みの本人と比べる',
+  '候補順位と一致度を返す'
+];
+
+const plGrid = (split) => `<div class="f">
+  ${K('plh', 'スマホ撮影から認証までの5段階', 'body')}
+  <div class="pl-grid">
+    ${K('pl0', `<span class="no">1</span><span>${PL[0]}</span>`, 'ovit')}
+    ${K('pl1', `<span class="no">2</span><span>${PL[1]}</span>`, 'ovit')}
+    ${K('pl2', `<span class="no">3</span><span>${PL[2]}</span>`, 'ovit' + (split ? ' faint' : ''))}
+    ${K('pl3', `<span class="no">4</span><span>${PL[3]}</span>`, 'ovit' + (split ? ' faint' : ''))}
+    ${K('pl4', `<span class="no">5</span><span>${PL[4]}</span>`, 'ovit' + (split ? ' faint' : ''))}
+    ${split ? K('pln0', 'ここまで検証済み (擬似画像)', 'pl-note is-done a') : ''}
+    ${split ? K('pln1', 'ここからが今後の課題 (実写条件)', 'pl-note is-todo warn') : ''}
+  </div>
+</div>`;
+
+// F10: 5段階のしくみ
+frame({ html: plGrid(false) });
+
+// F11: 現在地の切り分けをマーカーで一発可視化
+frame({
+  html: plGrid(true),
+  mark: [
+    { on: ['pl0'], k: 'mk-pl0', tone: 'a', draw: true },
+    { on: ['pl1'], k: 'mk-pl1', tone: 'a', draw: true }
+  ]
+});
+
+const CH = [
+  '歯の形で本当に個人を見分けられる？',
+  '2D画像から歯を1本ずつ切り出せる？',
+  '実写の認証までに残る壁は？'
+];
+const chItem = (i, big = false) =>
+  K('ch' + i, `<span class="no">${i + 1}</span><span>${CH[i]}</span>`,
+    'ovit' + (i === 2 ? ' w-num' : '') + (big ? ' big' : ''));
+const chList = () => `<div class="f">
+  ${K('chh', '今日話す3つの問い', 'body')}
+  <div class="ovl">${CH.map((_, i) => chItem(i)).join('')}</div>
+</div>`;
+
+// F12: 今日話す3つの問い
+frame({ html: chList() });
+
+const CH_AT = [];
+function chapter(i, tone) {
+  CH_AT[i] = F.length;
+  frame({
+    html: chList(),
+    mark: [{ on: ['ch' + i], k: 'chmark', tone, draw: true }],
+    pre: i > 0 ? CH_AT[i - 1] : null,
+    preKeys: ['chmark']
+  });
+  frame({
+    html: `<div class="f c">${chItem(i, true)}</div>`,
+    mark: [{ on: ['ch' + i], k: 'chmark', tone, draw: false }]
+  });
+}
+
+/* =========================================================================
+   第2部: 章1 3D予備検証 (F13-F20)
+   ========================================================================= */
+
+// F13, F14: 章1 目次マーカー → 拡大モーフ
+chapter(0, 'a');
+
+// F15: 3D予備検証 コンベア前半 (入力 → 手法)
+frame({
+  html: `<div class="conv">
+    <div class="before">
+      ${K('d3-in', 'Teeth3DS 公開3Dデータ', 'lead-sm ink')}
+      ${K('d3-meta', '6症例・上下顎32本', 'body')}
+    </div>
+    ${ARROW_V('d3-a1', 'a1')}
+    <div class="mid">
+      <div class="plate-box" data-box="d3p">${K('d3-proc', 'Open3D点群化 → FPFH局所3D特徴 → 4分類器比較', 'nowrap')}</div>
+    </div>
+    <div class="after"></div>
+  </div>`
+});
+
+// F16: 3D予備検証 コンベア後半 (学会発表へ着地)
+frame({
+  html: `<div class="conv">
+    <div class="before">
+      ${K('d3-in', 'Teeth3DS 公開3Dデータ', 'lead-sm ink faint')}
+      ${K('d3-meta', '6症例・上下顎32本', 'body faint')}
+    </div>
+    ${ARROW_V('d3-a1', 'a1')}
+    <div class="mid">
+      <div class="plate-box" data-box="d3p">${K('d3-proc', 'Open3D点群化 → FPFH局所3D特徴 → 4分類器比較', 'nowrap')}</div>
+    </div>
+    <svg class="arr-v a2" data-k="d3-a2" data-in="rise" viewBox="0 0 32 50" aria-hidden="true"><path d="M16 4v40M5 33l11 11 11-11"/></svg>
+    <div class="after">
+      <div data-k="d3-out" data-in="rise" data-delay="90" class="body a z1">第22回 IEEE TOWERS 口頭発表</div>
+    </div>
+  </div>`
+});
+
+const BARS = [
+  { name: 'HistGradientBoosting', pct: 81.8, cls: 'is-a', valCls: 'a', key: 'v818' },
+  { name: 'RandomForest', pct: 80.5, cls: 'is-a-soft', valCls: 'sub', key: 'v805' },
+  { name: 'SVM (RBF)', pct: 39.6, cls: 'is-m', valCls: 'sub', key: 'v396' },
+  { name: 'k-NN', pct: 28.4, cls: 'is-m', valCls: 'sub', key: 'v284' }
+];
+
+const barsHtml = (focusFirst, animBar) => `<div class="f">
+  ${K('b-ttl', '分類器の選び方で、精度が真っ二つに分かれた', 'lead-sm')}
+  <div class="bars-wrap">
+    ${BARS.map((b, i) => `
+      <div class="bar-row${focusFirst && i > 0 ? ' is-dim' : ''}">
+        ${K('bl' + i, b.name, 'bar-lbl')}
+        <div class="bar-track">
+          <div class="bar-fill ${b.cls}" data-k="bar${i}" ${animBar ? `data-in="bar" data-delay="${i * 70}"` : ''} style="width:${b.pct}%"></div>
+        </div>
+        ${K(b.key, `${b.pct.toFixed(1)}%`, `bar-val ${b.valCls} num`)}
+      </div>
+    `).join('')}
+  </div>
+</div>`;
+
+// F17: 4分類器比較横棒グラフ (0から伸びる)
+frame({ html: barsHtml(false, true) });
+
+// F18: HistGradientBoosting 81.8% に視線誘導 + 吹き出し
+frame({
+  html: barsHtml(true, false),
+  call: [{ on: ['bar0'], text: '歯単体に個人差の手がかりあり', tone: 'a' }]
+});
+
+const SVG_SET_CLOSED = `<svg width="560" height="250" viewBox="0 0 560 250" data-svg-kind="geometry" aria-hidden="true">
+  <rect x="196" y="16" width="344" height="218" rx="28" fill="#EFF4FF" stroke="#1F5B99" stroke-width="3" stroke-dasharray="9 7"/>
+  <circle cx="60" cy="125" r="34" fill="#FFFFFF" stroke="#101010" stroke-width="3.2"/>
+  <text x="60" y="125" text-anchor="middle" dominant-baseline="central" font-family="'Noto Sans CJK JP', 'Noto Sans', sans-serif" font-size="30" font-weight="900" fill="#101010">?</text>
+  <path d="M98 125L218 82" fill="none" stroke="#1F5B99" stroke-width="3.8" stroke-linecap="round"/>
+  <path d="M206 76l14 6-8 13" fill="none" stroke="#1F5B99" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="264" cy="80" r="28" fill="#1F5B99" stroke="#1F5B99" stroke-width="3"/>
+  <text x="264" y="80" text-anchor="middle" dominant-baseline="central" font-family="'Noto Sans CJK JP', 'Noto Sans', sans-serif" font-size="28" font-weight="900" fill="#FFFFFF">A</text>
+  <circle cx="368" cy="80" r="28" fill="#FFFFFF" stroke="#6C9AD1" stroke-width="2.6"/>
+  <text x="368" y="80" text-anchor="middle" dominant-baseline="central" font-family="'Noto Sans CJK JP', 'Noto Sans', sans-serif" font-size="28" font-weight="900" fill="#1F5B99">B</text>
+  <circle cx="472" cy="80" r="28" fill="#FFFFFF" stroke="#6C9AD1" stroke-width="2.6"/>
+  <text x="472" y="80" text-anchor="middle" dominant-baseline="central" font-family="'Noto Sans CJK JP', 'Noto Sans', sans-serif" font-size="28" font-weight="900" fill="#1F5B99">C</text>
+  <circle cx="264" cy="170" r="28" fill="#FFFFFF" stroke="#6C9AD1" stroke-width="2.6"/>
+  <text x="264" y="170" text-anchor="middle" dominant-baseline="central" font-family="'Noto Sans CJK JP', 'Noto Sans', sans-serif" font-size="28" font-weight="900" fill="#1F5B99">D</text>
+  <circle cx="368" cy="170" r="28" fill="#FFFFFF" stroke="#6C9AD1" stroke-width="2.6"/>
+  <text x="368" y="170" text-anchor="middle" dominant-baseline="central" font-family="'Noto Sans CJK JP', 'Noto Sans', sans-serif" font-size="28" font-weight="900" fill="#1F5B99">E</text>
+  <circle cx="472" cy="170" r="28" fill="#FFFFFF" stroke="#6C9AD1" stroke-width="2.6"/>
+  <text x="472" y="170" text-anchor="middle" dominant-baseline="central" font-family="'Noto Sans CJK JP', 'Noto Sans', sans-serif" font-size="28" font-weight="900" fill="#1F5B99">F</text>
+</svg>`;
+
+const SVG_SET_OPEN = `<svg width="560" height="250" viewBox="0 0 560 250" data-svg-kind="geometry" aria-hidden="true">
+  <rect x="210" y="16" width="330" height="218" rx="28" fill="#F2F3F6" stroke="#B8BCC4" stroke-width="3" stroke-dasharray="9 7"/>
+  <circle cx="56" cy="125" r="34" fill="#FFF3ED" stroke="#B83D2A" stroke-width="3.2"/>
+  <text x="56" y="125" text-anchor="middle" dominant-baseline="central" font-family="'Noto Sans CJK JP', 'Noto Sans', sans-serif" font-size="30" font-weight="900" fill="#B83D2A">X</text>
+  <path d="M94 125h62" fill="none" stroke="#B83D2A" stroke-width="3.8" stroke-linecap="round"/>
+  <path d="M168 109l26 32M194 109l-26 32" fill="none" stroke="#B83D2A" stroke-width="5.5" stroke-linecap="round"/>
+  <circle cx="274" cy="80" r="28" fill="#FFFFFF" stroke="#B8BCC4" stroke-width="2.6"/>
+  <text x="274" y="80" text-anchor="middle" dominant-baseline="central" font-family="'Noto Sans CJK JP', 'Noto Sans', sans-serif" font-size="28" font-weight="900" fill="#5E626A">A</text>
+  <circle cx="374" cy="80" r="28" fill="#FFFFFF" stroke="#B8BCC4" stroke-width="2.6"/>
+  <text x="374" y="80" text-anchor="middle" dominant-baseline="central" font-family="'Noto Sans CJK JP', 'Noto Sans', sans-serif" font-size="28" font-weight="900" fill="#5E626A">B</text>
+  <circle cx="474" cy="80" r="28" fill="#FFFFFF" stroke="#B8BCC4" stroke-width="2.6"/>
+  <text x="474" y="80" text-anchor="middle" dominant-baseline="central" font-family="'Noto Sans CJK JP', 'Noto Sans', sans-serif" font-size="28" font-weight="900" fill="#5E626A">C</text>
+  <circle cx="274" cy="170" r="28" fill="#FFFFFF" stroke="#B8BCC4" stroke-width="2.6"/>
+  <text x="274" y="170" text-anchor="middle" dominant-baseline="central" font-family="'Noto Sans CJK JP', 'Noto Sans', sans-serif" font-size="28" font-weight="900" fill="#5E626A">D</text>
+  <circle cx="374" cy="170" r="28" fill="#FFFFFF" stroke="#B8BCC4" stroke-width="2.6"/>
+  <text x="374" y="170" text-anchor="middle" dominant-baseline="central" font-family="'Noto Sans CJK JP', 'Noto Sans', sans-serif" font-size="28" font-weight="900" fill="#5E626A">E</text>
+  <circle cx="474" cy="170" r="28" fill="#FFFFFF" stroke="#B8BCC4" stroke-width="2.6"/>
+  <text x="474" y="170" text-anchor="middle" dominant-baseline="central" font-family="'Noto Sans CJK JP', 'Noto Sans', sans-serif" font-size="28" font-weight="900" fill="#5E626A">F</text>
+</svg>`;
+
+// F19: 81.8% がモーフ拡大 + 閉集合図解 (左側のみ)
+frame({
+  html: `<div class="f wide c tight">
+    ${K('v818', '81.8%', 'score-huge warn num')}
+    ${K('not-auth', 'は、本人認証の成功率ではない', 'lead-sm ink')}
+    <div class="set-grid">
+      <div class="set-col" data-k="set-c">
+        ${SVG_SET_CLOSED}
+        <span class="set-lbl a">今回: 登録済み6人から当てただけ</span>
+      </div>
+      <div></div>
+      <div></div>
+    </div>
+  </div>`
+});
+
+// F20: 閉集合を減光して開集合の課題を追加 (右側登場)
+frame({
+  html: `<div class="f wide c tight">
+    ${K('v818', '81.8%', 'score-huge warn num')}
+    ${K('not-auth', 'は、本人認証の成功率ではない', 'lead-sm ink')}
+    <div class="set-grid">
+      <div class="set-col dim42" data-k="set-c">
+        ${SVG_SET_CLOSED}
+        <span class="set-lbl a">今回: 登録済み6人から当てただけ</span>
+      </div>
+      <div class="set-vr" data-k="set-vr"></div>
+      <div class="set-col" data-k="set-o" data-in="rise">
+        ${SVG_SET_OPEN}
+        <span class="set-lbl warn">必要: 未登録の他人を弾く (現状0%)</span>
+      </div>
+    </div>
+  </div>`
+});
+
+/* =========================================================================
+   第3部: 章2 2D歯牙抽出 (F21-F27)
+   ========================================================================= */
+
+// F21, F22: 目次復帰 (ch0->ch1へマーカー滑走) → 拡大モーフ
+chapter(1, 'a');
+
+// F23: 擬似画像から始めた理由
+frame({
+  html: `<div class="f c">
+    ${K('s2-why1', '実写の口腔内写真は、集めにくい', 'msg')}
+    ${K('s2-why2', 'まず3Dデータから擬似画像を630枚作って学習した', 'body')}
+  </div>`
+});
+
+// F24: 入力画像ドーン + 条件プレート
+frame({
+  html: `<div class="f wide">
+    <div class="seg-grid">
+      <figure class="tfig" data-k="t-img"><img src="./assets/v6_example_input.png" alt="3D由来の擬似口腔内画像"></figure>
+      <div class="seg-r">
+        ${K('t-lbl', '入力', 'body a')}
+        ${K('t-h', '3D由来の擬似口腔内画像', 'lead-sm')}
+        <div class="plate-box" data-box="t-spec">
+          ${K('ts1', '解像度 <code class="code">832x832</code>')}
+          ${K('ts2', '訓練630枚・検証135枚')}
+        </div>
+      </div>
+    </div>
+  </div>`
+});
+
+// F25: 同じ位置の画像に推論マスクが重なる + 学習設定へプレートモーフ + 吹き出し
+frame({
+  html: `<div class="f wide">
+    <div class="seg-grid">
+      <figure class="tfig is-a" data-k="t-img"><img src="./assets/v6_example_pred.jpg" alt="前歯6クラス推論結果"></figure>
+      <div class="seg-r">
+        ${K('t-lbl', '出力', 'body a')}
+        ${K('t-h', '前歯6クラスの領域マスク', 'lead-sm')}
+        <div class="plate-box" data-box="t-spec">
+          <div class="z1" data-k="ts3" data-in="rise">対象 <code class="code">R1-R3, L1-L3</code></div>
+          <div class="z1" data-k="ts4" data-in="rise" data-delay="70"><code class="code">AdamW</code> / <code class="code">lr0=5e-4</code> / <code class="code">cos_lr=True</code></div>
+        </div>
+      </div>
+    </div>
+  </div>`,
+  call: [{ on: ['t-img'], text: '領域マスクと歯種を一括抽出', tone: 'a', below: true }]
+});
+
+// F26: 6本の切り出しタイルが展開 + 巨大スコア
+frame({
+  html: `<div class="f wide">
+    <div class="seg-top-row">
+      <figure class="tfig sm is-a" data-k="t-img"><img src="./assets/v6_example_pred.jpg" alt="前歯6クラス推論結果"></figure>
+      ${ARROW_R('s2-ar', '#1F5B99')}
+      <figure class="tiles-fig" data-k="t-tiles" data-from="t-img" data-stretch=""><img src="./assets/v6_tooth_tiles.png" alt="切り出した前歯6本のタイル"></figure>
+    </div>
+    <div class="seg-metrics">
+      <div class="sc-unit">
+        <span class="sc-cap">セグメンテーション mAP50</span>
+        ${K('m975', '0.975', 'sc-big a num')}
+      </div>
+      <div class="sc-unit">
+        <span class="sc-cap">mAP50-95</span>
+        ${K('m931', '0.931', 'sc-big b num')}
+      </div>
+      <div class="sc-pair num">
+        <span>Precision 0.927</span>
+        <span>Recall 0.903</span>
+      </div>
+    </div>
+  </div>`
+});
+
+// F27: 0.975 がモーフ拡大して誠実に釘を刺す
+frame({
+  html: `<div class="f c tight">
+    ${K('m975', '0.975', 'display a num')}
+    ${K('cut-only', 'これは「切り出し」の精度', 'msg')}
+    <div style="height:16px"></div>
+    ${K('cut-not', '実写の抽出も、本人照合も、まだ試していない', 'lead-sm warn')}
+  </div>`
+});
+
+/* =========================================================================
+   第4部: 章3 実写の認証までに残る壁・進め方・締め (F28-F40)
+   ========================================================================= */
+
+// F28, F29: 目次復帰 (ch1->ch2へ朱マーカー滑走) → 拡大モーフ
+chapter(2, 'w');
+
+// F30: 横一線の5段階タイムラインで壁の境界を見せる
+frame({
+  html: `<div class="f wide c">
+    ${K('tl-h', '実用化までに残る「壁」の位置', 'lead-sm')}
+    <div class="tl-wrap">
+      <div class="tl-step">${K('tn1', '1', 'tl-dot is-a num')}${K('tl1', '撮影', 'tl-name a')}</div>
+      <div class="tl-line is-a"></div>
+      <div class="tl-step">${K('tn2', '2', 'tl-dot is-a num')}${K('tl2', '歯牙抽出', 'tl-name a')}</div>
+      <div class="tl-wall" data-k="tl-wall">
+        <div class="tl-wall-bar"></div>
+        <span class="tl-wall-badge">壁</span>
+      </div>
+      <div class="tl-step">${K('tn3', '3', 'tl-dot is-w num')}${K('tl3', '局所特徴', 'tl-name warn')}</div>
+      <div class="tl-line is-w"></div>
+      <div class="tl-step">${K('tn4', '4', 'tl-dot is-w num')}${K('tl4', '照合', 'tl-name warn')}</div>
+      <div class="tl-line is-w"></div>
+      <div class="tl-step">${K('tn5', '5', 'tl-dot is-w num')}${K('tl5', '一致度', 'tl-name warn')}</div>
+    </div>
+  </div>`,
+  call: [{ on: ['tl-wall'], text: 'ここから先が今後の検証領域', tone: 'w', below: true }]
+});
+
+// F31: 実写で立ちはだかる4つの壁 (2x2タイポグラフィ + 段階出現)
+frame({
+  html: `<div class="f">
+    ${K('ns-h', '実写で立ちはだかる4つの壁', 'body warn')}
+    <div class="noise-grid">
+      <div class="noise-item" data-k="ni1" data-in="rise"><p class="noise-title">唾液の反射</p><p class="noise-desc">光沢で歯の輪郭が飛ぶ</p></div>
+      <div class="noise-item" data-k="ni2" data-in="rise" data-delay="70"><p class="noise-title">開口角度と距離</p><p class="noise-desc">毎回見え方がズレる</p></div>
+      <div class="noise-item" data-k="ni3" data-in="rise" data-delay="140"><p class="noise-title">口腔内の暗さ</p><p class="noise-desc">照明ムラで陰影が変わる</p></div>
+      <div class="noise-item" data-k="ni4" data-in="rise" data-delay="210"><p class="noise-title">治療痕・経時変化</p><p class="noise-desc">詰め物や矯正で形が変わる</p></div>
+    </div>
+  </div>`
+});
+
+const SVG_DIST_BASE = `<svg class="dist-layer" data-k="dist-base" data-svg-kind="chart" width="1240" height="300" viewBox="0 0 1240 300" aria-hidden="true">
+  <path d="M 50 285.1 L 65 284.6 L 80 284.0 L 95 283.0 L 110 281.8 L 125 280.1 L 140 277.8 L 155 274.7 L 170 270.8 L 185 265.9 L 200 259.8 L 215 252.3 L 230 243.4 L 245 232.8 L 260 220.7 L 275 207.1 L 290 192.0 L 305 175.7 L 320 158.5 L 335 140.9 L 350 123.4 L 365 106.5 L 380 90.9 L 395 77.0 L 410 65.6 L 425 57.1 L 440 51.8 L 455 50.0 L 470 51.8 L 485 57.1 L 500 65.6 L 515 77.0 L 530 90.9 L 545 106.5 L 560 123.4 L 575 140.9 L 590 158.5 L 605 175.7 L 620 192.0 L 635 207.1 L 650 220.7 L 665 232.8 L 680 243.4 L 695 252.3 L 710 259.8 L 725 265.9 L 740 270.8 L 755 274.7 L 770 277.8 L 785 280.1 L 800 281.8 L 815 283.0 L 830 284.0 L 845 284.6 L 860 285.1 L 875 285.4 L 890 285.6 L 905 285.7 L 920 285.8 L 935 285.9 L 950 285.9 L 965 286.0 L 980 286.0 L 995 286.0 L 1000 286 L 50 286 Z" fill="rgba(184,61,42,0.08)"/>
+  <path d="M 240 286.0 L 255 286.0 L 270 286.0 L 285 285.9 L 300 285.9 L 315 285.9 L 330 285.8 L 345 285.7 L 360 285.5 L 375 285.2 L 390 284.8 L 405 284.2 L 420 283.4 L 435 282.2 L 450 280.7 L 465 278.6 L 480 275.8 L 495 272.2 L 510 267.7 L 525 262.0 L 540 255.0 L 555 246.5 L 570 236.5 L 585 224.9 L 600 211.8 L 615 197.1 L 630 181.2 L 645 164.3 L 660 146.8 L 675 129.2 L 690 112.0 L 705 95.9 L 720 81.4 L 735 69.1 L 750 59.6 L 765 53.2 L 780 50.2 L 795 50.8 L 810 54.9 L 825 62.4 L 840 72.9 L 855 86.0 L 870 101.1 L 885 117.7 L 900 135.1 L 915 152.7 L 930 170.1 L 945 186.7 L 960 202.2 L 975 216.3 L 990 229.0 L 1005 240.0 L 1020 249.5 L 1035 257.5 L 1050 264.0 L 1065 269.3 L 1080 273.5 L 1095 276.8 L 1110 279.4 L 1125 281.3 L 1140 282.7 L 1155 283.7 L 1170 284.4 L 1185 284.9 L 1190 286 L 240 286 Z" fill="rgba(29,122,95,0.08)"/>
+  <path d="M 50 285.1 L 65 284.6 L 80 284.0 L 95 283.0 L 110 281.8 L 125 280.1 L 140 277.8 L 155 274.7 L 170 270.8 L 185 265.9 L 200 259.8 L 215 252.3 L 230 243.4 L 245 232.8 L 260 220.7 L 275 207.1 L 290 192.0 L 305 175.7 L 320 158.5 L 335 140.9 L 350 123.4 L 365 106.5 L 380 90.9 L 395 77.0 L 410 65.6 L 425 57.1 L 440 51.8 L 455 50.0 L 470 51.8 L 485 57.1 L 500 65.6 L 515 77.0 L 530 90.9 L 545 106.5 L 560 123.4 L 575 140.9 L 590 158.5 L 605 175.7 L 620 192.0 L 635 207.1 L 650 220.7 L 665 232.8 L 680 243.4 L 695 252.3 L 710 259.8 L 725 265.9 L 740 270.8 L 755 274.7 L 770 277.8 L 785 280.1 L 800 281.8 L 815 283.0 L 830 284.0 L 845 284.6 L 860 285.1 L 875 285.4 L 890 285.6 L 905 285.7 L 920 285.8 L 935 285.9 L 950 285.9 L 965 286.0 L 980 286.0 L 995 286.0" fill="none" stroke="#B83D2A" stroke-width="4.5" stroke-linecap="round"/>
+  <path d="M 240 286.0 L 255 286.0 L 270 286.0 L 285 285.9 L 300 285.9 L 315 285.9 L 330 285.8 L 345 285.7 L 360 285.5 L 375 285.2 L 390 284.8 L 405 284.2 L 420 283.4 L 435 282.2 L 450 280.7 L 465 278.6 L 480 275.8 L 495 272.2 L 510 267.7 L 525 262.0 L 540 255.0 L 555 246.5 L 570 236.5 L 585 224.9 L 600 211.8 L 615 197.1 L 630 181.2 L 645 164.3 L 660 146.8 L 675 129.2 L 690 112.0 L 705 95.9 L 720 81.4 L 735 69.1 L 750 59.6 L 765 53.2 L 780 50.2 L 795 50.8 L 810 54.9 L 825 62.4 L 840 72.9 L 855 86.0 L 870 101.1 L 885 117.7 L 900 135.1 L 915 152.7 L 930 170.1 L 945 186.7 L 960 202.2 L 975 216.3 L 990 229.0 L 1005 240.0 L 1020 249.5 L 1035 257.5 L 1050 264.0 L 1065 269.3 L 1080 273.5 L 1095 276.8 L 1110 279.4 L 1125 281.3 L 1140 282.7 L 1155 283.7 L 1170 284.4 L 1185 284.9" fill="none" stroke="#1D7A5F" stroke-width="4.5" stroke-linecap="round"/>
+  <line x1="36" y1="286" x2="1204" y2="286" stroke="#5E626A" stroke-width="3" stroke-linecap="round"/>
+  <path d="M1194 278l12 8-12 8" fill="none" stroke="#5E626A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <line x1="620" y1="28" x2="620" y2="286" stroke="#101010" stroke-width="3" stroke-dasharray="8 6"/>
+  <circle cx="620" cy="192" r="8" fill="#101010"/>
+</svg>`;
+
+const SVG_DIST_FAR = `<svg class="dist-layer" data-k="dist-far" data-delay="40" data-svg-kind="chart" width="1240" height="300" viewBox="0 0 1240 300" aria-hidden="true">
+  <path d="M 620 286 L 620 192.0 L 630 202.2 L 640 211.8 L 650 220.7 L 660 229.0 L 670 236.5 L 680 243.4 L 690 249.5 L 700 255.0 L 710 259.8 L 720 264.0 L 730 267.7 L 740 270.8 L 750 273.5 L 760 275.8 L 770 277.8 L 780 279.4 L 790 280.7 L 800 281.8 L 810 282.7 L 820 283.4 L 830 284.0 L 840 284.4 L 850 284.8 L 860 285.1 L 870 285.3 L 880 285.5 L 890 285.6 L 900 285.7 L 910 285.8 L 920 285.8 L 930 285.9 L 940 285.9 L 950 285.9 L 960 286.0 L 970 286.0 L 980 286.0 L 990 286.0 L 1000 286.0 L 1000 286 Z" fill="rgba(184,61,42,0.28)"/>
+</svg>`;
+
+const SVG_DIST_FRR = `<svg class="dist-layer" data-k="dist-frr" data-delay="40" data-svg-kind="chart" width="1240" height="300" viewBox="0 0 1240 300" aria-hidden="true">
+  <path d="M 240 286 L 240 286.0 L 250 286.0 L 260 286.0 L 270 286.0 L 280 286.0 L 290 285.9 L 300 285.9 L 310 285.9 L 320 285.8 L 330 285.8 L 340 285.7 L 350 285.6 L 360 285.5 L 370 285.3 L 380 285.1 L 390 284.8 L 400 284.4 L 410 284.0 L 420 283.4 L 430 282.7 L 440 281.8 L 450 280.7 L 460 279.4 L 470 277.8 L 480 275.8 L 490 273.5 L 500 270.8 L 510 267.7 L 520 264.0 L 530 259.8 L 540 255.0 L 550 249.5 L 560 243.4 L 570 236.5 L 580 229.0 L 590 220.7 L 600 211.8 L 610 202.2 L 620 192.0 L 620 286 Z" fill="rgba(29,122,95,0.28)"/>
+</svg>`;
+
+// F32: 認証指標 Step 1 (2山分布 + しきい値 + EER)
+frame({
+  html: `<div class="f wide c tight">
+    ${K('au-h', '「切り出せた」の先で測る認証指標', 'body')}
+    <div class="dist-box" data-k="dist-g">
+      <div class="dist-top">
+        <span style="left:36.7%" class="warn">他人</span>
+        <span style="left:50%" class="ink">しきい値</span>
+        <span style="left:63.3%" class="b">本人</span>
+      </div>
+      <div class="dist-svg-wrap">${SVG_DIST_BASE}</div>
+      <div class="dist-axis-lbl">一致度スコア (低 → 高)</div>
+    </div>
+    <div class="auth3-sub">
+      <div></div>
+      <div></div>
+      <div class="auth3-sub-item">${K('au3', 'EER', 'auth3-k ink')}${K('au3d', '両者が交差する均衡点', 'auth3-d')}</div>
+    </div>
+    <div style="height:46px" aria-hidden="true"></div>
+  </div>`
+});
+
+// F33: 認証指標 Step 2 (FAR 裾塗りとマーカー強調)
+frame({
+  html: `<div class="f wide c tight">
+    ${K('au-h', '「切り出せた」の先で測る認証指標', 'body')}
+    <div class="dist-box" data-k="dist-g">
+      <div class="dist-top">
+        <span style="left:36.7%" class="warn">他人</span>
+        <span style="left:50%" class="ink">しきい値</span>
+        <span style="left:63.3%" class="b">本人</span>
+      </div>
+      <div class="dist-svg-wrap">${SVG_DIST_BASE}${SVG_DIST_FAR}</div>
+      <div class="dist-axis-lbl">一致度スコア (低 → 高)</div>
+    </div>
+    <div class="auth3-sub">
+      <div class="auth3-sub-item">
+        ${K('au1', 'FAR', 'auth3-k warn')}
+        <div class="z1 auth3-d" data-k="au1d" data-in="rise" data-delay="40">他人を誤って通す率</div>
+      </div>
+      <div></div>
+      <div class="auth3-sub-item">${K('au3', 'EER', 'auth3-k ink')}${K('au3d', '両者が交差する均衡点', 'auth3-d')}</div>
+    </div>
+    <div style="height:46px" aria-hidden="true"></div>
+  </div>`,
+  mark: [{ on: ['au1'], k: 'mk-far', tone: 'w', draw: true }]
+});
+
+// F34: 認証指標 Step 3 (FRR 裾塗りとマーカー強調 + 限界の注記)
+frame({
+  html: `<div class="f wide c tight">
+    ${K('au-h', '「切り出せた」の先で測る認証指標', 'body')}
+    <div class="dist-box" data-k="dist-g">
+      <div class="dist-top">
+        <span style="left:36.7%" class="warn">他人</span>
+        <span style="left:50%" class="ink">しきい値</span>
+        <span style="left:63.3%" class="b">本人</span>
+      </div>
+      <div class="dist-svg-wrap">${SVG_DIST_BASE}${SVG_DIST_FAR}${SVG_DIST_FRR}</div>
+      <div class="dist-axis-lbl">一致度スコア (低 → 高)</div>
+    </div>
+    <div class="auth3-sub">
+      <div class="auth3-sub-item">
+        ${K('au1', 'FAR', 'auth3-k warn')}
+        ${K('au1d', '他人を誤って通す率', 'auth3-d')}
+      </div>
+      <div class="auth3-sub-item">
+        ${K('au2', 'FRR', 'auth3-k b')}
+        <div class="z1 auth3-d" data-k="au2d" data-in="rise" data-delay="40">本人を誤って弾く率</div>
+      </div>
+      <div class="auth3-sub-item">${K('au3', 'EER', 'auth3-k ink')}${K('au3d', '両者が交差する均衡点', 'auth3-d')}</div>
+    </div>
+    <div class="z1 caption" data-k="au-sub" data-in="rise">写真・動画のなりすまし耐性も評価。意識喪失時の悪用は単体で防げないため限界を明示する。</div>
+  </div>`,
+  mark: [
+    { on: ['au1'], k: 'mk-far', tone: 'w', draw: false },
+    { on: ['au2'], k: 'mk-frr', tone: 'b', draw: true }
+  ]
+});
+
+// F35: 照合の完成イメージ Step 1 (タイル → 照合処理)
+frame({
+  html: `<div class="f wide c">
+    ${K('mf-h', 'めざす補助認証の照合イメージ', 'body')}
+    <div class="match-flow">
+      <figure class="tiles-fig" style="width:420px" data-k="mf-img"><img src="./assets/v6_tooth_tiles.png" alt="切り出した歯牙タイル"></figure>
+      ${ARROW_R('mf-a1')}
+      <div class="plate-box" style="padding:28px 30px;text-align:center" data-box="mf-p">${K('mf-p', '局所形状・色・輪郭を<br>抽出し登録特徴と照合')}</div>
+      <div></div>
+      <div></div>
+    </div>
+    <div style="height:46px" aria-hidden="true"></div>
+  </div>`
+});
+
+// F36: 照合の完成イメージ Step 2 (一致度バー伸縮 + 注記)
+frame({
+  html: `<div class="f wide c">
+    ${K('mf-h', 'めざす補助認証の照合イメージ', 'body')}
+    <div class="match-flow">
+      <figure class="tiles-fig" style="width:420px" data-k="mf-img"><img src="./assets/v6_tooth_tiles.png" alt="切り出した歯牙タイル"></figure>
+      ${ARROW_R('mf-a1')}
+      <div class="plate-box" style="padding:28px 30px;text-align:center" data-box="mf-p">${K('mf-p', '局所形状・色・輪郭を<br>抽出し登録特徴と照合')}</div>
+      <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#5E626A" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" data-k="mf-a2" data-in="rise" aria-hidden="true"><path d="M4 12h16"/><path d="m13 6 6 6-6 6"/></svg>
+      <div class="match-bars">
+        <div class="sc-row">
+          <span class="sc-lbl b">本人</span>
+          <span class="sc-track"><span class="sc-bar is-b" data-k="msb1" data-in="bar" style="width:93%"></span></span>
+          <span class="sc-val b num">0.93</span>
+        </div>
+        <div class="sc-row">
+          <span class="sc-lbl faint">他人</span>
+          <span class="sc-track"><span class="sc-bar is-w" data-k="msb2" data-in="bar" data-delay="90" style="width:31%"></span></span>
+          <span class="sc-val sub num">0.31</span>
+        </div>
+      </div>
+    </div>
+    <div class="z1 caption" data-k="mf-cap" data-in="rise">デモ出力の模式イメージ (数値は実測値ではない)</div>
+  </div>`
+});
+
+// F37: 今後の検証で確かめる主問い (1枚に大きく、朱マーカーワイプ)
+frame({
+  html: `<div class="f">
+    ${K('mq-lbl', '今後の検証で確かめる主問い', 'body warn')}
+    <div class="lead">
+      スマホの実写口腔内画像から、<br>
+      抽出・照合・一致度出力までを<br>
+      ${K('mq-end', '一貫してつなぎ込めるか。', '', 'span')}
+    </div>
+  </div>`,
+  mark: [{ on: ['mq-end'], k: 'mk-mq', tone: 'w', draw: true }]
+});
+
+// F38: 3段階の進め方 (縦タイムライン + 段階出現)
+frame({
+  html: `<div class="f">
+    ${K('ph-h', 'いきなり社会実装せず、3段階で確かめる', 'lead-sm')}
+    <div class="phases">
+      <div class="phase-row" data-k="ph1" data-in="rise">
+        <span class="phase-num num">1</span>
+        <div class="phase-txt">
+          <span class="phase-h">実写データへのドメイン適応</span>
+          <span class="phase-p">少数の同意済み実写で、切り出しと照明条件を合わせる</span>
+        </div>
+      </div>
+      <div class="phase-row" data-k="ph2" data-in="rise" data-delay="90">
+        <span class="phase-num num">2</span>
+        <div class="phase-txt">
+          <span class="phase-h">撮影手順と照合の試作</span>
+          <span class="phase-p">ガイド付きの撮り方を決め、本人・他人の分離度を測る</span>
+        </div>
+      </div>
+      <div class="phase-row" data-k="ph3" data-in="rise" data-delay="180">
+        <span class="phase-num num">3</span>
+        <div class="phase-txt">
+          <span class="phase-h">プロトタイプ統合と認証評価</span>
+          <span class="phase-p">補助認証として組み込み、FAR / FRR / EER で実力を測る</span>
+        </div>
+      </div>
+    </div>
+  </div>`
+});
+
+// F39: 公開方針と共同研究の役割分担
+frame({
+  html: `<div class="f">
+    ${K('op-h', '実写データは公開しない。<br>再現コードと評価条件で検証を受ける。', 'lead-sm')}
+    <div class="hr"></div>
+    <div class="team2">
+      <div class="member">
+        ${K('m1n', '原口蒼太', 'member-name')}
+        ${K('m1r', 'データ整備・学習条件調整・システム設計', 'member-role')}
+      </div>
+      <div class="member">
+        ${K('m2n', '共同研究者', 'member-name')}
+        ${K('m2r', '前処理・特徴設計・学習・評価', 'member-role')}
+      </div>
+    </div>
+  </div>`
+});
+
+// F40: 締め
+frame({
+  html: `<div class="f">
+    <div class="lead">
+      普段は隠れた身体内部の形状を、<br>
+      必要なときだけ、<br>
+      ${K('cl-end', 'スマホで認証に使う。', '', 'span')}
+    </div>
+    ${K('cl-sub', '歯を、重要操作を守る新しい追加認証の選択肢に。', 'body')}
+  </div>`,
+  mark: [{ on: ['cl-end'], k: 'mk-cl', tone: 'a', draw: true }]
+});
+
+/* =========================================================================
+   Morph engine (adapted from cp-20/regex-calc)
+   ========================================================================= */
+const D = 400;
+const EASE = 'cubic-bezier(.22,1,.36,1)';
+const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const stage = document.getElementById('stage');
+let scale = 1, cur = -1, curEl = null, ghosts = [];
+
+function fit() {
+  const portrait = innerHeight > innerWidth * 1.15;
+  document.body.classList.toggle('portrait', portrait);
+  scale = portrait ? innerWidth / 1920 : Math.min(innerWidth / 1920, innerHeight / 1080);
+  stage.style.transform = `translate(-50%,-50%) scale(${scale})`;
+}
+addEventListener('resize', () => { fit(); if (cur >= 0) show(cur, false); });
+fit();
+
+function build(i) {
+  const t = document.createElement('template');
+  t.innerHTML = F[i].html.trim();
+  return t.content.firstElementChild;
+}
+
+const rel = (r, sr) => ({
+  l: (r.left - sr.left) / scale,
+  t: (r.top - sr.top) / scale,
+  w: r.width / scale,
+  h: r.height / scale
+});
+const q = (el, k) => el.querySelector(`[data-k="${k}"]`);
+
+const MCTX = document.createElement('canvas').getContext('2d');
+const MCACHE = new Map();
+function fm(node) {
+  const cs = getComputedStyle(node);
+  const font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+  let m = MCACHE.get(font);
+  if (!m) {
+    MCTX.font = font;
+    const H = MCTX.measureText('H'), x = MCTX.measureText('x'), fs = parseFloat(cs.fontSize);
+    const fa = Number.isFinite(H.fontBoundingBoxAscent) ? H.fontBoundingBoxAscent : fs * 0.88;
+    const fd = Number.isFinite(H.fontBoundingBoxDescent) ? H.fontBoundingBoxDescent : fs * 0.22;
+    const cap = Number.isFinite(H.actualBoundingBoxAscent) ? H.actualBoundingBoxAscent : fs * 0.72;
+    const xh = Number.isFinite(x.actualBoundingBoxAscent) ? x.actualBoundingBoxAscent : fs * 0.52;
+    m = { font, fa, fd, cap, xh, fs };
+    MCACHE.set(font, m);
+  }
+  return m;
+}
+const measure = (m, s) => { MCTX.font = m.font; return MCTX.measureText(s); };
+
+function inkRect(m, text, box) {
+  const base = box.t + (box.h - (m.fa + m.fd)) / 2 + m.fa;
+  let top, bottom;
+  if (/^[acemnorsuvwxz]+$/.test(text)) {
+    top = base - m.xh; bottom = base;
+  } else if (/[^\x00-\x7f]/.test(text)) {
+    const t = measure(m, text);
+    const asc = Number.isFinite(t.actualBoundingBoxAscent) ? t.actualBoundingBoxAscent : m.fs * 0.82;
+    const dsc = Number.isFinite(t.actualBoundingBoxDescent) ? t.actualBoundingBoxDescent : m.fs * 0.14;
+    top = base - asc; bottom = base + dsc;
+  } else {
+    top = base - m.cap; bottom = base;
+  }
+  const f = measure(m, text[0] || ' '), l = measure(m, text[text.length - 1] || ' ');
+  const fL = Number.isFinite(f.actualBoundingBoxLeft) ? f.actualBoundingBoxLeft : 0;
+  const lR = Number.isFinite(l.actualBoundingBoxRight) ? l.actualBoundingBoxRight : l.width;
+  const left = box.l - fL, right = box.l + box.w - l.width + lR;
+  const p = m.fs * 0.14;
+  return { l: left - p, t: top - p, w: right - left + 2 * p, h: bottom - top + 2 * p };
+}
+
+function markEl(r, tone, k, draw) {
+  const d = document.createElement('div');
+  d.className = 'mark ' + tone;
+  d.dataset.k = k;
+  d.dataset.plate = '';
+  if (draw) d.dataset.in = 'draw';
+  Object.assign(d.style, {
+    left: r.l + 'px',
+    top: r.t + 'px',
+    width: r.w + 'px',
+    height: r.h + 'px',
+    borderRadius: Math.min(r.h, r.w) * 0.24 + 'px'
+  });
+  return d;
+}
+
+function addMarks(el, fr) {
+  if (!fr.mark) return;
+  const sr = stage.getBoundingClientRect();
+  const marks = [];
+  for (const m of fr.mark) {
+    const node = q(el, m.on[0]);
+    if (!node) continue;
+    const rg = document.createRange();
+    rg.selectNodeContents(node);
+    const mt = fm(node);
+    const r = inkRect(mt, node.textContent, rel(rg.getBoundingClientRect(), sr));
+    const tns = [];
+    const tw = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+    let tn;
+    while ((tn = tw.nextNode())) if (tn.data.trim()) tns.push(tn);
+    if (tns.length) {
+      const edge = (t, i) => {
+        const cr = document.createRange();
+        cr.setStart(t, i);
+        cr.setEnd(t, i + 1);
+        const bx = rel(cr.getBoundingClientRect(), sr);
+        const mm = measure(mt, t.data[i]);
+        const abL = Number.isFinite(mm.actualBoundingBoxLeft) ? mm.actualBoundingBoxLeft : 0;
+        const abR = Number.isFinite(mm.actualBoundingBoxRight) ? mm.actualBoundingBoxRight : mm.width;
+        const w = abL + abR;
+        return [bx.l + (bx.w - w) / 2, bx.l + (bx.w + w) / 2];
+      };
+      const f = tns[0], l = tns[tns.length - 1], p = mt.fs * 0.14;
+      const L = edge(f, f.data.search(/\S/))[0] - p;
+      const R = edge(l, l.data.trimEnd().length - 1)[1] + p;
+      r.l = L;
+      r.w = R - L;
+    }
+    marks.push(markEl(r, m.tone || 'a', m.k, m.draw));
+  }
+  for (const d of marks.reverse()) el.prepend(d);
+}
+
+function addPlates(el) {
+  const sr = stage.getBoundingClientRect();
+  for (const b of el.querySelectorAll('[data-box]')) {
+    const r = rel(b.getBoundingClientRect(), sr);
+    const p = document.createElement('div');
+    p.className = 'plate';
+    p.dataset.k = 'plate:' + b.dataset.box;
+    p.dataset.plate = '';
+    Object.assign(p.style, {
+      left: r.l + 'px',
+      top: r.t + 'px',
+      width: r.w + 'px',
+      height: r.h + 'px'
+    });
+    el.prepend(p);
+  }
+}
+
+function addCalls(el, fr, idx) {
+  if (!fr.call) return;
+  const sr = stage.getBoundingClientRect();
+  fr.call.forEach((c, n) => {
+    const rs = c.on.map(k => q(el, k)).filter(Boolean).map(x => x.getBoundingClientRect());
+    if (!rs.length) return;
+    const L = Math.min(...rs.map(r => r.left)), R = Math.max(...rs.map(r => r.right));
+    const T = Math.min(...rs.map(r => r.top)), B = Math.max(...rs.map(r => r.bottom));
+    const d = document.createElement('div');
+    d.className = `call ${c.tone || ''} ${c.below ? 'below' : ''}`;
+    d.dataset.k = `call:${idx}:${n}`;
+    d.dataset.call = '';
+    d.dataset.on = c.on.join(' ');
+    d.innerHTML = c.text;
+    el.appendChild(d);
+    const w = d.offsetWidth, h = d.offsetHeight;
+    const cx = ((L + R) / 2 - sr.left) / scale + (c.dx || 0);
+    const left = Math.max(48, Math.min(1872 - w, cx - w / 2));
+    d.style.left = left + 'px';
+    d.style.top = (c.below ? (B - sr.top) / scale + 24 : (T - sr.top) / scale - h - 24) + 'px';
+    d.style.setProperty('--tl', (cx - left - 14) + 'px');
+    d.style.transformOrigin = `${cx - left}px ${c.below ? '0' : '100%'}`;
+  });
+}
+
+function decorate(el, fr, idx) {
+  addMarks(el, fr);
+  addPlates(el);
+  addCalls(el, fr, idx);
+}
+
+function snapshot(root) {
+  const m = new Map();
+  if (!root) return m;
+  for (const el of root.querySelectorAll('[data-k]')) {
+    const cs = getComputedStyle(el);
+    m.set(el.dataset.k, { r: el.getBoundingClientRect(), c: cs.color, bg: cs.backgroundColor, o: cs.opacity, el });
+  }
+  return m;
+}
+
+function settle() {
+  for (const a of document.getAnimations()) { try { a.finish(); } catch (_) {} }
+  for (const gh of ghosts) gh.remove();
+  ghosts = [];
+}
+
+function show(i, animate) {
+  i = Math.max(0, Math.min(F.length - 1, i));
+  settle();
+  const snap = animate && !REDUCED ? snapshot(curEl) : null;
+  if (snap && F[i].pre != null) {
+    const need = (F[i].preKeys || []).filter(k => !snap.has(k));
+    if (need.length) {
+      const g = build(F[i].pre);
+      g.style.visibility = 'hidden';
+      stage.appendChild(g);
+      decorate(g, F[F[i].pre], F[i].pre);
+      const s2 = snapshot(g);
+      for (const k of need) if (s2.has(k)) snap.set(k, Object.assign(s2.get(k), { pre: true }));
+      g.remove();
+    }
+  }
+  const el = build(i);
+  stage.appendChild(el);
+  decorate(el, F[i], i);
+
+  const old = curEl;
+  curEl = el;
+  cur = i;
+
+  if (snap && old) {
+    const matched = new Set();
+    const flip = (node, s, delay) => {
+      const r = node.getBoundingClientRect();
+      if (!r.width && !r.height) return;
+      const dx = (s.r.left - r.left) / scale, dy = (s.r.top - r.top) / scale;
+      const cs = getComputedStyle(node);
+      const tf = (node.dataset.plate !== undefined || node.dataset.stretch !== undefined)
+        ? `translate(${dx}px,${dy}px) scale(${s.r.width / r.width},${s.r.height / r.height})`
+        : `translate(${dx}px,${dy}px) scale(${r.height ? s.r.height / r.height : 1})`;
+      if (s.pre) {
+        node.animate([
+          { transform: tf, opacity: 0, easing: 'linear' },
+          { transform: tf, opacity: 1, offset: 0.3, easing: EASE },
+          { transform: 'none', opacity: 1 }
+        ], { duration: D * 1.65, delay: 70, fill: 'backwards' });
+        return;
+      }
+      node.animate([
+        { transform: tf, color: s.c, backgroundColor: s.bg, opacity: s.o },
+        { transform: 'none', color: cs.color, backgroundColor: cs.backgroundColor, opacity: cs.opacity }
+      ], { duration: D, easing: EASE, delay, fill: 'backwards' });
+    };
+
+    const callAt = new Map();
+    for (const c of el.querySelectorAll('[data-call]')) {
+      let t = 60;
+      for (const k of c.dataset.on.split(' ')) {
+        const a = q(el, k);
+        if (!a) continue;
+        const s = snap.get(k), r = a.getBoundingClientRect(), lag = +(a.dataset.delay || 0);
+        if (s) {
+          if (Math.abs(s.r.left - r.left) + Math.abs(s.r.top - r.top) > 2) t = Math.max(t, D * 0.45);
+        } else if (a.dataset.from && snap.get(a.dataset.from)) {
+          t = Math.max(t, D * 0.45 + lag);
+        } else {
+          t = Math.max(t, 110 + lag);
+        }
+      }
+      callAt.set(c, t);
+    }
+
+    const fadeIn = (node) => {
+      const delay = +(node.dataset && node.dataset.delay || 0);
+      const how = node.dataset && node.dataset.in;
+      if (node.dataset && node.dataset.call !== undefined) {
+        node.animate(
+          [{ opacity: 0, transform: 'scale(.85)' }, { opacity: 1, transform: 'none' }],
+          { duration: 220, delay: callAt.get(node) ?? 110, easing: EASE, fill: 'backwards' }
+        );
+      } else if (how === 'draw') {
+        node.animate(
+          [{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }],
+          { duration: 300, delay: 140 + delay, easing: 'cubic-bezier(.6,0,.2,1)', fill: 'backwards' }
+        );
+      } else if (how === 'bar') {
+        node.animate(
+          [{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }],
+          { duration: 480, delay: 110 + delay, easing: EASE, fill: 'backwards' }
+        );
+      } else if (how === 'pop') {
+        node.animate(
+          [{ transform: 'scale(.72)', opacity: 0 }, { transform: 'scale(1.04)', opacity: 1, offset: 0.65 }, { transform: 'none', opacity: 1 }],
+          { duration: 380, delay: 40 + delay, easing: EASE, fill: 'backwards' }
+        );
+      } else if (how === 'rise') {
+        node.animate(
+          [{ opacity: 0, transform: 'translateY(.22em)' }, { opacity: 1, transform: 'none' }],
+          { duration: 340, delay: 100 + delay, easing: EASE, fill: 'backwards' }
+        );
+      } else {
+        node.animate(
+          [{ opacity: 0 }, { opacity: 1 }],
+          { duration: 220, delay: 90 + delay, easing: 'ease-out', fill: 'backwards' }
+        );
+      }
+    };
+
+    const walk = (node) => {
+      for (const ch of node.children) {
+        const k = ch.dataset.k;
+        if (k !== undefined) {
+          const s = snap.get(k);
+          const delay = +(ch.dataset.delay || 0);
+          if (s) { matched.add(k); flip(ch, s, 0); }
+          else if (ch.dataset.from && snap.get(ch.dataset.from)) flip(ch, snap.get(ch.dataset.from), delay);
+          else fadeIn(ch);
+          if (ch.querySelector('[data-k]')) walk(ch);
+        } else if (ch.querySelector('[data-k]')) {
+          walk(ch);
+        } else {
+          fadeIn(ch);
+        }
+      }
+    };
+    walk(el);
+
+    for (const [, s] of snap) {
+      if (matched.has(s.el.dataset.k)) s.el.style.visibility = 'hidden';
+    }
+    old.setAttribute('aria-hidden', 'true');
+    old.style.pointerEvents = 'none';
+    ghosts.push(old);
+    old.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 150, easing: 'ease-out', fill: 'forwards' })
+      .onfinish = () => { old.remove(); ghosts = ghosts.filter(x => x !== old); };
+  } else if (old) {
+    old.remove();
+  }
+
+  document.getElementById('nIdx').textContent = `${i + 1} / ${F.length}`;
+  document.getElementById('nPrev').disabled = i === 0;
+  document.getElementById('nNext').disabled = i === F.length - 1;
+  if (location.hash !== '#' + (i + 1)) history.replaceState(null, '', '#' + (i + 1));
+}
+
+function next() {
+  if (cur >= F.length - 1) return;
+  show(cur + 1, true);
+}
+
+function prev() {
+  if (cur <= 0) return;
+  show(cur - 1, true);
+}
+
+addEventListener('keydown', e => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  const t = e.target;
+  if (t?.isContentEditable || t?.closest?.('input, textarea, select')) return;
+  const k = e.key;
+  if ((k === ' ' || k === 'Enter') && t?.closest?.('a, button')) return;
+  if (['ArrowRight', ' ', 'PageDown', 'Enter', 'ArrowDown'].includes(k)) {
+    e.preventDefault();
+    next();
+  } else if (['ArrowLeft', 'PageUp', 'Backspace', 'ArrowUp'].includes(k)) {
+    e.preventDefault();
+    prev();
+  } else if (k === 'Home') {
+    e.preventDefault();
+    show(0, false);
+  } else if (k === 'End') {
+    e.preventDefault();
+    show(F.length - 1, false);
+  } else if (k === 'f' || k === 'F') {
+    e.preventDefault();
+    document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.().catch(() => {});
+  }
+});
+
+(function pointerNav() {
+  let p0 = null;
+  addEventListener('pointerdown', e => {
+    if (e.isPrimary) p0 = { x: e.clientX, y: e.clientY, t: e.timeStamp, el: e.target, type: e.pointerType };
+  });
+  addEventListener('pointercancel', () => { p0 = null; });
+  addEventListener('pointerup', e => {
+    if (!p0) return;
+    const dx = e.clientX - p0.x, dy = e.clientY - p0.y, dt = e.timeStamp - p0.t, el = p0.el, type = p0.type;
+    p0 = null;
+    if (el.closest('#nav, a, button, code')) return;
+    if (type !== 'mouse' && Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+      dx < 0 ? next() : prev();
+      return;
+    }
+    if (Math.hypot(dx, dy) > 12 || dt > 600 || !el.closest('#stage')) return;
+    const r = stage.getBoundingClientRect();
+    if (e.clientX < r.left + r.width * 0.25) prev();
+    else if (e.clientX >= r.left + r.width * 0.45) next();
+  });
+  document.getElementById('nPrev').onclick = prev;
+  document.getElementById('nNext').onclick = next;
+})();
+
+function start() {
+  const h = parseInt(location.hash.slice(1), 10);
+  show(isNaN(h) ? 0 : h - 1, false);
+  addEventListener('hashchange', () => {
+    const n = parseInt(location.hash.slice(1), 10) - 1;
+    if (!isNaN(n) && n !== cur) show(n, false);
+  });
+}
+
+(document.fonts ? Promise.all([...document.fonts].map(f => f.load().catch(() => {}))).then(() => document.fonts.ready) : Promise.resolve()).then(start);
+window.__deck = { F, show, next, prev, get cur() { return cur; } };
+</script>
+</body>
+</html>

@@ -15,6 +15,7 @@ sota411 の静的サイト用リポジトリです。ルートの `index.html` �
 - `articles/`: 記事の Markdown、生成済み HTML、テンプレートを置きます。詳しくは `articles/README.md` を参照してください。
 - `capture-worker/`: Vault への URL・メモ保存、自己理解質問、学習ページを扱います。詳しくは `capture-worker/README.md` を参照してください。
 - `mycareer/`: 1on1共有用のキャリア観ロジックツリー（`noindex, nofollow`、標準 HTML / CSS / ES Modules 構成）を置いています。
+- `mycareer/teeth/`: 歯牙形状による本人認証の研究紹介スライド（`noindex, nofollow`、自己完結 HTML とローカル画像 `./assets/`）を置いています。
 - `publish.py`: 記事 HTML とトップページの記事一覧を更新し、共通CSSと冒頭のSVG画像をトップページに埋め込みます。
 
 ## コマンド
