@@ -160,6 +160,14 @@ describe('トップページの表示性能契約', () => {
     expect(html).toContain('<link rel="canonical" href="https://sota411.me/">');
     const website = JSON.parse(requiredMatch(html, /<script type="application\/ld\+json">([\s\S]*?)<\/script>/, 'WebSite')[1]);
     expect(website).toMatchObject({ '@type': 'WebSite', name: 'Sota411', url: 'https://sota411.me/' });
+    expect(website.author.name).toBe('原口蒼太');
+    expect(website.author.affiliation.name).toBe('日本工学院八王子専門学校');
+    const title = requiredMatch(html, /<title>(.*?)<\/title>/, 'タイトル')[1];
+    const profile = requiredMatch(html, /<dl class="profile-facts">([\s\S]*?)<\/dl>/, 'プロフィール')[1];
+    for (const value of ['原口蒼太', '日本工学院八王子専門学校']) {
+      expect(title).toContain(value);
+      expect(profile).toContain(value);
+    }
     const image = requiredMatch(html, /property="og:image" content="https:\/\/sota411\.me\/([^"]+)"/, 'og:image')[1];
     expect(existsSync(new URL(image, root))).toBe(true);
   });
