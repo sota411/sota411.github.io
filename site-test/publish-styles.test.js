@@ -32,9 +32,24 @@ it('公開用の生成処理がCSSと冒頭のSVGを同期し、欠けた埋め�
     const styles = readFileSync(new URL('assets/weave/site.css', root), 'utf8') + '\n.publish-check { color: red; }\n';
     writeFileSync(join(directory, 'assets/weave/site.css'), styles);
     const run = () => spawnSync('python3', ['publish.py'], { cwd: directory, encoding: 'utf8' });
+    const title = 'A & "B" </script>';
+    writeFileSync(join(directory, 'articles/seo.md'),
+      `---\ntitle: ${title}\ndate: 2026-01-02\ndescription: "引用" & 検証\n---\n本文`);
     const generated = run();
     expect(generated.status, generated.stderr).toBe(0);
+    const url = 'https://sota411.me/articles/seo.html';
+    const article = readFileSync(join(directory, 'articles/seo.html'), 'utf8');
+    expect(article).toContain(`<link rel="canonical" href="${url}">`);
+    expect(article).toContain(`<meta property="og:url" content="${url}">`);
+    expect(article).toContain('content="&quot;引用&quot; &amp; 検証"');
+    const json = article.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1];
+    expect(JSON.parse(json)).toMatchObject({
+      '@type': 'BlogPosting', headline: title, datePublished: '2026-01-02', url,
+      author: { '@type': 'Person', url: 'https://sota411.me/' },
+    });
+    expect(readFileSync(join(directory, 'sitemap.xml'), 'utf8')).toContain(`<loc>${url}</loc>`);
     const output = readFileSync(index, 'utf8');
+    expect(output).toContain('A &amp; &quot;B&quot; &lt;/script&gt;');
     expect(output).toContain('<style id="site-styles">\n' + styles + '</style>');
     expect(output).toContain('data:image/svg+xml;base64,' + Buffer.from(preview).toString('base64'));
     const sprite = join(directory, 'assets/weave/tech-icons.svg');

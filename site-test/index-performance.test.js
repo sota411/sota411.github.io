@@ -156,14 +156,21 @@ describe('トップページの表示性能契約', () => {
     }
   });
 
-  it('トップの正規URLを絶対URLで指定し、robots.txtから存在しないサイトマップを除く', () => {
+  it('トップの正規URL、サイト名、共有画像が公開先を指す', () => {
     expect(html).toContain('<link rel="canonical" href="https://sota411.me/">');
+    const website = JSON.parse(requiredMatch(html, /<script type="application\/ld\+json">([\s\S]*?)<\/script>/, 'WebSite')[1]);
+    expect(website).toMatchObject({ '@type': 'WebSite', name: 'Sota411', url: 'https://sota411.me/' });
+    const image = requiredMatch(html, /property="og:image" content="https:\/\/sota411\.me\/([^"]+)"/, 'og:image')[1];
+    expect(existsSync(new URL(image, root))).toBe(true);
+  });
+
+  it('robots.txt が案内するサイトマップにはトップと記事一覧のURLだけを載せる', () => {
     const robots = readFileSync(new URL('robots.txt', root), 'utf8');
-    for (const [, url] of robots.matchAll(/^Sitemap: (.+)$/gm)) {
-      const sitemap = new URL(url);
-      expect(sitemap.origin).toBe('https://sota411.me');
-      expect(existsSync(new URL(sitemap.pathname.slice(1), root))).toBe(true);
-    }
+    expect(robots).toMatch(/^Sitemap: https:\/\/sota411\.me\/sitemap\.xml$/m);
+    const sitemap = readFileSync(new URL('sitemap.xml', root), 'utf8');
+    const paths = [...html.matchAll(/href="(articles\/[^"]+\.html)" class="article-card/g)].map(m => m[1]);
+    const urls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => m[1]);
+    expect(urls.sort()).toEqual(['', ...paths].map(path => 'https://sota411.me/' + path).sort());
   });
 
   it('Skillsの小見出しを章見出しの次のレベルにする', () => {

@@ -1,2 +1,4 @@
 User-agent: *
 Allow: /
+
+Sitemap: https://sota411.me/sitemap.xml

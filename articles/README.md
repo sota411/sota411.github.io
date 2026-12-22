@@ -66,6 +66,9 @@ python3 publish.py
 1. `articles/*.md` を読み込み（`README.md` は除外）
 2. 各記事のHTMLファイルを `articles/{slug}.html` に生成
 3. `index.html` の記事一覧セクションを日付降順で更新
+4. トップページと一覧にある記事の正規URLを `sitemap.xml` に出力
+
+記事の正規URLはファイル名から、検索用のタイトル・概要・公開日はフロントマターから生成します。記事を追加・削除したときは、更新した `sitemap.xml` も一緒にコミットしてください。
 
 ## 記事ページの見た目
 
