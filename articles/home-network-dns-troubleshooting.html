@@ -7,6 +7,16 @@
     <meta name="format-detection" content="telephone=no">
     <title>家の回線が急に重くなったので切り分けた — Sota411</title>
     <meta name="description" content="有線でも無線でも重かった家庭内回線を, Arch Linux で切り分けて DNS が主因だと特定し, Windows 側の対処までつなげた記録です.">
+    <link rel="canonical" href="https://sota411.me/articles/home-network-dns-troubleshooting.html">
+    <meta property="og:site_name" content="Sota411">
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://sota411.me/articles/home-network-dns-troubleshooting.html">
+    <meta property="og:title" content="家の回線が急に重くなったので切り分けた">
+    <meta property="og:description" content="有線でも無線でも重かった家庭内回線を, Arch Linux で切り分けて DNS が主因だと特定し, Windows 側の対処までつなげた記録です.">
+    <meta property="og:image" content="https://sota411.me/img/profile.jpg">
+    <meta property="og:image:alt" content="Sota411のプロフィール画像">
+    <meta name="twitter:card" content="summary">
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "url": "https://sota411.me/articles/home-network-dns-troubleshooting.html", "headline": "家の回線が急に重くなったので切り分けた", "description": "有線でも無線でも重かった家庭内回線を, Arch Linux で切り分けて DNS が主因だと特定し, Windows 側の対処までつなげた記録です.", "datePublished": "2026-04-11", "author": {"@type": "Person", "@id": "https://sota411.me/#about", "name": "Sota Haraguchi", "alternateName": "Sota411", "url": "https://sota411.me/"}}</script>
     <link rel="icon" href="../img/profile.jpg">
     <link rel="apple-touch-icon" href="../img/profile.jpg">
     <meta name="theme-color" content="#f7f7f5">
@@ -22,14 +32,14 @@
     <a class="skip-link" href="#main">本文へ移動</a>
     <header class="site-nav is-scrolled">
       <button class="menu-toggle" type="button" popovertarget="site-menu" aria-label="メニューを開く"><span class="menu-icon" aria-hidden="true"></span><span>Menu</span></button>
-      <a class="button nav-contact" href="../index.html#contact">Contact</a>
+      <a class="button nav-contact" href="../#contact">Contact</a>
     </header>
-    <nav id="site-menu" popover aria-label="メインナビゲーション"><button class="menu-close" type="button" popovertarget="site-menu" popovertargetaction="hide" aria-label="メニューを閉じる">×</button><p class="menu-caption">Menu</p><a href="../index.html#works">Workspace <span>↗</span></a><a href="../index.html#about">About <span>↗</span></a><a href="../index.html#skills">Skills <span>↗</span></a><a href="../index.html#project-details">Projects <span>↗</span></a><a href="../index.html#internship">Internship <span>↗</span></a><a href="../index.html#certifications">Qualifications <span>↗</span></a><a href="../index.html#articles">Notes <span>↗</span></a><a href="../index.html#contact">Contact <span>↗</span></a></nav>
+    <nav id="site-menu" popover aria-label="メインナビゲーション"><button class="menu-close" type="button" popovertarget="site-menu" popovertargetaction="hide" aria-label="メニューを閉じる">×</button><p class="menu-caption">Menu</p><a href="../#works">Workspace <span>↗</span></a><a href="../#about">About <span>↗</span></a><a href="../#skills">Skills <span>↗</span></a><a href="../#project-details">Projects <span>↗</span></a><a href="../#internship">Internship <span>↗</span></a><a href="../#certifications">Qualifications <span>↗</span></a><a href="../#articles">Notes <span>↗</span></a><a href="../#contact">Contact <span>↗</span></a></nav>
 
     <main class="article-page page-width" id="main" tabindex="-1">
       <header class="article-page__header">
-        <a href="../index.html#articles" class="article-page__back">← Notes</a>
-        <p class="article-page__date">2026-04-11</p>
+        <a href="../#articles" class="article-page__back">← Notes</a>
+        <p class="article-page__date"><time datetime="2026-04-11">2026-04-11</time> · <a href="../#about" rel="author">Sota Haraguchi（Sota411）</a></p>
         <h1 class="article-page__title">家の回線が急に重くなったので切り分けた</h1>
       </header>
       <div class="article-page__layout ">
@@ -148,8 +158,8 @@ curl -4 --resolve www.google.com:443:&lt;IP&gt; -o /dev/null -s -w 'lookup=%{tim
 </code></pre></div>
           </div>
           <div class="article-page__footer">
-            <a class="button button-outline" href="../index.html#articles">← Notesへ戻る</a>
-            <a class="text-link" href="../index.html">Portfolio <span aria-hidden="true">↗</span></a>
+            <a class="button button-outline" href="../#articles">← Notesへ戻る</a>
+            <a class="text-link" href="../">Portfolio <span aria-hidden="true">↗</span></a>
           </div>
         </article>
       <nav class="article-page__toc" aria-label="記事内セクション">

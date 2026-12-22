@@ -12,16 +12,20 @@ publish.py — Markdown記事をHTMLに変換し、index.htmlの記事一覧を�
     4. articles/_template.html をベースに記事詳細HTMLを生成
     5. index.html 内の <!-- ARTICLES_START --> 〜 <!-- ARTICLES_END --> を更新
     6. 共通CSSと冒頭のSVG画像をトップページへ埋め込み
+    7. トップページと記事の正規URLをsitemap.xmlに出力
 """
 
 import base64
 import hashlib
+import json
 import os
 import re
 import sys
+import xml.etree.ElementTree as ET
 from html import escape
-from urllib.parse import urlsplit
+from urllib.parse import quote, urlsplit
 
+SITE_URL = "https://sota411.me/"
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 ARTICLES_DIR = os.path.join(SCRIPT_DIR, "articles")
 TEMPLATE_PATH = os.path.join(ARTICLES_DIR, "_template.html")
@@ -301,10 +305,10 @@ def slug_from_filename(filename: str) -> str:
     return os.path.splitext(filename)[0]
 
 
-def build_article_card(meta: dict[str, str], slug: str) -> str:
+def build_article_card(meta: dict[str, str], path: str) -> str:
     """index.html用の記事カードHTMLを生成。"""
     return (
-        f'                    <a href="articles/{slug}.html" class="article-card article-text-reveal" data-no-swup>\n'
+        f'                    <a href="{path}" class="article-card article-text-reveal" data-no-swup>\n'
         f'                      <span class="article-card__date">{meta["date"]}</span>\n'
         f'                      <div class="article-card__body">\n'
         f'                        <h3 class="article-card__title">{meta["title"]}</h3>\n'
@@ -380,7 +384,7 @@ def main() -> None:
         print("記事ファイルが見つかりません。articles/ にMarkdownファイルを配置してください。")
         sys.exit(1)
 
-    articles: list[tuple[dict[str, str], str, str]] = []  # (meta, html_body, slug)
+    articles: list[tuple[dict[str, str], str]] = []  # (HTML用メタデータ, 相対URL)
 
     for fname in md_files:
         filepath = os.path.join(ARTICLES_DIR, fname)
@@ -391,20 +395,44 @@ def main() -> None:
         html_body, toc_html, toc_class = md_to_html(body)
         slug = slug_from_filename(fname)
 
-        # 記事詳細HTML生成
-        article_html = template.replace("{{TITLE}}", meta["title"])
-        article_html = article_html.replace("{{DATE}}", meta["date"])
-        article_html = article_html.replace("{{DESCRIPTION}}", meta["description"])
-        article_html = article_html.replace("{{CONTENT}}", html_body)
-        article_html = article_html.replace("{{TOC}}", toc_html)
-        article_html = article_html.replace("{{TOC_CLASS}}", toc_class)
+        path = f"articles/{quote(slug)}.html"
+        url = SITE_URL + path
+        article = {
+            "@context": "https://schema.org",
+            "@type": "BlogPosting",
+            "url": url,
+            "headline": meta["title"],
+            "description": meta["description"],
+            "datePublished": meta["date"],
+            "author": {
+                "@type": "Person",
+                "@id": SITE_URL + "#about",
+                "name": "Sota Haraguchi",
+                "alternateName": "Sota411",
+                "url": SITE_URL,
+            },
+        }
+        # HTMLパーサーが記事名などに含まれる </script> でJSONを切らないようにする。
+        article_json = json.dumps(article, ensure_ascii=False).replace("<", "\\u003c")
+        escaped = {key: escape_html(value) for key, value in meta.items()}
+        fields = {
+            "TITLE": escaped["title"],
+            "DATE": escaped["date"],
+            "DESCRIPTION": escaped["description"],
+            "URL": url,
+            "ARTICLE_JSON": article_json,
+            "CONTENT": html_body,
+            "TOC": toc_html,
+            "TOC_CLASS": toc_class,
+        }
+        article_html = re.sub(r"\{\{([A-Z_]+)\}\}", lambda m: fields[m[1]], template)
 
         output_path = os.path.join(ARTICLES_DIR, f"{slug}.html")
         with open(output_path, "w", encoding="utf-8") as f:
             f.write(article_html)
 
         print(f"  ✓ {fname} → articles/{slug}.html")
-        articles.append((meta, html_body, slug))
+        articles.append((escaped, path))
 
     # 日付降順でソート
     articles.sort(key=lambda x: x[0]["date"], reverse=True)
@@ -421,7 +449,7 @@ def main() -> None:
             f"index.html に {ARTICLES_START} と {ARTICLES_END} マーカーが見つかりません。"
         )
 
-    cards = "\n".join(build_article_card(meta, slug) for meta, _, slug in articles)
+    cards = "\n".join(build_article_card(meta, path) for meta, path in articles)
 
     new_content = (
         index_content[: start_idx + len(ARTICLES_START)]
@@ -436,6 +464,14 @@ def main() -> None:
         f.write(new_content)
 
     print(f"\n  ✓ index.html の記事一覧を更新しました（{len(articles)}件）")
+    sitemap = ET.Element("urlset", xmlns="http://www.sitemaps.org/schemas/sitemap/0.9")
+    for path in ["", *sorted(path for _, path in articles)]:
+        ET.SubElement(ET.SubElement(sitemap, "url"), "loc").text = SITE_URL + path
+    ET.indent(sitemap)
+    ET.ElementTree(sitemap).write(
+        os.path.join(SCRIPT_DIR, "sitemap.xml"), encoding="utf-8", xml_declaration=True
+    )
+    print(f"  ✓ sitemap.xml を更新しました（{len(sitemap)}件）")
     print("\n完了！")
 
 
