@@ -313,7 +313,6 @@ html[data-scroll-scene] .internship-steps { grid-area: 3 / 1; display: grid; gri
 .article-card { display: grid; grid-template-columns: minmax(0, 1fr) 1.5em; gap: 10px; padding: 28px 0; border-top: 1px solid var(--line); }
 .article-card__date { grid-column: 1/-1; color: var(--muted); font-size: 0.875rem; }
 .article-card__title { font: 500 1.125rem/1.7 var(--sans); }
-.article-card__desc { font-size: 1rem; line-height: 1.9; color: var(--muted); margin-top: 14px; }
 .article-card__arrow { font-size: 1.375rem; }
 .article-card:hover .article-card__title { text-decoration: underline; text-underline-offset: 4px; }
 html[data-motion='on'] .article-text-reveal > * { opacity: var(--text-progress, 1); transform: translateY(calc((1 - var(--text-progress, 1)) * 24px)); }
@@ -597,7 +596,6 @@ html[data-motion='off'] *, html[data-motion='off'] *::before { transition: none 
                       <span class="article-card__date">2026-10-10</span>
                       <div class="article-card__body">
                         <h3 class="article-card__title">ポートフォリオのPageSpeed Insightsを60点台から100点へ改善した記録</h3>
-                        <p class="article-card__desc">ポートフォリオの初期描画をボトルネックの切り分けによって改善し, PageSpeed Insightsで100点を達成するまでの試行錯誤の記録.</p>
                       </div>
                       <span class="article-card__arrow">→</span>
                     </a>
@@ -605,7 +603,6 @@ html[data-motion='off'] *, html[data-motion='off'] *::before { transition: none 
                       <span class="article-card__date">2026-09-16</span>
                       <div class="article-card__body">
                         <h3 class="article-card__title">消えない通知バッジを追ったら, Grokの裏側までたどり着いた</h3>
-                        <p class="article-card__desc">通知を読んでも残る数字と, アカウント切り替えで突然出るログイン画面. PikoでカスタマイズしたAndroid版Xを, Codexと実機で調べた記録.</p>
                       </div>
                       <span class="article-card__arrow">→</span>
                     </a>
@@ -613,7 +610,6 @@ html[data-motion='off'] *, html[data-motion='off'] *::before { transition: none 
                       <span class="article-card__date">2026-07-08</span>
                       <div class="article-card__body">
                         <h3 class="article-card__title">Codexのmemo.md強制をblockからバックグラウンド要約に作り直した</h3>
-                        <p class="article-card__desc">Stop hookでCodexの終了を止める方式で起きていたコンテキスト圧迫や最終出力のすり替わりを解消するため, バックグラウンドの子プロセスで要約してmemo.mdを更新する方式に作り直した記録.</p>
                       </div>
                       <span class="article-card__arrow">→</span>
                     </a>
@@ -621,7 +617,6 @@ html[data-motion='off'] *, html[data-motion='off'] *::before { transition: none 
                       <span class="article-card__date">2026-06-01</span>
                       <div class="article-card__body">
                         <h3 class="article-card__title">pacmanの自動更新をcronからanacronへ移した</h3>
-                        <p class="article-card__desc">Arch Linuxのpacman自動更新をroot cronからanacron配下のcron.dailyへ移し, 03:00固定実行による取りこぼしを避けるようにした記録.</p>
                       </div>
                       <span class="article-card__arrow">→</span>
                     </a>
@@ -629,7 +624,6 @@ html[data-motion='off'] *, html[data-motion='off'] *::before { transition: none 
                       <span class="article-card__date">2026-06-01</span>
                       <div class="article-card__body">
                         <h3 class="article-card__title">Codexの作業メモ更新をhooksとpre-commitで強制する</h3>
-                        <p class="article-card__desc">memo.mdの書き忘れを防ぐため, Codex hooksとpre-commitで検査して終了を止める仕組みを作ったメモ.</p>
                       </div>
                       <span class="article-card__arrow">→</span>
                     </a>
@@ -637,7 +631,6 @@ html[data-motion='off'] *, html[data-motion='off'] *::before { transition: none 
                       <span class="article-card__date">2026-06-01</span>
                       <div class="article-card__body">
                         <h3 class="article-card__title">Codexの選択UIを4択にするためforkしてcodex-customを作った</h3>
-                        <p class="article-card__desc">Codex CLIの選択UIを4択と自由記述に変更し, 通常版と分けてcodex-customとして動かすまでの手順.</p>
                       </div>
                       <span class="article-card__arrow">→</span>
                     </a>
@@ -645,7 +638,6 @@ html[data-motion='off'] *, html[data-motion='off'] *::before { transition: none 
                       <span class="article-card__date">2026-05-29</span>
                       <div class="article-card__body">
                         <h3 class="article-card__title">VS Codeのウィンドウを見分ける拡張機能を作った</h3>
-                        <p class="article-card__desc">複数のVS Codeウィンドウを開いたときに, どれがどのワークスペースなのかを見分けやすくする拡張機能を作った記録です.</p>
                       </div>
                       <span class="article-card__arrow">→</span>
                     </a>
@@ -653,7 +645,6 @@ html[data-motion='off'] *, html[data-motion='off'] *::before { transition: none 
                       <span class="article-card__date">2026-05-22</span>
                       <div class="article-card__body">
                         <h3 class="article-card__title">zshのaliasで起動コマンドをショートカット化した</h3>
-                        <p class="article-card__desc">Codex, agy, Claudeをyoloモードで起動する機会が多いため, zshのaliasとして登録してショートカット化した記録.</p>
                       </div>
                       <span class="article-card__arrow">→</span>
                     </a>
@@ -661,7 +652,6 @@ html[data-motion='off'] *, html[data-motion='off'] *::before { transition: none 
                       <span class="article-card__date">2026-04-11</span>
                       <div class="article-card__body">
                         <h3 class="article-card__title">家の回線が急に重くなったので切り分けた</h3>
-                        <p class="article-card__desc">有線でも無線でも重かった家庭内回線を, Arch Linux で切り分けて DNS が主因だと特定し, Windows 側の対処までつなげた記録です.</p>
                       </div>
                       <span class="article-card__arrow">→</span>
                     </a>
@@ -669,7 +659,6 @@ html[data-motion='off'] *, html[data-motion='off'] *::before { transition: none 
                       <span class="article-card__date">2026-03-02</span>
                       <div class="article-card__body">
                         <h3 class="article-card__title">ポートフォリオにブログ機能を追加した</h3>
-                        <p class="article-card__desc">ポートフォリオサイトに記事を書いて公開できる機能を追加しました. Markdownから自前でHTMLに変換する仕組みを紹介します.</p>
                       </div>
                       <span class="article-card__arrow">→</span>
                     </a>
@@ -677,7 +666,6 @@ html[data-motion='off'] *, html[data-motion='off'] *::before { transition: none 
                       <span class="article-card__date">2026-03-02</span>
                       <div class="article-card__body">
                         <h3 class="article-card__title">ポートフォリオサイトのデザインを作り直した</h3>
-                        <p class="article-card__desc">ダークテーマからライトテーマへ全面的に作り直しました. 旧デザインとの比較と, 変更の意図について書きます.</p>
                       </div>
                       <span class="article-card__arrow">→</span>
                     </a>
@@ -685,7 +673,6 @@ html[data-motion='off'] *, html[data-motion='off'] *::before { transition: none 
                       <span class="article-card__date">2025-07-01</span>
                       <div class="article-card__body">
                         <h3 class="article-card__title">ポートフォリオサイトを公開した</h3>
-                        <p class="article-card__desc">バックエンド開発を軸に活動している自分のポートフォリオサイトを作成・公開しました. サイトの設計で意識したことを紹介します.</p>
                       </div>
                       <span class="article-card__arrow">→</span>
                     </a>
