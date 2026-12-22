@@ -289,7 +289,6 @@ html[data-scroll-scene] .internship-steps { grid-area: 3 / 1; display: grid; gri
 .article-card { display: grid; grid-template-columns: minmax(0, 1fr) 1.5em; gap: 10px; padding: 28px 0; border-top: 1px solid var(--line); }
 .article-card__date { grid-column: 1/-1; color: var(--muted); font-size: 0.875rem; }
 .article-card__title { font: 500 1.125rem/1.7 var(--sans); }
-.article-card__desc { font-size: 1rem; line-height: 1.9; color: var(--muted); margin-top: 14px; }
 .article-card__arrow { font-size: 1.375rem; }
 .article-card:hover .article-card__title { text-decoration: underline; text-underline-offset: 4px; }
 html[data-motion='on'] .article-text-reveal > * { opacity: var(--text-progress, 1); transform: translateY(calc((1 - var(--text-progress, 1)) * 24px)); }

@@ -312,7 +312,6 @@ def build_article_card(meta: dict[str, str], path: str) -> str:
         f'                      <span class="article-card__date">{meta["date"]}</span>\n'
         f'                      <div class="article-card__body">\n'
         f'                        <h3 class="article-card__title">{meta["title"]}</h3>\n'
-        f'                        <p class="article-card__desc">{meta["description"]}</p>\n'
         f"                      </div>\n"
         f'                      <span class="article-card__arrow">→</span>\n'
         f"                    </a>"

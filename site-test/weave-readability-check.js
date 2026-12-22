@@ -11,7 +11,7 @@ async page => {
   for (const [width, height] of [[1440,960], [390,844], [320,568], [720,480]]) {
     await page.setViewportSize({width, height});
     await page.waitForTimeout(150);
-    const small = await page.locator('.hero-description, .profile-facts, .skills-grid p, .internship-description, .article-card__desc, .qualifications li, .contact-panel p').evaluateAll(els => els.filter(el => parseFloat(getComputedStyle(el).fontSize) < 16).map(el => el.className));
+    const small = await page.locator('.hero-description, .profile-facts, .skills-grid p, .internship-description, .article-card__title, .qualifications li, .contact-panel p').evaluateAll(els => els.filter(el => parseFloat(getComputedStyle(el).fontSize) < 16).map(el => el.className));
     check(small.length === 0, 'Body text is at least 16px at ' + width + ': ' + small.join(', '));
     check(await page.locator('.project-image').first().evaluate(el => el.getBoundingClientRect().width >= innerWidth - 1), 'Published full-width project imagery.');
     check(await page.evaluate(() => document.documentElement.scrollWidth === innerWidth), 'No horizontal overflow at ' + width);

@@ -49,6 +49,7 @@ it('公開用の生成処理がCSSと冒頭のSVGを同期し、欠けた埋め�
     });
     expect(readFileSync(join(directory, 'sitemap.xml'), 'utf8')).toContain(`<loc>${url}</loc>`);
     const output = readFileSync(index, 'utf8');
+    expect(output.includes('&quot;引用&quot; &amp; 検証'), '記事の概要は一覧に表示しない').toBe(false);
     expect(output).toContain('A &amp; &quot;B&quot; &lt;/script&gt;');
     expect(output).toContain('<style id="site-styles">\n' + styles + '</style>');
     expect(output).toContain('data:image/svg+xml;base64,' + Buffer.from(preview).toString('base64'));

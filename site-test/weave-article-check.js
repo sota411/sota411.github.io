@@ -2,6 +2,21 @@
 async page => {
   const check = (ok, message) => { if (!ok) throw new Error(message); };
   const base = await page.evaluate(() => new URL('/', location.href).href);
+  const checkReading = async () => {
+    const layout = await page.evaluate(() => {
+      const body = document.querySelector('.article-page__body');
+      const toc = document.querySelector('.article-page__toc');
+      window.scrollBy({top:body.getBoundingClientRect().top - 20,behavior:'instant'});
+      const rect = body.getBoundingClientRect();
+      return {
+        covered: [...document.querySelectorAll('.site-nav > *')].some(el => el.getBoundingClientRect().bottom > rect.top),
+        measure: rect.width / parseFloat(getComputedStyle(body).fontSize),
+        gap: toc?.offsetWidth ? toc.getBoundingClientRect().left - rect.right : 0,
+      };
+    });
+    check(!layout.covered, 'Menu and Contact scroll away before the text.');
+    check(layout.measure <= 41 && layout.gap <= 80, 'Keep lines and the distance to the TOC bounded.');
+  };
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.setViewportSize({width:1440, height:960});
@@ -11,7 +26,8 @@ async page => {
   check(urls.length === 12, 'All published articles are included.');
   for (const url of urls) {
     await page.goto(url);
-    check(await page.locator('.article-page__body').evaluate(el => getComputedStyle(el).fontFamily) === fonts, 'Article typography matches the portfolio: '+url);
+    check(await page.locator('.site-nav').evaluate(el => getComputedStyle(el).fontFamily) === fonts, 'Navigation typography matches the portfolio: '+url);
+    await checkReading();
     check(await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor) === 'rgb(247, 247, 245)', 'Use the same softened white background.');
     check(await page.locator('h1').count() === 1, 'Keep one article title.');
     check(await page.locator('.article-page__toc a').evaluateAll(links => links.every(link => document.getElementById(decodeURIComponent(link.hash.slice(1))))), 'Every TOC entry has a heading.');
@@ -27,13 +43,14 @@ async page => {
   const target = await tocLink.getAttribute('href');
   await tocLink.click();
   await page.waitForTimeout(800);
-  check(await page.locator(target).evaluate(el => el.getBoundingClientRect().top >= 80), 'TOC targets clear the fixed header.');
+  check(await page.locator(target).evaluate(el => el.getBoundingClientRect().top >= 16), 'TOC targets have space above the heading.');
   check(await tocLink.getAttribute('aria-current') === 'true', 'TOC follows the current section.');
-  for (const width of [390,320]) {
+  for (const width of [700,390,320]) {
     await page.setViewportSize({width,height:844});
     for (const url of urls) {
       await page.goto(url);
       check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'No article overflow at '+width+': '+url);
+      await checkReading();
     }
     await page.goto(base+'articles/vscode-theme-changer.html');
     await page.screenshot({path:'output/playwright/article-'+width+'.png'});
@@ -52,5 +69,5 @@ async page => {
     check(await staticPage.evaluate(() => location.hash) === '#project-details', 'Projects navigation works without JavaScript.');
   } finally { await context.close(); }
   check(errors.length === 0, 'No runtime errors: '+errors.join(', '));
-  return 'PASS: 12 articles, shared typography/navigation, TOC, 1440/390/320px, text scaling and no-JavaScript.';
+  return 'PASS: 12 articles, shared typography/navigation, TOC, 1440/700/390/320px, text scaling and no-JavaScript.';
 }
