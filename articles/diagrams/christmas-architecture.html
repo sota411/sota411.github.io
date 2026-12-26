@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>単一サンタ構成と分散エッジ構成（CDN）の比較</title>
+<style>*{box-sizing:border-box}body{margin:0;padding:24px;background:#f7f7f5;color:#232f3e;font-family:system-ui,-apple-system,'Noto Sans CJK JP','Hiragino Sans','Yu Gothic Medium',sans-serif}.frame{max-width:740px;min-width:0;margin:0 auto}svg{width:100%;height:auto;display:block}</style>
+</head>
+<body>
+<main class="frame">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 740 496" width="740" height="496" role="img" aria-labelledby="arch-title arch-desc" style="font-family:system-ui,-apple-system,'Noto Sans CJK JP','Hiragino Sans','Yu Gothic Medium',sans-serif">
+<title id="arch-title">単一サンタ構成と分散エッジ構成（CDN）の比較</title>
+<desc id="arch-desc">上段は北極リージョンに置かれた単一サンタがクリスマスイブに1.8億世帯の各家庭の屋根へ秒速400km・約1億6,300万Gで直列配信し衝撃波で街が消滅する構成です。下段は12月上旬に店舗・ECサイトのオリジンから各家庭のプライベート空間にある押入れキャッシュへ事前搬入し、クリスマスイブの深夜に同居人ロールを持つ家庭内常駐ワーカーが枕元の靴下へ数m・ほぼ0Gで配置する分散エッジ構成（CDN）です。</desc>
+<defs>
+<marker id="arrow-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+<path d="M0,1 L9.5,5 L0,9 z" fill="#d13212"/>
+</marker>
+<marker id="arrow-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+<path d="M0,1 L9.5,5 L0,9 z" fill="#3f8624"/>
+</marker>
+<marker id="arrow-green-bright" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+<path d="M0,1 L9.5,5 L0,9 z" fill="#1d8102"/>
+</marker>
+<marker id="arrow-dark" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+<path d="M0,1 L9.5,5 L0,9 z" fill="#232f3e"/>
+</marker>
+</defs>
+
+<rect width="740" height="496" fill="#f7f7f5"/>
+
+<!-- ==================== 上段: 単一サンタ構成 ==================== -->
+<rect x="16" y="14" width="708" height="196" fill="#ffffff" stroke="#232f3e" stroke-width="1.5"/>
+<!-- 左上クラウドバッジ -->
+<rect x="16" y="14" width="26" height="26" fill="#232f3e"/>
+<path d="M23.5,31.5 h10.5 a3,3 0 0,0 0.4,-5.9 a4.2,4.2 0 0,0 -8,-1.2 a3.2,3.2 0 0,0 -2.9,7.1 z" fill="none" stroke="#ffffff" stroke-width="1.5" stroke-linejoin="round"/>
+<text x="50" y="32" font-size="13.5" font-weight="700" fill="#232f3e">単一サンタ構成（北極からの直列配信）</text>
+
+<!-- 北極リージョン枠（破線） -->
+<rect x="34" y="52" width="196" height="142" fill="#f8fcfc" stroke="#00a4a6" stroke-width="1.4" stroke-dasharray="5 3"/>
+<rect x="34" y="52" width="22" height="22" fill="#00a4a6"/>
+<!-- 旗アイコン -->
+<path d="M40.5,69.5 v-12 M40.5,58.5 h9 l-2.2,3 l2.2,3 h-9" fill="none" stroke="#ffffff" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="63" y="67" font-size="11.5" font-weight="700" fill="#007375">north-pole-1（北極）</text>
+
+<!-- 単一サンタ Computeタイル -->
+<rect x="106" y="84" width="52" height="52" rx="4" fill="#ed7100"/>
+<!-- CPUチップ＋ソリ線画 -->
+<g fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+  <rect x="120" y="96" width="24" height="20" rx="2"/>
+  <path d="M126,92 v4 M132,92 v4 M138,92 v4 M116,102 h4 M116,110 h4 M144,102 h4 M144,110 h4"/>
+  <path d="M117,124 h26 c3,0 4.5,-2 4.5,-4"/>
+  <path d="M123,116 v8 M137,116 v8"/>
+  <rect x="126.5" y="101.5" width="11" height="9" rx="1" stroke-width="1.3"/>
+</g>
+<text x="132" y="155" font-size="13" font-weight="700" fill="#232f3e" text-anchor="middle">単一サンタ</text>
+<text x="132" y="174" font-size="11.5" fill="#545b64" text-anchor="middle">1台で18万tを積載</text>
+
+<!-- 配信先（1.8億世帯）枠 -->
+<rect x="506" y="52" width="198" height="142" fill="#fdf3f1" stroke="#d13212" stroke-width="1.4"/>
+<rect x="506" y="52" width="22" height="22" fill="#d13212"/>
+<!-- 警告三角アイコン -->
+<path d="M517,57.5 l6,10.5 h-12 z" fill="none" stroke="#ffffff" stroke-width="1.4" stroke-linejoin="round"/>
+<line x1="517" y1="61.5" x2="517" y2="64.5" stroke="#ffffff" stroke-width="1.4" stroke-linecap="round"/>
+<circle cx="517" cy="66.3" r="0.7" fill="#ffffff"/>
+<text x="535" y="67" font-size="11.5" font-weight="700" fill="#9c240c">配信先（1.8億世帯）</text>
+
+<!-- 各家庭の屋根 エンドポイントタイル -->
+<rect x="579" y="84" width="52" height="52" rx="4" fill="#232f3e"/>
+<!-- 煙突付きの家アイコン -->
+<g fill="none" stroke="#ffffff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M590,108 l15,-12 l15,12"/>
+  <path d="M613,98 v-6 h4 v9"/>
+  <path d="M594,106 v16 h22 v-16"/>
+  <rect x="602" y="113" width="6" height="9" stroke-width="1.4"/>
+</g>
+<text x="605" y="154" font-size="13" font-weight="700" fill="#232f3e" text-anchor="middle">各家庭の屋根</text>
+<!-- 赤ステータスバッジ -->
+<rect x="543" y="164" width="124" height="22" rx="11" fill="#fde3de" stroke="#d13212" stroke-width="1"/>
+<text x="605" y="179" font-size="11" font-weight="700" fill="#9c240c" text-anchor="middle">衝撃波で街が消滅</text>
+
+<!-- 配線1: 単一サンタ → 各家庭の屋根 -->
+<line x1="164" y1="110" x2="571" y2="110" stroke="#d13212" stroke-width="2.4" marker-end="url(#arrow-red)"/>
+<text x="368" y="96" font-size="12" font-weight="700" fill="#9c240c" text-anchor="middle">クリスマスイブに直列で配信</text>
+<text x="368" y="132" font-size="11.5" font-weight="600" fill="#9c240c" text-anchor="middle">秒速400km・約1億6,300万G</text>
+
+<!-- ==================== 下段: 分散エッジ構成（CDN） ==================== -->
+<rect x="16" y="226" width="708" height="256" fill="#ffffff" stroke="#232f3e" stroke-width="1.5"/>
+<!-- 左上クラウドバッジ -->
+<rect x="16" y="226" width="26" height="26" fill="#232f3e"/>
+<path d="M23.5,243.5 h10.5 a3,3 0 0,0 0.4,-5.9 a4.2,4.2 0 0,0 -8,-1.2 a3.2,3.2 0 0,0 -2.9,7.1 z" fill="none" stroke="#ffffff" stroke-width="1.5" stroke-linejoin="round"/>
+<text x="50" y="244" font-size="13.5" font-weight="700" fill="#232f3e">分散エッジ構成（CDN: Christmas Delivery Network）</text>
+
+<!-- 店舗・ECサイト（オリジン） Storageタイル -->
+<rect x="56" y="296" width="52" height="52" rx="4" fill="#3f8624"/>
+<!-- バケツアイコン -->
+<g fill="none" stroke="#ffffff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+  <ellipse cx="82" cy="311" rx="12" ry="4"/>
+  <path d="M70,311 l2.5,20 c0.4,2.5 4.5,4.2 9.5,4.2 s9.1,-1.7 9.5,-4.2 l2.5,-20"/>
+  <path d="M71.5,314 c4,3 17,3 21,0" stroke-width="1.3"/>
+</g>
+<text x="82" y="368" font-size="12.5" font-weight="700" fill="#232f3e" text-anchor="middle">店舗・ECサイト</text>
+<text x="82" y="386" font-size="11.5" fill="#545b64" text-anchor="middle">オリジン</text>
+
+<!-- 各家庭VPC枠 -->
+<rect x="236" y="264" width="468" height="202" fill="#f6fbf4" stroke="#248814" stroke-width="1.5"/>
+<rect x="236" y="264" width="22" height="22" fill="#248814"/>
+<!-- VPC鍵アイコン -->
+<g fill="none" stroke="#ffffff" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round">
+  <rect x="242.5" y="274" width="9" height="7" rx="1"/>
+  <path d="M244.5,274 v-2.5 a2.5,2.5 0 0,1 5,0 v2.5"/>
+</g>
+<text x="265" y="279" font-size="11.5" font-weight="700" fill="#1d6c10">各家庭のプライベート空間（1.8億世帯で並列稼働）</text>
+
+<!-- ノード1: 押入れキャッシュ（CDNタイル） -->
+<rect x="270" y="296" width="52" height="52" rx="4" fill="#8c4fff"/>
+<!-- 地球儀＋エッジノードアイコン -->
+<g fill="none" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <circle cx="296" cy="322" r="11.5"/>
+  <ellipse cx="296" cy="322" rx="5" ry="11.5"/>
+  <line x1="284.5" y1="322" x2="307.5" y2="322"/>
+  <circle cx="308" cy="311" r="2.6" fill="#8c4fff" stroke="#ffffff" stroke-width="1.4"/>
+  <circle cx="284" cy="332" r="2.6" fill="#8c4fff" stroke="#ffffff" stroke-width="1.4"/>
+</g>
+<text x="296" y="368" font-size="12" font-weight="700" fill="#232f3e" text-anchor="middle">押入れキャッシュ</text>
+
+<!-- ノード2: 家庭内常駐ワーカー（Serverless λタイル） -->
+<rect x="454" y="296" width="52" height="52" rx="4" fill="#ed7100"/>
+<!-- λ ベクターアイコン -->
+<path d="M471,309 h5.5 l10.5,26 h-4.8 l-5.5,-14.5 l-6.2,14.5 h-4.8 l8.8,-19.8 l-3.5,-6.2 z" transform="translate(2.5,0)" fill="#ffffff"/>
+<text x="480" y="368" font-size="12" font-weight="700" fill="#232f3e" text-anchor="middle">家庭内常駐ワーカー</text>
+
+<!-- 権限カード（IAM）への垂直点線 -->
+<line x1="480" y1="376" x2="480" y2="404" stroke="#dd344c" stroke-width="1.5" stroke-dasharray="3 3"/>
+<rect x="368" y="404" width="204" height="46" rx="4" fill="#ffffff" stroke="#dd344c" stroke-width="1.3"/>
+<rect x="376" y="411" width="32" height="32" rx="3" fill="#dd344c"/>
+<!-- 鍵アイコン -->
+<g fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+  <circle cx="387" cy="427" r="4.5"/>
+  <path d="M391.5,427 h11 M398.5,427 v3.8 M402,427 v2.6"/>
+</g>
+<text x="417" y="424" font-size="12" font-weight="700" fill="#232f3e">同居人ロール</text>
+<text x="417" y="440" font-size="11" fill="#545b64">玄関の鍵と行動ログを保持</text>
+
+<!-- ノード3: 枕元の靴下（プレゼント箱タイル） -->
+<rect x="612" y="296" width="52" height="52" rx="4" fill="#0073bb"/>
+<!-- リボン付きプレゼント箱アイコン -->
+<g fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+  <rect x="624" y="317" width="28" height="19" rx="1"/>
+  <rect x="622" y="312" width="32" height="5.5" rx="1"/>
+  <line x1="638" y1="312" x2="638" y2="336"/>
+  <path d="M638,312 c-3,-6.5 -9,-4.5 -7.5,0 M638,312 c3,-6.5 9,-4.5 7.5,0"/>
+</g>
+<text x="638" y="368" font-size="12" font-weight="700" fill="#232f3e" text-anchor="middle">枕元の靴下</text>
+<!-- 緑ステータスバッジ -->
+<rect x="582" y="378" width="112" height="22" rx="11" fill="#e3f5df" stroke="#1d8102" stroke-width="1"/>
+<text x="638" y="393" font-size="11" font-weight="700" fill="#1d6c10" text-anchor="middle">静かな夜を維持</text>
+
+<!-- 配線2: オリジン → 押入れキャッシュ -->
+<line x1="114" y1="322" x2="262" y2="322" stroke="#3f8624" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#arrow-green)"/>
+<text x="172" y="310" font-size="11.5" font-weight="700" fill="#2c6318" text-anchor="middle">12月上旬に搬入</text>
+<text x="172" y="340" font-size="11.5" font-weight="600" fill="#2c6318" text-anchor="middle">事前キャッシュ</text>
+
+<!-- 配線3: 押入れキャッシュ → 家庭内常駐ワーカー -->
+<line x1="328" y1="322" x2="446" y2="322" stroke="#232f3e" stroke-width="2.2" marker-end="url(#arrow-dark)"/>
+<text x="388" y="310" font-size="11" font-weight="700" fill="#232f3e" text-anchor="middle">クリスマスイブの深夜</text>
+<text x="388" y="340" font-size="11.5" font-weight="600" fill="#545b64" text-anchor="middle">数m・ほぼ0G</text>
+
+<!-- 配線4: 家庭内常駐ワーカー → 枕元の靴下 -->
+<line x1="512" y1="322" x2="604" y2="322" stroke="#1d8102" stroke-width="2.2" marker-end="url(#arrow-green-bright)"/>
+<text x="559" y="310" font-size="11.5" font-weight="700" fill="#1d6c10" text-anchor="middle">就寝後に配置</text>
+</svg>
+</main>
+</body>
+</html>
