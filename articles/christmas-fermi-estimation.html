@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="format-detection" content="telephone=no">
+    <title>「クリスマス」をフェルミ推定する — Sota411</title>
+    <meta name="description" content="サンタクロースのプレゼント配送システムを既知の物理法則でフェルミ推定し、秒速400km・1.6億Gで破綻しかけたクリスマスを分散システムの設計で救う試みです。">
+    <link rel="canonical" href="https://sota411.me/articles/christmas-fermi-estimation.html">
+    <meta property="og:site_name" content="Sota411">
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://sota411.me/articles/christmas-fermi-estimation.html">
+    <meta property="og:title" content="「クリスマス」をフェルミ推定する">
+    <meta property="og:description" content="サンタクロースのプレゼント配送システムを既知の物理法則でフェルミ推定し、秒速400km・1.6億Gで破綻しかけたクリスマスを分散システムの設計で救う試みです。">
+    <meta property="og:image" content="https://sota411.me/img/profile.jpg">
+    <meta property="og:image:alt" content="Sota411のプロフィール画像">
+    <meta name="twitter:card" content="summary">
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "url": "https://sota411.me/articles/christmas-fermi-estimation.html", "headline": "「クリスマス」をフェルミ推定する", "description": "サンタクロースのプレゼント配送システムを既知の物理法則でフェルミ推定し、秒速400km・1.6億Gで破綻しかけたクリスマスを分散システムの設計で救う試みです。", "datePublished": "2026-12-25", "author": {"@type": "Person", "@id": "https://sota411.me/#about", "name": "Sota Haraguchi", "alternateName": "Sota411", "url": "https://sota411.me/"}}</script>
+    <link rel="icon" href="../img/profile.jpg">
+    <link rel="apple-touch-icon" href="../img/profile.jpg">
+    <meta name="theme-color" content="#f7f7f5">
+    <link rel="stylesheet" href="../assets/weave/site.css?v=dense-hero">
+    <link rel="stylesheet" href="../_astro/articles-custom.css?v=reading-1">
+    <script src="../_astro/articles-custom.js?v=soft-code-copy" defer></script>
+  </head>
+
+  <body>
+    <a class="skip-link" href="#main">本文へ移動</a>
+    <header class="site-nav is-scrolled page-width">
+      <a href="../#articles" class="article-page__back">← Notes</a>
+      <button class="menu-toggle" type="button" popovertarget="site-menu" aria-label="メニューを開く"><span class="menu-icon" aria-hidden="true"></span><span>Menu</span></button>
+      <a class="button nav-contact" href="../#contact">Contact</a>
+    </header>
+    <nav id="site-menu" popover aria-label="メインナビゲーション"><button class="menu-close" type="button" popovertarget="site-menu" popovertargetaction="hide" aria-label="メニューを閉じる">×</button><p class="menu-caption">Menu</p><a href="../#works">Workspace <span>↗</span></a><a href="../#about">About <span>↗</span></a><a href="../#skills">Skills <span>↗</span></a><a href="../#project-details">Projects <span>↗</span></a><a href="../#internship">Internship <span>↗</span></a><a href="../#certifications">Qualifications <span>↗</span></a><a href="../#articles">Notes <span>↗</span></a><a href="../#contact">Contact <span>↗</span></a></nav>
+
+    <main class="article-page page-width" id="main" tabindex="-1">
+      <header class="article-page__header">
+        <p class="article-page__date"><time datetime="2026-12-25">2026-12-25</time> · <a href="../#about" rel="author">Sota Haraguchi（Sota411）</a></p>
+        <h1 class="article-page__title">「クリスマス」をフェルミ推定する</h1>
+      </header>
+      <div class="article-page__layout ">
+        <article class="article-page__content">
+          <div class="article-page__body">
+<h2 id="section-1">はじめに</h2>
+<p>こんにちは！日本工学院八王子専門学校3年の原口と申します。この記事は、<a href="https://adventar.org/calendars/13126">日本工学院八王子専門学校 情報技術研究部の2026年 Advent Calendar</a> の記事として執筆しています。</p>
+<p>突然ですが、皆さんはサンタクロースを信じていますか？</p>
+<p>僕は信じています。</p>
+<p>ただ、彼の配送システムにはいくつか技術的な疑問があります。</p>
+<ul>
+<li>そもそも一晩のうちに世界中の家庭を回れるのでしょうか</li>
+<li>トナカイの牽引能力は足りているのでしょうか</li>
+<li>サンタクロースとプレゼントは激しい加速と減速に耐えられるのでしょうか</li>
+<li>なぜ翌朝になっても地球は無事なのでしょうか</li>
+</ul>
+<p>今回はこれらの疑問をフェルミ推定と高校レベルの物理学で解消していこうと思います。</p>
+<h2 id="section-2">サンタクロースの要件定義</h2>
+<h3>クライアントからの要求仕様</h3>
+<p>サンタクロースに課された機能要件は次の5つです。</p>
+<ul>
+<li>全世界の対象児童へプレゼントを配送すること</li>
+<li>配送は各地域の夜間に実施すること</li>
+<li>配送の遅延を許容しないこと</li>
+<li>配送先の住人に存在を認知されてはならないこと</li>
+<li>配送中のプレゼントの破損を許容しないこと</li>
+</ul>
+<p>12月25日の朝を1秒でも過ぎたら価値が失われる<strong>ハードリアルタイムシステム</strong>です。</p>
+<h3>非機能要件</h3>
+<ul>
+<li>可用性：年に一度の本番稼働で障害を起こさないこと</li>
+<li>機密性：配送中の姿を誰にも観測されないこと</li>
+<li>完全性：プレゼントの取り違えや破損が発生しないこと</li>
+<li>後方互換性：煙突が実装されていない現代の住宅にも対応すること</li>
+</ul>
+<p>本番に失敗すると世界中の子供たちの夢が壊れるため、切り戻しも翌日リトライも許されません。</p>
+<h3>今回は魔法を禁止します</h3>
+<p>魔法を認めてしまうとすべての考察が1行で終了します。そのため今回は<strong>既知の物理法則にのみ従う</strong>ものとします。</p>
+<p>ただし、トナカイは飛べるものとします。</p>
+<h2 id="section-3">配送対象の世帯数を見積もる</h2>
+<h3>世界人口80億人から絞り込む</h3>
+<p>現在の世界人口を約80億人と置きます。</p>
+<p>国連の人口統計でも0歳から14歳までの比率は約25%とされているため、年齢だけで絞ると地球上には約20億人の子供がいます。</p>
+<p>もっとも、宗教や地域の文化によってクリスマスを祝う習慣がない家庭も少なくありません。キリスト教圏に加えて日本のように季節のイベントとして定着している地域を合わせても、対象となる子供は全体の約30%に収まりそうです。これで6億人まで減りました。</p>
+<p>さらに仕様書には「いい子にしかプレゼントを渡さない」という条件があります。配送負荷を抑えるためのレートリミットです。今年どこかで怒られずにやり過ごせた割合を60%と見積もると、プレゼントを受け取る児童は<strong>3.6億人</strong>になります。</p>
+<h3>世帯単位へのバッチ集約</h3>
+<p>兄弟や姉妹が同じ家に住んでいれば、1回の訪問で複数人分のプレゼントをまとめて配置できます。いわゆるバッチ処理です。</p>
+<p>対象の家庭あたり平均で2人の子供がいると仮定すると、配送先は<strong>1.8億世帯</strong>に集約されます。</p>
+<h2 id="section-4">与えられた時間と要求スループット</h2>
+<h3>地球が丸くてよかった</h3>
+<p>子供が22時に就寝し翌朝6時に起床すると仮定すると、1つの地域での配送可能時間は8時間しかありません。</p>
+<p>幸いなことに地球には時差があります。最初に夜が訪れる日付変更線の西側から22時に出発し、太陽から逃げるように西方向へ移動し続ければ、各地の夜間を追いかけながら作業を続けられます。</p>
+<p>理論上は現地の8時間に地球1周分の時差24時間を足した32時間を確保できますが、太平洋上のように配送先の陸地がほとんどないタイムゾーンを通過する分を約7時間と見て差し引きます。実効的な配送可能時間は<strong>25時間</strong>（90,000秒）です。</p>
+<h3>サンタクロースの要求スループット</h3>
+<p>1.8億世帯を90,000秒で割ります。</p>
+<div role="math" aria-label="1億8,000万世帯を25時間掛ける3,600秒で割ると秒間2,000世帯" style="overflow-x:auto;margin:1.6em 0;padding:18px 16px;background:var(--surface);border:1px solid var(--line);border-radius:10px;text-align:center;font-size:1.125rem;"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mfrac><mrow><mn>180,000,000</mn></mrow><mrow><mn>25</mn><mo>×</mo><mn>3,600</mn></mrow></mfrac><mo>=</mo><mn>2,000</mn></math></div>
+<p><strong>秒間2,000世帯。</strong></p>
+<p>1世帯あたりに割り当てられた時間はわずか<strong>0.5ミリ秒</strong>（0.0005秒）です。</p>
+<p>次の家への移動から屋根への着陸、煙突の往復、靴下への格納、さらにはテーブルに置かれたクッキーと牛乳の消費までを含めて、<strong>瞬き1回</strong>（約0.3秒）の間に<strong>600世帯</strong>をさばく計算になります。</p>
+<h2 id="section-5">1.8億地点の巡回セールスマン問題</h2>
+<h3>宇宙が終わっても経路計算が終わらない</h3>
+<p>1.8億世帯すべてを1回ずつ訪れて最短距離で巡回するルートを探す問題は、組合せ最適化で知られる<a href="https://ja.wikipedia.org/wiki/%E5%B7%A1%E5%9B%9E%E3%82%BB%E3%83%BC%E3%83%AB%E3%82%B9%E3%83%9E%E3%83%B3%E5%95%8F%E9%A1%8C">巡回セールスマン問題</a>そのものです。地点数 <math xmlns="http://www.w3.org/1998/Math/MathML"><mi>N</mi></math> が1.8億件あるときの候補数は次の式で表されます。</p>
+<div role="math" aria-label="巡回ルートの候補数は2分のNマイナス1の階乗であり、およそ10の14億乗通り" style="overflow-x:auto;margin:1.6em 0;padding:18px 16px;background:var(--surface);border:1px solid var(--line);border-radius:10px;text-align:center;font-size:1.125rem;"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mfrac><mrow><mo>(</mo><mi>N</mi><mo>−</mo><mn>1</mn><mo>)</mo><mo>!</mo></mrow><mn>2</mn></mfrac><mo>≈</mo><msup><mn>10</mn><mrow><mn>1.4</mn><mo>×</mo><msup><mn>10</mn><mn>9</mn></msup></mrow></msup></math></div>
+<p>大きな階乗の桁数を概算する<a href="https://ja.wikipedia.org/wiki/%E3%82%B9%E3%82%BF%E3%83%BC%E3%83%AA%E3%83%B3%E3%82%B0%E3%81%AE%E8%BF%91%E4%BC%BC">スターリングの近似</a>で見積もると、候補数は<strong>約14億桁</strong>（1の後ろに0が14億個並ぶ数）にのぼります。仮に1秒間で100京通りのルートを検証できるスーパーコンピュータを動かしたとしても、宇宙が誕生してから今日までの138億年をかけて調べられるのはわずか<strong>36桁分</strong>にすぎません。最短ルートが確定するのを待っていたら、サンタクロースがソリに乗る前に太陽の寿命が尽きてしまいます。</p>
+<p>それでも毎年クリスマスイブに出発できている以上、北極のエンジニアリングチームは厳密解を諦めて「今いる屋根から一番近い次の家に飛び込む」ような近似アルゴリズムで回していると推測されます。</p>
+<h3>人類、意外と密集して住んでいる</h3>
+<p>地球の表面積は約5.1億km<sup>2</sup>ありますが、その大半は海や砂漠や森林です。</p>
+<p><a href="https://ourworldindata.org/grapher/breakdown-habitable-land">衛星観測に基づく世界の土地利用統計（Our World in Data）</a>を見ても、人類が都市や集落として建物を並べて暮らしている面積（グラフ中の Urban）は居住可能な陸地の約1%、<strong>約118万</strong>km<sup>2</sup>（約1.18億ヘクタール）に集中しています。</p>
+<p>これを1.8億世帯で均等に割ると1世帯あたり約6,500m<sup>2</sup>（一辺約81m四方）です。都市間をまたぐ長距離移動と隣家までの十数メートルをならし、実効的な平均移動距離をキリのよい<strong>100m</strong>と置きます。</p>
+<h2 id="section-6">サンタクロースの移動速度</h2>
+<h3>必要な平均速度を求める</h3>
+<p>0.5ミリ秒ごとに平均100mを移動するとして、必要な平均速度を求めます。</p>
+<div role="math" aria-label="速度vは100メートル割る0.0005秒で、秒速200,000メートル" style="overflow-x:auto;margin:1.6em 0;padding:18px 16px;background:var(--surface);border:1px solid var(--line);border-radius:10px;text-align:center;font-size:1.125rem;"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mi>v</mi><mo>=</mo><mfrac><mn>100</mn><mn>0.0005</mn></mfrac><mo>=</mo><mn>200,000</mn><mspace width="0.3em"></mspace><mi mathvariant="normal">m/s</mi></math></div>
+<p><strong>秒速200km</strong>。時速に直すと<strong>72万km</strong>、音速（秒速340m）基準で<strong>マッハ約588</strong>です。</p>
+<div class="article-table" role="region" aria-label="身近な乗り物や天体とサンタクロースの時速の比較" tabindex="0"><table style="min-width:0"><thead><tr><th scope="col">比較の対象</th><th scope="col" style="text-align:right">時速（概算）</th></tr></thead><tbody><tr><th scope="row">新幹線</th><td style="text-align:right">300 km/h</td></tr><tr><th scope="row">旅客機</th><td style="text-align:right">900 km/h</td></tr><tr><th scope="row">国際宇宙ステーション</th><td style="text-align:right">28,000 km/h</td></tr><tr><th scope="row">地球の公転速度</th><td style="text-align:right">107,000 km/h</td></tr><tr><th scope="row">サンタクロース（平均）</th><td style="text-align:right"><strong>720,000 km/h</strong></td></tr></tbody></table></div>
+<p>地球が太陽の周りを公転する速度の<strong>約6.7倍</strong>です。</p>
+<h3>地球の重力、足りてる？</h3>
+<p>物体が地球の重力を振り切って宇宙へ飛び去る脱出速度（第二宇宙速度）は秒速11.2kmです。サンタクロースはその約18倍の速度で飛んでいるため、何もしなければ地球の丸みに沿って曲がりきれず、接線方向へ真っすぐ太陽系外へ射出されてしまいます。</p>
+<p>地球の半径を6,371kmとして、地表付近で円軌道を描き続ける向心加速度 <math xmlns="http://www.w3.org/1998/Math/MathML"><msup><mi>v</mi><mn>2</mn></msup><mo>/</mo><mi>R</mi></math> を計算すると約6,280 m/s<sup>2</sup>（<strong>約640G</strong>）に達します。</p>
+<p>トナカイたちは「浮くため」に羽ばたくのではなく、宇宙へ放り出されないよう常時640Gで地面に向かって自身とソリを押し付け続けなければなりません。</p>
+<h2 id="section-7">ちょっと待て、こいつ毎回止まってないか？</h2>
+<h3>平均速度という罠</h3>
+<p>ここまでの計算は秒速200kmで飛び続ける前提でした。</p>
+<p>しかし、秒速200kmで上空を通過しながらプレゼントを投げ込めば、それは配達ではなく<strong>戦略爆撃</strong>です。破損を許容しない要件を満たすには、1軒ごとに速度ゼロまで停止する必要があります。</p>
+<p>屋根の上での配送作業時間は一旦0秒（止まった瞬間に設置が完了している状態）と置きます。すると、前半0.25ミリ秒で50m加速し、後半0.25ミリ秒で50m減速して停止しなければなりません。</p>
+<p>前半の距離 <math xmlns="http://www.w3.org/1998/Math/MathML"><mi>d</mi><mo>/</mo><mn>2</mn></math> を時間 <math xmlns="http://www.w3.org/1998/Math/MathML"><mi>t</mi><mo>/</mo><mn>2</mn></math> で等加速度運動する関係は <math xmlns="http://www.w3.org/1998/Math/MathML"><mfrac><mi>d</mi><mn>2</mn></mfrac><mo>=</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><mi>a</mi><msup><mrow><mo>(</mo><mfrac><mi>t</mi><mn>2</mn></mfrac><mo>)</mo></mrow><mn>2</mn></msup></math> です。これを整理して加速度 <math xmlns="http://www.w3.org/1998/Math/MathML"><mi>a</mi></math> を求めます。</p>
+<div role="math" aria-label="加速度aは距離dの4倍を時間tの2乗で割った値となり、1.6掛ける10の9乗メートル毎秒毎秒" style="overflow-x:auto;margin:1.6em 0;padding:18px 16px;background:var(--surface);border:1px solid var(--line);border-radius:10px;text-align:center;font-size:1.125rem;"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mi>a</mi><mo>=</mo><mfrac><mrow><mn>4</mn><mi>d</mi></mrow><msup><mi>t</mi><mn>2</mn></msup></mfrac><mo>=</mo><mfrac><mrow><mn>4</mn><mo>×</mo><mn>100</mn></mrow><msup><mn>0.0005</mn><mn>2</mn></msup></mfrac><mo>=</mo><mn>1.6</mn><mo>×</mo><msup><mn>10</mn><mn>9</mn></msup><mspace width="0.3em"></mspace><mrow><mi mathvariant="normal">m</mi><mo>/</mo><msup><mi mathvariant="normal">s</mi><mn>2</mn></msup></mrow></math></div>
+<p>重力加速度（9.8 m/s<sup>2</sup>）で割ると<strong>約1億6,300万G</strong>です。</p>
+<p>減速を始める中間地点での最高速度は平均速度の2倍、<strong>秒速400km</strong>（時速144万km、<strong>マッハ約1,176</strong>）に達します。</p>
+<h3>サンタクロースとNintendo Switchの安否</h3>
+<p>戦闘機のパイロットが耐Gスーツを着用して意識を保てる限界はおよそ9Gと言われています。</p>
+<p>その約1,800万倍の加速度を受けると、体重80kgのサンタクロースには発進の瞬間に<strong>約1,300万トン重</strong>（大型原子力空母およそ130隻分）の慣性力がかかります。仮にソリが耐えても、運転手は背もたれに分子レベルの薄いシミとして貼り付いてしまいます。</p>
+<p>荷台のプレゼントも無事では済みません。Nintendo Switch（本体約400g）にも<strong>約6万5,000トン重</strong>の力がかかるため、翌朝に靴下へ届くのはゲーム機ではなく超高圧プレスされたシリコンとリチウムの塊です。</p>
+<h2 id="section-8">トナカイの労働環境を調査する</h2>
+<h3>1頭あたりの担当重量と牽引力</h3>
+<p>対象児童3.6億人に対し、プレゼント1個あたりの平均重量を500gと仮定します。出発時の初期積載重量は<strong>18万トン</strong>（大型原子力空母およそ2隻分）です。サンタクロースの体重やソリ本体の重さは誤差の範囲に消えています。</p>
+<p>伝統の8頭体制で引っ張ると、1頭あたりの担当重量は次のようになります。</p>
+<div role="math" aria-label="18万トンを8頭で割ると、1頭あたり2万2,500トン" style="overflow-x:auto;margin:1.6em 0;padding:18px 16px;background:var(--surface);border:1px solid var(--line);border-radius:10px;text-align:center;font-size:1.125rem;"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mfrac><mn>180,000</mn><mn>8</mn></mfrac><mo>=</mo><mn>22,500</mn><mspace width="0.3em"></mspace><mi mathvariant="normal">t</mi></math></div>
+<p>1頭で<strong>2万2,500トン</strong>（2.25 × 10<sup>7</sup> kg）を抱えたまま先ほどの加速度で発進します。ニュートンの運動方程式から、トナカイ1頭が発揮すべき牽引力を求めます。</p>
+<div role="math" aria-label="力Fは質量m掛ける加速度aで、トナカイ1頭あたり3.6掛ける10の16乗ニュートン" style="overflow-x:auto;margin:1.6em 0;padding:18px 16px;background:var(--surface);border:1px solid var(--line);border-radius:10px;text-align:center;font-size:1.125rem;"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mi>F</mi><mo>=</mo><mi>m</mi><mi>a</mi><mo>=</mo><mo>(</mo><mn>2.25</mn><mo>×</mo><msup><mn>10</mn><mn>7</mn></msup><mo>)</mo><mo>×</mo><mo>(</mo><mn>1.6</mn><mo>×</mo><msup><mn>10</mn><mn>9</mn></msup><mo>)</mo><mo>=</mo><mn>3.6</mn><mo>×</mo><msup><mn>10</mn><mn>16</mn></msup><mspace width="0.3em"></mspace><mi mathvariant="normal">N</mi></math></div>
+<p>スペースシャトルが打ち上げ時に発揮していた総推力（約3.0 × 10<sup>7</sup> N）と比べると、トナカイ1頭だけでその<strong>約12億倍</strong>です。しかもここには空気抵抗がまだ入っていません。</p>
+<h3>トナカイは何馬力なのか</h3>
+<p>せっかくなので加速区間の平均出力も計算して馬力に換算してみます。</p>
+<p>トナカイなのに。</p>
+<p>牽引力 <math xmlns="http://www.w3.org/1998/Math/MathML"><mi>F</mi></math>（3.6 × 10<sup>16</sup> N）に加速中の平均速度（2.0 × 10<sup>5</sup> m/s）を掛けると、1頭あたりの平均仕事率は 7.2 × 10<sup>21</sup> W です。1馬力を735.5Wとして割ると<strong>約980京馬力</strong>（9.8 × 10<sup>18</sup> 馬力）になります。</p>
+<h3>赤鼻のトナカイを採用した場合の負荷軽減率</h3>
+<p>あまりのブラック労働に見かねて赤鼻のトナカイ（ルドルフ）を追加採用し、8頭から9頭へスケールアウトした場合の効果を試算します。</p>
+<p>1頭あたりの必要牽引力は 3.6 × 10<sup>16</sup> N から 3.2 × 10<sup>16</sup> N へ下がり、出力も約870京馬力になります。負荷軽減率は<strong>約11.1</strong>%です。</p>
+<p>1割ほど減ったものの、労働環境の改善と呼ぶには程遠い水準です。</p>
+<h2 id="section-9">エネルギー収支とニンジンの罠</h2>
+<h3>最初の1軒目に向かう運動エネルギー</h3>
+<p>18万トンのプレゼントを最高速度の秒速400kmまで加速させる運動エネルギーを計算します。</p>
+<div role="math" aria-label="運動エネルギーEは2分の1掛ける質量m掛ける速度vの2乗で、1.44掛ける10の19乗ジュール" style="overflow-x:auto;margin:1.6em 0;padding:18px 16px;background:var(--surface);border:1px solid var(--line);border-radius:10px;text-align:center;font-size:1.125rem;"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mi>E</mi><mo>=</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><mi>m</mi><msup><mi>v</mi><mn>2</mn></msup><mo>=</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><mo>×</mo><mo>(</mo><mn>1.8</mn><mo>×</mo><msup><mn>10</mn><mn>8</mn></msup><mo>)</mo><mo>×</mo><msup><mrow><mo>(</mo><mn>4</mn><mo>×</mo><msup><mn>10</mn><mn>5</mn></msup><mo>)</mo></mrow><mn>2</mn></msup><mo>=</mo><mn>1.44</mn><mo>×</mo><msup><mn>10</mn><mn>19</mn></msup><mspace width="0.3em"></mspace><mi mathvariant="normal">J</mi></math></div>
+<p>日本全国の年間総発電電力量がおよそ1兆kWh（3.6 × 10<sup>18</sup> J）です。たった100m先の最初の1軒目へ発進するだけで、日本の電力<strong>およそ4年分</strong>が消えます。</p>
+<h3>ブレーキを踏むたびにどこへ消えているのか</h3>
+<p>この 1.44 × 10<sup>19</sup> J は0.25ミリ秒後に1軒目の屋根で停止するとき、どこかへ捨てる必要があります。普通の摩擦ブレーキのように熱へ変えて放出すれば、日本の電力4年分を0.25ミリ秒で1軒の民家の上に注ぐことになり、周囲の街が跡形もなく蒸発します。</p>
+<p>毎年クリスマスに街が消滅していないということは、電車や電気自動車と同じように減速時の運動エネルギーを回収して次の加速へ再利用する<a href="https://ja.wikipedia.org/wiki/%E5%9B%9E%E7%94%9F%E3%83%96%E3%83%AC%E3%83%BC%E3%82%AD">回生ブレーキ</a>が、ほぼ効率100%でソリに搭載されていると考えるのが自然です。</p>
+<p>仮に回生ブレーキなしで1.8億世帯すべてを回ったとすると、荷物が1軒ごとに軽くなる分を考慮しても、一晩の総消費エネルギーは約1.3 × 10<sup>27</sup> Jに達します。太陽が1秒間に放出する全エネルギー（約3.8 × 10<sup>26</sup> J）の<strong>約3.4倍</strong>です。</p>
+<h3>ニンジンを運ぶためのニンジンが必要になる</h3>
+<p>どれほど優秀な回生ブレーキを積んでいても、最初の1軒目へ加速する 1.44 × 10<sup>19</sup> J は外部の燃料から作り出す必要があります。</p>
+<p>ニンジン1本（可食部150g）の熱量はおよそ48kcal、約 2.0 × 10<sup>5</sup> J です。これを1.44 × 10<sup>19</sup> J で割ると、最初の加速だけで<strong>72兆本</strong>が必要になります。</p>
+<p>1本150gで計算すると総重量は<strong>108億トン</strong>です。18万トンのプレゼントを届けるために108億トンのニンジンを積めば、荷物が一気に<strong>6万倍</strong>の重さに膨れ上がります。</p>
+<p>すると今度はその重くなった108億トンのニンジンを秒速400kmまで加速させる追加のニンジンがさらに必要になります。燃料を積むと機体が重くなり、重くなるとその燃料を運ぶための燃料が指数関数的に増えていく。ロケット推進の計算で知られる<a href="https://ja.wikipedia.org/wiki/%E3%83%84%E3%82%A3%E3%82%AA%E3%83%AB%E3%82%B3%E3%83%95%E3%82%B9%E3%82%AD%E3%83%BC%E3%81%AE%E5%85%AC%E5%BC%8F">ツィオルコフスキーの公式</a>（ロケット方程式）の悪夢が、根菜類によって再現されてしまいました。</p>
+<h2 id="section-10">極超音速サンタが地球に与える影響</h2>
+<p>ここまで空気抵抗から目を背けてきましたが、そろそろ現実と向き合います。</p>
+<h3>赤鼻のトナカイ、空力加熱説</h3>
+<p>地球の大気圏に突入して燃え尽きる隕石の速度は秒速11kmから72kmほどです。</p>
+<p>サンタクロースの最高速度はその何倍にも達する秒速400km（マッハ約1,176）ですから、地表付近の濃密な大気を突き進めば、先頭で圧縮された空気は<strong>数万度以上のプラズマ</strong>に変わります。</p>
+<p>そう考えると、先頭を走るルドルフの鼻が赤く光っている理由が見えてきます。あれはチャームポイントではなく、気流を真正面から受け止める先端部で激しい<a href="https://ja.wikipedia.org/wiki/%E7%A9%BA%E5%8A%9B%E5%8A%A0%E7%86%B1">空力加熱</a>が起きたことによる発光です。北極の現場は後続の8頭とソリを熱から守る<strong>熱シールド</strong>として、彼を先頭へ配置している疑いがあります。</p>
+<h3>聖なる夜は本当に静かなのか</h3>
+<p>マッハ1,176で地表を駆け抜ければ、すさまじい衝撃波（ソニックブーム）と熱放射が飛行ルート沿いの窓ガラスも木造家屋も一瞬で吹き飛ばします。とても「きよしこの夜」とは呼べない光景です。</p>
+<p>「存在を認知されてはならない」という機密性の要件を「目撃者を街ごと吹き飛ばす」で満たしてしまったら本末転倒です。</p>
+<h2 id="section-11">アーキテクチャを見直す</h2>
+<h3>そもそもシングルスレッドで処理する必要があるのか？</h3>
+<p>計算上は太陽並みのエネルギーが吹き飛び、街が消滅し、ゲーム機がシリコンの塊になりました。それでも現実には毎年12月25日の朝になると、無傷のプレゼントが静かに届いています。</p>
+<p>現実と計算が食い違うときに疑うべきなのは物理法則ではなく設計の前提です。ここまで僕たちは、サンタクロースが1人しかいない（<strong>シングルスレッド</strong>である）前提を無意識に置いていました。</p>
+<h3>サンタクロースを水平スケーリングする</h3>
+<p>1人で全件を直列処理するから破綻するのであれば、配送エリアを分割して世界各地に複数のサンタクロースを配置すれば解決します。</p>
+<p>各地域の夜間8時間（480分）を並列に使い、1世帯あたりの移動と設置に1分かけると、1人が一晩に担当できるのは480世帯です。</p>
+<div role="math" aria-label="1億8,000万世帯を1人あたり480世帯で割ると、37万5,000人" style="overflow-x:auto;margin:1.6em 0;padding:18px 16px;background:var(--surface);border:1px solid var(--line);border-radius:10px;text-align:center;font-size:1.125rem;"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mfrac><mn>180,000,000</mn><mn>480</mn></mfrac><mo>=</mo><mn>375,000</mn></math></div>
+<p>必要なサンタクロースは全世界で<strong>37万5,000人</strong>です。速度も加速度も常識的な範囲に収まり、トナカイもニンジンを72兆本食べる必要がなくなります。</p>
+<p>しかし、この設計にも運用課題が残ります。クリスマスイブの深夜に赤い服を着た37万5,000人の大人が各地の住宅へ一斉に侵入を試みることになるからです。煙突のないマンションのオートロックをどう突破するかという後方互換性の問題も含め、機密性を保つ前に通報が相次ぐ未来が想像できます。</p>
+<h3>エッジキャッシュと常駐ワーカーへの処理委譲</h3>
+<p>当日の深夜に外部から運ぶから怪しまれるのであれば、配信の設計を<strong>CDN</strong>（Christmas Delivery Network）へ移行します。</p>
+<p>12月24日に北極のオリジンから一斉に転送するのをやめ、12月上旬のうちに既存の店舗やECサイトの物流網を使って、各家庭の押入れやクローゼットの奥（エッジロケーション）へプレゼントを<strong>事前キャッシュ</strong>しておきます。</p>
+<p>あとはクリスマスイブの深夜に押入れから枕元までの数メートルを運ぶだけです。このラストワンマイルの作業は外部から侵入するサンタに頼まず、各家庭の内部に最初から常駐している<strong>ローカルワーカー</strong>へ委譲します。</p>
+<figure><a href="diagrams/christmas-architecture.html"><img src="diagrams/christmas-architecture.png" width="1480" height="992" alt="上段は北極リージョンの単一サンタがクリスマスイブに1.8億世帯へ秒速400km・約1億6,300万Gで直列配信して衝撃波で街が消滅する構成、下段は12月上旬に店舗・ECサイトのオリジンから各家庭の押入れキャッシュへ事前搬入しクリスマスイブの深夜に同居人ロールを持つ家庭内常駐ワーカーが枕元の靴下へ数m・ほぼ0Gで配置する分散エッジ構成（CDN）をクラウド構成図風に比較した図" loading="lazy" decoding="async"></a></figure>
+<p>当初の単一サンタ構成と分散エッジ構成を並べると、非機能要件の満たし方がここまで変わります。</p>
+<div class="article-table" role="region" aria-label="単一サンタ構成と分散エッジ構成の比較" tabindex="0"><table style="min-width:0"><thead><tr><th scope="col">比較項目</th><th scope="col">単一サンタ構成</th><th scope="col">分散エッジ構成</th></tr></thead><tbody><tr><th scope="row">稼働するワーカー数</th><td>1人（シングルスレッド）</td><td>各家庭に1人以上</td></tr><tr><th scope="row">当日の移動距離</th><td>約1,800万km（地球およそ450周分）</td><td>数メートル</td></tr><tr><th scope="row">最高速度</th><td>秒速400km</td><td>抜き足差し足</td></tr><tr><th scope="row">最大加速度</th><td>約1億6,300万G</td><td>ほぼ0G</td></tr><tr><th scope="row">煙突のない住宅への対応</th><td>未定義</td><td>正規の玄関から搬入済み</td></tr><tr><th scope="row">周辺の街並み</th><td>衝撃波で消滅する</td><td>静かな夜が保たれる</td></tr></tbody></table></div>
+<p>この分散エッジ構成を安定して稼働させるには、常駐ワーカーへ次の3つの条件が求められます。</p>
+<ul>
+<li>玄関と子供の寝室に対する正規の物理アクセス権限を持っていること</li>
+<li>対象児童と日常的に同居し、1年間の行動ログ（いい子判定）の監視と欲しいもののヒアリングを自然に実行できること</li>
+<li>当日の正確な就寝タイミングを検知し、物音を立てずに枕元へ配置できること</li>
+</ul>
+<p>あれ？</p>
+<h2 id="section-12">おわりに</h2>
+<p>今回のフェルミ推定によって、単一のサンタクロースによる集中型配送システムの実現は極めて困難であることが分かりました。</p>
+<p>一方で、事前キャッシュと各家庭の常駐ワーカーへの委譲を組み合わせる分散型アーキテクチャを採用すれば、既知の物理法則に一切違反することなくクリスマスを成立させられます。サンタクロースとは1人の老人ではなく、<strong>世界規模で協調動作する分散システム</strong>そのものだったのかもしれません。</p>
+<p>ところで、幼少期の僕は12月が近づくと両親から「今年はサンタさんに何をお願いするの？」と何度も聞かれていた記憶があります。普段は開けてはいけないと言われている押入れの上段から、見覚えのある包装紙がのぞいていたこともありました。</p>
+<p>何か関係があるのでしょうか。</p>
+<p><strong>これ以上の考察は倫理的な観点から控えさせていただきます。</strong></p>
+<p>メリークリスマス。🎅</p>
+          </div>
+          <div class="article-page__footer">
+            <a class="button button-outline" href="../#articles">← Notesへ戻る</a>
+            <a class="text-link" href="../">Portfolio <span aria-hidden="true">↗</span></a>
+          </div>
+        </article>
+      <nav class="article-page__toc" aria-label="記事内セクション">
+        <p class="article-page__toc-title">Sections</p>
+        <ol class="article-page__toc-list">
+          <li><a href="#section-1">はじめに</a></li>
+          <li><a href="#section-2">サンタクロースの要件定義</a></li>
+          <li><a href="#section-3">配送対象の世帯数を見積もる</a></li>
+          <li><a href="#section-4">与えられた時間と要求スループット</a></li>
+          <li><a href="#section-5">1.8億地点の巡回セールスマン問題</a></li>
+          <li><a href="#section-6">サンタクロースの移動速度</a></li>
+          <li><a href="#section-7">ちょっと待て、こいつ毎回止まってないか？</a></li>
+          <li><a href="#section-8">トナカイの労働環境を調査する</a></li>
+          <li><a href="#section-9">エネルギー収支とニンジンの罠</a></li>
+          <li><a href="#section-10">極超音速サンタが地球に与える影響</a></li>
+          <li><a href="#section-11">アーキテクチャを見直す</a></li>
+          <li><a href="#section-12">おわりに</a></li>
+        </ol>
+      </nav>
+      </div>
+    </main>
+  </body>
+
+</html>
