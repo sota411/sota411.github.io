@@ -51,8 +51,8 @@ html:has(.article-page) { font-size: 100%; scroll-padding-top: 0; }
 .code-copy { flex: none; margin-left: auto; min-height: 36px; padding: 4px 12px; border: 1px solid #606066; border-radius: 8px; background: transparent; color: inherit; font: 500 .875rem/1.5 var(--sans); }
 .code-copy:is(:hover, :focus-visible) { background: #3c3c40; }
 .code-copy:disabled { opacity: .7; }
-.article-page__body a { text-decoration: underline; text-underline-offset: 4px; }
-.article-page__body a:hover { color: var(--muted); }
+.article-page__body a { color: #315cc5; text-decoration: underline; text-underline-offset: 4px; }
+.article-page__body a:hover { color: var(--ink); }
 .article-page__body .article-link-card { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 20px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); text-decoration: none; }
 .article-page__body .article-link-card:is(:hover, :focus-visible) { color: var(--ink); border-color: var(--muted); }
 .article-link-card__text { display: flex; flex-direction: column; min-width: 0; gap: 4px; }
